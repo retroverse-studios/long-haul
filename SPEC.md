@@ -1,0 +1,256 @@
+# Long Haul: spec, first draft
+
+Written 2026-12-02, after the mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`, `mocks/jump.gif`), and revised the same day with Michael's first answers: a search with side quests, rank and reputation, an open world, a new galaxy, a crew with a robot, the keypad as an option; then fights as cards, the log as a long run of digits, and the name, Long Haul. Figures are targets until a model or a build measures them. Where Michael has not decided, this draft says what it recommends and marks it **Open**. The questions are gathered at the end.
+
+## The game in a paragraph
+
+A space trader for the Atari 2600 with a galaxy too big to see at once. You fly a small freighter across 256 quadrants of a galaxy made from a seed. You plot a course, watch the stars stream past, arrive, take the ship into orbit and dock. You trade, take work from people in bars, and follow stories from world to world. News travels at the speed of ships: everything you know about a far quadrant is as old as the trip that brought it. Some of the galaxy is written by hand, a few dozen worlds with people and quests. The rest is made from a seed, so the cartridge holds the rules rather than the map. A password of 20 letters keeps your game.
+
+## What makes it this game
+
+The 2600 already has the space flyer with a galactic chart, warp and docking: Starmaster (1982), Star Raiders (1982), Solaris (1986). This game is not that. Three things set it apart, in order of weight:
+
+1. **News at the speed of ships, across a galaxy.** Collateral's rule at a bigger scale. Prices, pirates, shortages and quests are known as they were when word left them. A long course is a bet on old news. Relay beacons, which you can repair, bring news faster, as Collateral's lamps do.
+2. **A galaxy from a seed, with written islands in it.** Pitfall!'s trick and Elite's: 256 quadrants made from a few bytes, the same every time you come back. Over them, hand-written worlds at fixed codes, where the stories are.
+3. **The journey is where things happen.** A jump takes days. Hails, distress calls, drive faults and raiders come in transit, as cards.
+
+## Screens
+
+Every screen is the lab kit's: a 96 by 80 picture or text in 24 columns, plus what Collateral added. The player is never more than one button from the bridge.
+
+| Screen | What | Mock-up |
+| --- | --- | --- |
+| Title | Set out, from the log, level, picture | Collateral's title |
+| The bridge | Home. Amber, four panes: status, quadrant, jobs, ship. SELECT steps the pane, fire acts on the pane | 4 |
+| The galaxy chart | 16 by 16 quadrants, coloured by an overlay (danger, news age, market, known), the cursor, the course | 1 |
+| The jump | Code keyed in, the stars stream out, the tunnel, the flash | 6, `jump.gif` |
+| The quadrant | Its star, its worlds, a station, a nebula, danger marks | 7 |
+| In transit | Stars streaming, the day counting. A card can stop it | 2 |
+| In orbit | The world, half the screen, beside what you know of it: DOCK, SCAN, LEAVE | 3 |
+| The port | A still picture with one moving thing (a sign, a light): the market, the yard, the bar | 8 |
+| A card | Collateral's card screen: a picture, words, two answers | Collateral |
+| The ship's log | The password | 10 |
+
+### Controls
+
+- **The stick and fire.** Everything can be done with them.
+- **SELECT** steps the bridge's panes, or the chart's overlays.
+- **RESET** goes back to the title.
+- **The left difficulty switch** switches the picture between scanlines and flicker, at any time.
+- **The keypad, on screen and in the hand.** Codes, amounts and the log are keyed on a 12-key pad (mock-up 5). On screen, the stick moves over the keys and fire presses one, as on a phone. With Atari's 12-key controller in the second port, its keys press them directly. The controller is an option, never needed.
+
+## The galaxy
+
+### Quadrants
+
+The galaxy is 16 by 16 quadrants, named by a letter and a number: A-1 at the top left, P-16 at the bottom right. Each quadrant's contents come from a generator:
+
+- **Two bytes a quadrant**, from a 16-bit shift register stepped from the galaxy's seed, mixed with the quadrant's x and y so no two quadrants repeat. An 8-bit register repeats after 255 steps (`tools/mock2.py` shows A-1 and P-16 coming out alike).
+- **The first byte:** the star (2 bits), how many worlds (0 to 3), a station (1 bit), a nebula (1 bit), how dangerous it is (2 bits).
+- **The second byte:** each world's kind (farm, mine, yard, capital, outpost, free port) and its tech level, and the station's kind.
+- **Names:** made from syllables, as the mock-ups' are, from the same bytes.
+
+Nothing about a generated quadrant is stored. Only what changes is kept in RAM: prices that drift, shortages, where the raiders are, what the player has done there.
+
+### Written worlds
+
+24 worlds are written by hand and placed at fixed codes (settled 2026-12-02). They are the islands in the generated sea, in three tiers:
+
+| Tier | How many | What they are |
+| --- | --- | --- |
+| Ports | 6 to 8 | Named systems with people, trade and rank. Most of the spine's waypoints are here |
+| Wild space | 10 to 12 | Few or no people: wrecks, dark beacons, raiders, salvage. The open world is here |
+| The edge | 2 to 4 | The approach to the blind spot. Each is a clue, not a destination |
+
+One rule: every world has one thing that can only be done there, a trade, a wreck or a person. No two are the same screen with a different name. Each costs a picture (about 300 bytes) and its cards.
+
+### The seed
+
+The galaxy's seed comes from the moment the player sets out, as Collateral's does, or from the log. The written worlds stay at their codes in every galaxy; everything else changes. SAIL AGAIN deals the same galaxy again.
+
+## The powers
+
+Two powers, and the independents between them (settled 2026-12-02):
+
+- **The Concord.** The settled bloc. It runs the beacons, the ports and the ranks. It knows the blind spot is there and has sealed it on paper; it would rather nobody found out why.
+- **The Drift.** The outer systems: raiders, dealers, the lawless. It seals nothing, and would raid the blind spot if it could get in.
+- **The independents** are not a power. Dealers, scholars, the ghost of the cartographer: the texture between the two.
+
+Rank is the Concord's, so the Concord is the gatekeeper: the scholar of waypoint 5 needs Concord clearance. The Drift is why there are raiders. Reputation with each is kept apart, 2 bits each.
+
+Because the Concord runs the beacons, the news is political. Concord space is lit, and its news is a day or two old. Drift space is dark, and its news is as old as the distance. The dark beacon of waypoint 4 was put out by the Concord: lighting it defies them, and costs reputation with them.
+
+## Time and travel
+
+- **Days.** The game is turn-based, counted in days. Time passes only when the player acts: a jump, a wait, docking. Nothing happens while the player reads.
+- **A jump** goes from one quadrant to another within the drive's range (4 quadrants at the start, 6 and 8 with upgrades). It costs fuel and days by distance. A longer course is a run of jumps the ship's computer plots, stopping at each quadrant on the way, as Collateral's autopilot idea had it.
+- **In transit,** each day draws a coin: a card (a hail, a distress call, a drive fault, raiders, a beacon), or nothing. A card stops the course.
+- **How old the news is.** A jump of n quadrants takes n days, and news of a quadrant n away is n days old, so what you see of where you are going is as old as the trip there. Across the galaxy that is up to 30 days; near a lit beacon, a day or two. You see the place as it is when you arrive. A long jump is a bet that the prices, the shortage and the quiet will still be there.
+- **Within a quadrant,** the player chooses a world or the station from the quadrant screen, goes into orbit (half a day), and docks.
+
+## News at the speed of ships
+
+Collateral's history and delay rules, at galaxy scale:
+
+- What the player knows of a quadrant is the galaxy as it was `delay` days ago, where `delay` is the days a ship takes from there. Prices, shortages, raiders and quests posted are all seen at that age.
+- **Relay beacons,** a few in the galaxy, carry news in a day when lit. Some are dark and can be repaired with parts.
+- The chart's overlays show it: the danger, how old the news is, the market for a good, the beacons' reach.
+- The history keeps the galaxy's changing state for the last 16 days, in cartridge RAM, as Collateral's does. News older than that is shown as the oldest the history has.
+- **What went wrong in Collateral, and why it does not here.** The delay rule worked. Selling news as cargo did not: it only paid if ports heard each other at half speed, and it was trade at half the pay (Collateral's decisions K). Here news is what you see, never cargo. The one bug, a lamp lit by a card leaving the delay map stale until the next turn, is a known pattern to design out: work the map out again whenever a beacon changes.
+
+## Trade
+
+- **Goods:** 4 to 6. **Open**: grain, ore, parts, medicine, luxuries, contraband (which the patrol fines).
+- **Prices** by the world's kind and tech, drifting each day, with shortages that start and fade. A world's market is known at the delay.
+- **The hold**, credits and fuel as Collateral has them, with bigger numbers.
+
+## The ship
+
+Fuel, hull, shields, the hold, the drive's range, a scanner and a gun. Upgrades at yards.
+
+## The cast
+
+Three voices, and one-off people in ports and messages in wrecks (settled 2026-12-02):
+
+- **You.**
+- **ORRY, the robot.** The ship's mind, named for an orrery (settled 2026-12-02). It is the interface: the bridge's panes are its readings, its warnings are the HUD. It was the cartographer's copilot, and the player's ship was the cartographer's ship. It has been dormant since the player bought it, and the blind spot's nearness wakes it a little at a time. It knows more than it says, then says more as the waypoints are reached. At the end, it asks the player to choose. It cannot decide for them.
+- **The dealer.** Not crew. A trader who has the torn log at waypoint 1, then turns up in three or four ports, each time with a new page and a new price. Neither good nor bad: the pages are goods like any other.
+
+The ending is then not a fact about the universe but a question from someone: the robot, who was there.
+
+## Goals and progression
+
+The game is an open world: the player chooses what to do next, and the galaxy answers. The goals, from the open-world games that do this well:
+
+- **The main story: a search.** Something is lost in the galaxy (see "The main story": recommended, a cartographer and the sector they sealed). Clues lie in the written worlds and in side quests. The player can follow them now or leave them for later; nothing forces the pace.
+- **Exploration and discovery.** The galaxy starts uncharted: the chart shows only the quadrants seen. Visiting one charts it. Repairing a relay beacon charts the quadrants round it and brings their news faster, as a tower does in many open-world games. Hidden things wait in generated quadrants: derelicts, lost probes, a signal, a quiet world. A count shows what is charted.
+- **Rank.** Experience comes from deliveries, quests, discoveries and fights won. Rank rises with it, from Rookie up through perhaps six ranks. A higher rank opens better quests, bigger pay and some ports.
+- **Reputation, apart from rank.** With the two powers, the Concord and the Drift (see "The powers"). Help one and the other may close its ports or send raiders. Rank is what you can do; reputation is who will let you.
+- **The ship as gear.** Upgrades open the galaxy: a longer jump range reaches the far quadrants, shields cross a dangerous nebula, a scanner finds what is hidden. The map has places you cannot reach yet, and that is the pull to come back.
+- **Side quests.** Take a traveller, carry a crate, find a ship, escort a convoy, catch a bounty. Some carry a clue to the main story. Pool quests (made from a pattern and the quadrant's bytes) never run out; written ones are told once.
+- **The player's own goals.** Chart the whole galaxy, reach the top rank, get rich, light every beacon, finish the search fast. The ending screen shows these, as Collateral's shows the seed.
+
+What the cartridge keeps for all this: rank and experience (a byte), reputation (2 bits a power), story flags, and which regions are charted (16 regions of 4 by 4 quadrants, a bit each, so the log can hold it).
+
+## Quests and people
+
+- **Cards.** Collateral's deck format and compiler: conditions, two answers, effects, the proof that every card can be shown and every story can end. Decisions 30's world effects come with it: a card can set raiders on a quadrant, start a shortage, light a beacon.
+- **Bars.** Each station and written world has a bar. Its people offer work: carry a crate, find a ship, take a passenger, carry a dispatch. The work is a card; finishing it is another card, where the condition says.
+- **Story lines.** Four to six that cross the galaxy and end in endings, as Collateral's do.
+- **Flags.** 24 to 32 story flags, kept in the log, as many as the deck uses.
+
+## Fighting
+
+Fights are cards (settled 2026-12-02). Raiders pull the ship out of a jump, wait in a dangerous quadrant, or a quest sends the ship after them. The card shows them and offers the answers: pay them off, run (it costs fuel, and the drive decides whether it works), or fight. A fight is settled by the coin, weighted by the gun, the shields, rank and the raiders' strength. It costs hull, and pays a bounty, salvage and experience. A good reputation with the raiders' power, or a high enough rank, can end it before it starts. There is no fight screen; mock-up 9 is dropped.
+
+## The main story
+
+**The Cartographer's Ghost, with The Last Beacon's followers as wrecks** (settled 2026-12-02). Michael's outline: every chart in the galaxy has one sector missing, a blind spot no navigator enters. A cartographer mapped it decades ago and never came back. The player finds the log and follows the route. Inside is something that answers any signal sent into it with a reply from the future. The cartographer learned how things end, and sealed the sector shut.
+
+Why this one, of the five:
+
+- **The mystery is the map.** The blind spot is on the chart from the first minute: a dark patch the chart cannot fill, in the middle of everything the player charts round it. Nothing has to be explained to make the player wonder.
+- **It turns the game's own rule inside out.** Everywhere else, news is old: as old as the trip it took. The blind spot is the one place news comes from ahead. The rule the player has lived with all game becomes the clue. This is the move Outer Wilds makes with its loop.
+- **The open world is the trail.** Charting, beacons, the scanner and the jump range are how the waypoints are reached, so the side content is the way in, not a detour.
+- **It ends in a choice, and cards are choices.** Open the sector, or seal it again, as the cartographer did.
+- **It costs no new pictures.** The blind spot on the chart is noise, which the 2600 does well.
+
+From The Last Beacon it takes the people who followed the route before: derelicts in generated quadrants at fixed codes, each with a page of the log or a last message. They are discoveries for the exploring player and warnings for the one following the story.
+
+### The ship and ORRY
+
+Settled 2026-12-02. The story's joints, so that nothing contradicts:
+
+- **The cartographer stayed inside.** Having heard the reply, they sealed the sector from within and sent the ship out empty, on its own drive.
+- **The seal is the cartographer, and the key is the ship.** From inside, the cartographer drowns any signal sent in, so nothing gets its reply. Only the cartographer's own ship, with its copilot, is let back in. That is why every follower died at the edge, and why the player, without knowing it, is the one who can enter.
+- **The signal is a warning, read as a lure.** The cartographer's voice, saying keep out. The followers heard a distress call, or an invitation, and came. It brings the player too.
+- **ORRY was told to forget,** so that nobody could use it as the key. It holds back because it does not remember yet. The blind spot's nearness brings its memory back, waypoint by waypoint.
+- **The ship came out wiped.** No registry, no name, its mind asleep. A Drift yard found it adrift, refitted it and sold it cheap: a suspiciously good first ship for a rookie. The Concord never knew which ship it was.
+- **The yard stripped the log and sold it.** That is why the dealer has it, torn, and why its pages are scattered across the ports.
+- **Ghost, or not.** Whether the cartographer is alive inside, out of time, or only a voice that keeps answering, the game never says.
+
+### The spine, a sketch
+
+Six to eight waypoints, not a quest log. Each is a written world or a fixed derelict, and each needs something the open world gives:
+
+1. **The log.** A dealer in old charts has the cartographer's log, torn. Where the game starts, or near it.
+2. **The last port.** The world where the cartographer last took on fuel. Someone there remembers.
+3. **The first follower.** A derelict in a dangerous quadrant. Needs shields, or nerve.
+4. **The dark beacon.** The beacon nearest the blind spot has been out for years. Relit, it shows the edge of the blind spot on the chart.
+5. **The reader.** A scholar who can read the log's last pages, but only for a captain of rank.
+6. **The second follower.** Further in. Its last message is dated tomorrow.
+7. **The edge.** Needs the longest jump range.
+8. **Inside.** The reply. The choice. The ending.
+
+The other four, briefly. **The Last Beacon** is the strong second: a courier, a signal, an invitation, and a choice to plant or bury. It fits beacons and signals as well, but its blind spot is a point, not a hole in the map. **The Missing Crew** needs a place where time misbehaves, which is hard to show in 24-character lines. **The Frequency** ends bleakly and leaves the player little to decide. **The Inheritance** risks telling the player that everything they explored was a test, which can make the exploring feel hollow afterwards.
+
+## The ship's log
+
+For a cartridge on a real console only: an emulator saves the game itself. Digits only, so it can be keyed on the keypad, on screen or in the hand (settled 2026-12-02). Each group of four digits holds 13 bits (4 digits reach 9,999; 13 bits are 8,191), which the 6507 converts a group at a time. Thirteen groups, 52 digits, hold 169 bits, shown three or four groups to a line. On a console, a SaveKey in the second port could keep the game instead (**open**, it shares the port with the keypad). The galaxy is rebuilt from the seed, so the log holds only:
+
+| What | Bits |
+| --- | --- |
+| The galaxy's seed | 16 |
+| The quadrant the ship is in | 8 |
+| The day | 10 |
+| Credits, in tens | 14 |
+| Fuel, hull, shields | 15 |
+| Cargo: 4 goods | 20 |
+| Upgrades | 4 |
+| Story flags | 24 to 32 |
+| Rank and experience | 8 |
+| Reputation, 2 powers | 4 |
+| Regions charted | 16 |
+| A check | 8 |
+
+That is about 150 to 160 bits, inside 169. If the deck needs more flags, the code grows a group.
+
+## The machine
+
+- **A 3E cartridge of 256K:** 128 slices of 2K, and RAM in banks of 1K (32K at most). Stella and the Harmony cartridge run it.
+- **The lab kit,** vendored as Collateral does it, and Collateral's own code where it fits: the text, the card room and deck compiler, the history and delay, the log, the sound.
+- **New code:** the starfield and tunnel, the quadrant generator and its view, the planet beside text, a still picture with one moving thing.
+
+## M0: three test ROMs first
+
+Each answers whether a screen can be done, judged by eye on Stella and on a television:
+
+1. **The jump.** Stars streaming out from the middle, then rings of cycling colour, then the flash, at 60 frames a second. Missiles and the ball for the stars.
+2. **A generated quadrant.** Walk the 16 by 16 galaxy with the stick, a jump animation between, each quadrant drawn from its two bytes.
+3. **A world beside text.** A banded disc half the screen wide, with 12 columns of text beside it.
+
+## Milestones
+
+| | What | Done when |
+| --- | --- | --- |
+| M0 | The three test ROMs | Michael has judged them by eye |
+| M1 | The model | Python plays whole games: the generator, travel, news and history, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes |
+| M2 | The galaxy | The chart, the jump and the quadrant screen in the ROM, matching the model |
+| M3 | Worlds and ports | Orbit, docking, trade, the yard, matching the model |
+| M4 | News | The history, the delay and the beacons in the ROM |
+| M5 | People | Bars, side quests, the robot and the dealer, fights as cards, rank and reputation |
+| M6 | The search | The main story's waypoints, the blind spot, the endings |
+| M7 | Finish | The log, the sound, the manual, a real console |
+
+## How it is tested
+
+As Collateral: the Python model is the reference, and the tests drive the ROM beside it, checking the state, the screen and every frame's 262 lines. The deck compiler proves the cards. A test walks every quadrant and checks the generator against the model.
+
+## Settled (2026-12-02)
+
+- **The goal:** a search, with side quests that give clues, experience and rank (Rookie upward), and reputation apart from rank. An open world.
+- **The setting:** a new galaxy.
+- **The cast:** you, the robot (the cartographer's copilot, the interface) and the dealer. No crew beyond.
+- **The powers:** the Concord and the Drift, and the independents between.
+- **The worlds:** 24 in three tiers, ports, wild space and the edge, each with one thing only it has.
+- **The log:** digits only, 13 groups of four, for a cartridge on a console.
+- **The keypad:** an option. On screen, the stick presses its keys, as on a phone, for codes and the log.
+- **Fights:** cards.
+- **The name:** Long Haul.
+- **The story:** The Cartographer's Ghost, with the followers as wrecks; the cartographer stayed inside and is the seal, the ship is the key (see "The ship and ORRY").
+- **The robot:** ORRY.
+
+## Open questions
+
+1. **What is lost, inside:** the reply itself, and the two endings' words (open or seal), written with the deck.
+2. **Names:** the 24 worlds, the dealer, the cartographer.
