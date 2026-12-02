@@ -10,7 +10,8 @@
   centred on line 96: 8 dots wide drawn single, double and quad size (13, 26
   and 51 lines tall, so it looks round), and none.
 - Lum: a brightness a line, brighter at the planet's middle.
-- Rainbow: 16 colours the tunnel's lines cycle through.
+- Rainbow: 16 colours the tunnel's lines cycle through; Grey, straight
+  after it, 16 greys for the same.
 - StarRow: which line of its band (2-6) each of the 48 stars is drawn on,
   never the band's last, so it is off before the next band moves it.
 """
@@ -120,6 +121,9 @@ def main(path):
         table(f, "Lum", lum)
         table(f, "Rainbow", [0x46, 0x48, 0x4A, 0x3A, 0x2C, 0x1C, 0xDC, 0xCA,
                              0xBA, 0x9A, 0x8A, 0x7A, 0x6A, 0x58, 0x56, 0x44])
+        # straight after the rainbow: the rings in greys, a gradient that runs
+        table(f, "Grey", [0x02, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x0E, 0x0E,
+                          0x0E, 0x0C, 0x0A, 0x08, 0x06, 0x04, 0x02, 0x02])
         persp(f)
         r = random.Random(11)
         table(f, "StarRow", [r.randrange(1, 6) for _ in range(48)])   # lines 2-6: never the last

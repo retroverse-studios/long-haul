@@ -16,23 +16,28 @@ make check                # headless: timing, sound, screenshots in build/
 
 In Stella, turn phosphor on (Tab, Game Properties, Display): the stars flicker between two sets.
 
-## Three tunnels
+## Four tunnels
 
-SELECT steps the tunnel's look, to compare them. Recorded in the checker, every second frame:
+SELECT steps the tunnel's look, to compare them. It starts on the grey rings, Michael's pick so far: the rings, without the bright colours.
+
+![The grey rings](tunnel-grey.gif)
+
+The other three, recorded in the checker, every second frame:
 
 ![Rings, grid and rays](tunnels.gif)
 
 1. **Rings.** Rectangles opening out from the middle, a colour a line, cycling.
-2. **Grid.** A floor and a ceiling: rays from the vanishing point, and lines across that rush toward the viewer (a row's depth is 256 / its distance from the middle; a line is drawn where the depth crosses a multiple of 8). None within 8 rows of the middle, where they would crowd.
-3. **Rays.** Five rays a quarter, dark but for streaks: each row's colour comes from its depth on a gentler curve (48 log2(48/d)), so a bright head with a tail runs out along every ray, faster as it goes.
+2. **Grey rings** (the start). The same, in a running gradient of greys.
+3. **Grid.** A floor and a ceiling: rays from the vanishing point, and lines across that rush toward the viewer (a row's depth is 256 / its distance from the middle; a line is drawn where the depth crosses a multiple of 8). None within 8 rows of the middle, where they would crowd.
+4. **Rays.** Five rays a quarter, dark but for streaks: each row's colour comes from its depth on a gentler curve (48 log2(48/d)), so a bright head with a tail runs out along every ray, faster as it goes.
 
-All three are the playfield, reflected, so they are mirrored left to right and top to bottom. A build with `-DSTART_STYLE=n` starts in look n, for the checker, which cannot press SELECT.
+All four are the playfield, reflected, so they are mirrored left to right and top to bottom. A build with `-DSTART_STYLE=n` starts in look n (0 to 3, in the order above), for the checker, which cannot press SELECT.
 
 ## What it shows
 
 1. **Cruise.** Stars drift out from the middle, a planet sits in it.
 2. **Spin**, 1.5 seconds. The stars stream out faster and longer, the planet shrinks away, the noise climbs.
-3. **The tunnel**, 1.5 seconds. Rings of playfield open out from the middle, each line its own colour, cycling.
+3. **The tunnel**, 1.5 seconds. Rings of playfield open out from the middle, each line its own grey, cycling (or one of the other looks).
 4. **The flash.** The whole screen white, fading in eight frames.
 5. **Arrival**, 2 seconds. The stars slow, a new world grows. Then cruise again, with the new world.
 

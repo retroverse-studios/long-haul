@@ -51,7 +51,8 @@ ed0     ds 5                    ; ring i's top or bottom edge, with the sides ou
 ed1     ds 5
 ed2     ds 5
 sx      ds 48                   ; the stars' x
-style   ds 1                    ; the tunnel's look: 0 rings, 1 grid, 2 rays (SELECT)
+style   ds 1                    ; the tunnel's look: 0 rings, 1 grey rings, 2 grid, 3 rays (SELECT)
+coff    ds 1                    ; the rings' colours: 0 the rainbow, 16 the greys
 zph     ds 1                    ; the grid's and rays' movement
 prev    ds 1                    ; the grid: the last row's depth band
 n0      ds 1                    ; the grid: the next row's background
@@ -97,6 +98,8 @@ Start   sei
         lda #$FF
         sta fire
         sta sel
+        lda #1                  ; grey rings to start
+        sta style
         IFCONST START_STYLE     ; dasm -DSTART_STYLE=n: start in that look (for the checker)
         lda #START_STYLE
         sta style
@@ -126,7 +129,8 @@ Frame   lda #2                  ; three lines of VSYNC
         cmp #P_TUNNEL
         bne .w
         lda style
-        bne .ps
+        cmp #2
+        bcs .ps
         jsr Rings
         jmp .w
 .ps     jsr PerspPrep
@@ -142,8 +146,8 @@ Frame   lda #2                  ; three lines of VSYNC
         cmp #P_TUNNEL
         bne .nt
         ldx style
-        beq .rg
-        dex
+        cpx #2
+        bcc .rg
         beq .gr
         jsr Rays
         jmp Over
@@ -371,8 +375,15 @@ Rings   lda ptime
         lda #47                 ; the first row's bytes
         sta dy
         jsr TopRow
+        lda style               ; the rainbow, or the greys after it
+        asl
+        asl
+        asl
+        asl
+        sta coff
         lda frame
         and #15
+        ora coff
         tax
         lda Rainbow,x
         sta pc
@@ -420,6 +431,7 @@ Tunnel  ldy #0
         clc
         adc frame
         and #15
+        ora coff
         tax
         lda Rainbow,x
         sta pc
@@ -492,7 +504,7 @@ PerspPrep
         clc
         adc #1
         ldx style
-        cpx #2
+        cpx #3
         bne .g
         asl                     ; the rays move twice as fast
 .g      clc
@@ -509,7 +521,7 @@ PerspPrep
         lda #0
         sta n0
         lda style
-        cmp #2
+        cmp #3
         beq .r
         lda GridPC,x
         sta pc
@@ -651,7 +663,7 @@ Phase   lda SWCHB               ; SELECT (bit 1, 0 while pressed): the next look
         beq .ns
         inc style
         lda style
-        cmp #3
+        cmp #4
         bcc .ns
         lda #0
         sta style
