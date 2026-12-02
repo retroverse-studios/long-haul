@@ -21,7 +21,7 @@ You start at H-8, in the middle of a galaxy of 16 by 16 quadrants, A-1 to P-16.
 - **The quadrant:** its star, red dwarf, yellow, white or blue giant, in its colour and size; up to three worlds under it; a station (the small bar, top right) if there is one; a thin violet nebula if there is one; and the background stars, which take a tint from the star.
 - **The codes underneath:** where you are on the left, and where the stick points on the right. Their colour is how dangerous the quadrant is: white, yellow, orange, red.
 - **The stick** points at the next quadrant across or up and down; the code on the right shows which.
-- **Fire** jumps there: the stars stream out, the star shrinks away, the grey rings, the flash, and the new quadrant's star grows in, then its worlds and station appear.
+- **Fire** jumps there: the stars part and stream out as the star shrinks away; a second of deep space, the stars at full speed and nothing in the middle; the flash; then the stars slow as the new quadrant's star grows to its size, and its worlds and station appear. Michael's choice, 2026-12-02: no tunnel. `make` with `-DRINGS` puts the grey rings back in place of deep space.
 
 ## How the galaxy is made
 
@@ -60,6 +60,7 @@ Over the 256: 61 red dwarfs, 59 yellow, 77 white, 59 blue giants. Danger, statio
 - Building the codes' playfield bytes above the picture, with the stars moving, ran past the timer: frames of 277 to 294 lines. They are built below the picture now, where there is time.
 - The background stars are missile 0, so they share player 0's colour: the star's. That turned out well: each quadrant's starfield is tinted by its star.
 - A nebula as dense blocks looked like two monsters. A thin checkerboard in dim violet reads as gas.
+- Taking the rings out moved the code a few bytes, and the stars' positioning loop then branched back across a page boundary: a cycle more each time round, so a band's first line ran long when its star was far right, 263-line frames. The loop is now kept inside a page, and the build stops if it ever crosses one (both positioning loops).
 
 ## What to judge
 

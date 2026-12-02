@@ -31,6 +31,11 @@ STEPS           = 8             ; steps a quadrant
 START_X         = 7             ; H-8
 START_Y         = 7
 
+; The jump: the stars part and the star shrinks away (spin), deep space
+; (the stars streaming at full speed, nothing in the middle), the flash, and
+; the new star grows in as the stars slow (arrive). Build with -DRINGS for
+; the grey rings in place of deep space, as the jump ROM has them.
+DEEP_FRAMES     = 60
 P_CRUISE        = 0
 P_SPIN          = 1
 P_TUNNEL        = 2
@@ -153,11 +158,13 @@ Frame   lda #2
         inc frame
         jsr Stars
         jsr Walk
+        IFCONST RINGS
         lda phase
         cmp #P_TUNNEL
         bne .q
         jsr Rings
         jmp .w
+        ENDIF
 .q      jsr Place
 .w      lda INTIM
         bne .w
@@ -168,10 +175,12 @@ Frame   lda #2
 
         ; -------------------------------------------------- the picture
         lda phase
+        IFCONST RINGS
         cmp #P_TUNNEL
         bne .nt
         jsr Tunnel
         jmp Over
+        ENDIF
 .nt     cmp #P_FLASH
         bne .nf
         jsr Flash
@@ -194,9 +203,11 @@ Over    lda #2
         sta TIM64T
         jsr Phase
         jsr Sound
+        IFCONST RINGS
         lda phase               ; the codes for the next frame (the tunnel's bytes
         cmp #P_TUNNEL           ; lie over them while it runs)
         beq .o
+        ENDIF
         jsr Hud
 .o      lda INTIM
         bne .o
@@ -369,6 +380,10 @@ Pos     clc
         sta WSYNC
 .d      sbc #15
         bcs .d
+        IF >.d != >*
+            ECHO "Pos's loop crosses a page: objects would land 3 dots out each time round"
+            ERR
+        ENDIF
         eor #7
         asl
         asl
@@ -383,6 +398,7 @@ Pos     clc
 ; line 1 strobes HMOVE, sets the band's nebula and readies the next band;
 ; lines 2-7 draw the star, the worlds, the station and the band's star.
         SUBROUTINE
+        ALIGN 64                ; the positioning loop below must not cross a page
 Quad    ldy #0
         sty sidx
         lda sx
@@ -394,6 +410,10 @@ Quad    ldy #0
         sta WSYNC               ; line 0
 .div    sbc #15
         bcs .div
+        IF >.div != >*
+            ECHO "Quad's positioning loop crosses a page: a cycle more each time round"
+            ERR
+        ENDIF
         eor #7
         asl
         asl
@@ -950,8 +970,19 @@ Phase   inc ptime
         jmp .next
 .tun    cmp #P_TUNNEL
         bne .fl
+        IFCONST RINGS
         lda ptime
         cmp #90
+        ELSE
+        lda #1                  ; deep space: the stars at full speed, long,
+        sta shift               ; and nothing in the middle
+        lda #$20
+        sta width
+        lda #3
+        sta psize
+        lda ptime
+        cmp #DEEP_FRAMES
+        ENDIF
         bcc .x2
         lda #P_FLASH
         jmp .next

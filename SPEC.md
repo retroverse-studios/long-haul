@@ -251,7 +251,7 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 - **The name:** Long Haul.
 - **The story:** The Cartographer's Ghost, with the followers as wrecks; the cartographer stayed inside and is the seal, the ship is the key (see "The ship and ORRY").
 - **The robot:** ORRY.
-- **The jump:** stars streaming out, then rings opening out in a running gradient of greys, then a flash, then arrival (M0 test ROM 1). Colour is kept for jumps that are not ordinary, if the game wants them.
+- **The jump:** the stars part and stream out as the star shrinks away, a second of deep space with nothing in the middle, a flash, then the stars slow as the new star grows to its size (Michael, 2026-12-02, in test ROM 2, after choosing the grey rings in test ROM 1 and then preferring none). The rings stay in the test ROMs, for jumps that are not ordinary if the game wants them.
 
 ## Open questions
 
