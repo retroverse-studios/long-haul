@@ -219,7 +219,7 @@ Each answers whether a screen can be done, judged by eye on Stella and on a tele
 
 1. **The jump.** Stars streaming out from the middle, then rings of cycling colour, then the flash, at 60 frames a second. Missiles and the ball for the stars. **Done 2026-12-02** (`m0/jump/`): Michael chose the grey rings, "still has the darkness of space feel as you travel", over the rainbow, a grid and rays.
 2. **A generated quadrant.** Walk the 16 by 16 galaxy with the stick, a jump animation between, each quadrant drawn from its two bytes. **Done 2026-12-02** (`m0/galaxy/`): the ROM matches the model jump by jump, every frame 262 lines. Michael: the jump "feels good", the quadrants "feel different enough", and the playfield letters are good enough.
-3. **A world beside text.** A banded disc half the screen wide, with 12 columns of text beside it.
+3. **A world beside text.** A banded disc half the screen wide, with 12 columns of text beside it. **Built 2026-12-02** (`m0/orbit/`): text on the left (the 48-dot trick, a row every second line), the world on the right (the playfield, its mirror drawn in black), every frame 262 lines; waiting for Michael's eye.
 
 ## Milestones
 
