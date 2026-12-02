@@ -18,7 +18,7 @@ In Stella, turn phosphor on (Tab, Game Properties, Display): the stars flicker b
 
 ## Four tunnels
 
-SELECT steps the tunnel's look, to compare them. It starts on the grey rings, Michael's pick so far: the rings, without the bright colours.
+SELECT steps the tunnel's look, to compare them. It starts on the grey rings, which Michael chose (2026-12-02): "still has the darkness of space feel as you travel".
 
 ![The grey rings](tunnel-grey.gif)
 
