@@ -25,13 +25,9 @@ An exploration, not a project yet. The question: can an Atari 2600 cartridge giv
 - **The keypad.** Stella and the Harmony support the 12-key controller. The joystick must do everything as well.
 - **Size.** 128K as Collateral, or 256K. A seeded galaxy needs little room. Pictures of worlds, words and cards take the space.
 
-## Open questions
+## Decisions
 
-- Turns or real time? Collateral is turns. The transit screen wants to move, but the game can still be days.
-- How many worlds: 30 to know by heart, or 256 to get lost in?
-- Fighting: none (Collateral), or a little, as a card?
-- The Selvage setting, or a new one?
-- Keypad as an extra, or as the way to play?
+The early open questions (turns, how many worlds, fighting, setting, keypad) are settled in `SPEC.md`, "Settled", with what is still open.
 
 ## Sources
 
