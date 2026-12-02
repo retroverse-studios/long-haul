@@ -51,6 +51,11 @@ ed0     ds 5                    ; ring i's top or bottom edge, with the sides ou
 ed1     ds 5
 ed2     ds 5
 sx      ds 48                   ; the stars' x
+style   ds 1                    ; the tunnel's look: 0 rings, 1 grid, 2 rays (SELECT)
+zph     ds 1                    ; the grid's and rays' movement
+prev    ds 1                    ; the grid: the last row's depth band
+n0      ds 1                    ; the grid: the next row's background
+sel     ds 1                    ; SELECT last frame
         ECHO "RAM used:", [* - $80]d, "of 128"
 
 XFIX            = 8             ; measured: the positioning loop lands 8 dots left
@@ -91,6 +96,11 @@ Start   sei
         bpl .s
         lda #$FF
         sta fire
+        sta sel
+        IFCONST START_STYLE     ; dasm -DSTART_STYLE=n: start in that look (for the checker)
+        lda #START_STYLE
+        sta style
+        ENDIF
 
 Frame   lda #2                  ; three lines of VSYNC
         sta VBLANK
@@ -115,7 +125,11 @@ Frame   lda #2                  ; three lines of VSYNC
         lda phase
         cmp #P_TUNNEL
         bne .w
+        lda style
+        bne .ps
         jsr Rings
+        jmp .w
+.ps     jsr PerspPrep
 .w      lda INTIM
         bne .w
         sta WSYNC
@@ -127,7 +141,15 @@ Frame   lda #2                  ; three lines of VSYNC
         lda phase
         cmp #P_TUNNEL
         bne .nt
-        jsr Tunnel
+        ldx style
+        beq .rg
+        dex
+        beq .gr
+        jsr Rays
+        jmp Over
+.gr     jsr Grid
+        jmp Over
+.rg     jsr Tunnel
         jmp Over
 .nt     cmp #P_FLASH
         bne .nf
@@ -458,6 +480,153 @@ Tunnel  ldy #0
 .done   sta WSYNC               ; the last row's second line
         rts
 
+; ------------------------------------------------------------------ the grid and the rays
+; PerspPrep: the movement, faster as the tunnel goes on, and the first row.
+        SUBROUTINE
+PerspPrep
+        lda ptime
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc #1
+        ldx style
+        cpx #2
+        bne .g
+        asl                     ; the rays move twice as fast
+.g      clc
+        adc zph
+        sta zph
+        lda #48                 ; row 0 is 48 rows above the middle
+        sta dy
+        tax
+        lda Depth,x
+        clc
+        adc zph
+        and #$F8
+        sta prev
+        lda #0
+        sta n0
+        lda style
+        cmp #2
+        beq .r
+        lda GridPC,x
+        sta pc
+        lda GridP0,x
+        sta p0
+        lda GridP1,x
+        sta p1
+        lda GridP2,x
+        sta p2
+        rts
+.r      lda RayP0,x
+        sta p0
+        lda RayP1,x
+        sta p1
+        lda RayP2,x
+        sta p2
+        lda DepthR,x
+        clc
+        adc zph
+        lsr
+        and #15
+        tax
+        lda GradC,x
+        sta pc
+        rts
+
+; Grid: a floor and a ceiling. Rays from the middle in the playfield, and
+; lines across in the background where the depth crosses a multiple of 8,
+; so they rush toward the viewer as zph grows. 96 rows of 2 lines; the
+; first line shows a row and finds the next row's colour, the second its
+; bytes and its line across.
+        SUBROUTINE
+Grid    ldy #0
+.row    sta WSYNC
+        lda n0
+        sta COLUBK              ; 6
+        lda p0
+        sta PF0                 ; 12
+        lda pc
+        sta COLUPF              ; 18
+        lda p1
+        sta PF1                 ; 24
+        lda p2
+        sta PF2                 ; 30
+        iny
+        cpy #96
+        beq .done
+        lda DRow,y
+        sta dy
+        tax
+        lda GridPC,x
+        sta pc
+        sta WSYNC
+        lda #0                  ; a line across is one line thick: dark
+        sta COLUBK              ; on the row's second
+        lda Depth,x
+        clc
+        adc zph
+        and #$F8
+        cmp prev
+        sta prev
+        beq .no
+        lda GridBK,x
+        jmp .s
+.no     lda #0
+.s      sta n0
+        lda GridP0,x
+        sta p0
+        lda GridP1,x
+        sta p1
+        lda GridP2,x
+        sta p2
+        jmp .row
+.done   sta WSYNC
+        lda #0
+        sta COLUBK
+        rts
+
+; Rays: rays from the middle, dark but for streaks: each row's colour comes
+; from its depth, so a bright head with a tail runs out along every ray.
+        SUBROUTINE
+Rays    ldy #0
+.row    sta WSYNC
+        lda p0
+        sta PF0                 ; 6
+        lda pc
+        sta COLUPF              ; 12
+        lda p1
+        sta PF1                 ; 18
+        lda p2
+        sta PF2                 ; 24
+        iny
+        cpy #96
+        beq .done
+        lda DRow,y
+        sta dy
+        tax
+        lda DepthR,x
+        clc
+        adc zph
+        lsr
+        and #15
+        tax
+        lda GradC,x
+        sta pc
+        sta WSYNC
+        ldx dy
+        lda RayP0,x
+        sta p0
+        lda RayP1,x
+        sta p1
+        lda RayP2,x
+        sta p2
+        jmp .row
+.done   sta WSYNC
+        rts
+
 ; Flash: 192 lines of one colour, fading from white.
         SUBROUTINE
 Flash   lda ptime
@@ -473,7 +642,20 @@ Flash   lda ptime
 
 ; ------------------------------------------------------------------ the phases
         SUBROUTINE
-Phase   inc ptime
+Phase   lda SWCHB               ; SELECT (bit 1, 0 while pressed): the next look
+        and #2
+        tax
+        eor #2
+        and sel
+        stx sel
+        beq .ns
+        inc style
+        lda style
+        cmp #3
+        bcc .ns
+        lda #0
+        sta style
+.ns     inc ptime
         lda INPT4               ; fire: bit 7 clear while pressed
         tax
         eor #$80

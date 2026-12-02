@@ -10,11 +10,23 @@ The recording above is from the ROM itself, every second frame. On a screen, the
 
 ```
 make                      # build/jump.bin, a plain 4K cartridge
-stella build/jump.bin     # fire jumps; after three seconds it jumps by itself
+stella build/jump.bin     # fire jumps; after three seconds it jumps by itself; SELECT (F1) changes the tunnel
 make check                # headless: timing, sound, screenshots in build/
 ```
 
 In Stella, turn phosphor on (Tab, Game Properties, Display): the stars flicker between two sets.
+
+## Three tunnels
+
+SELECT steps the tunnel's look, to compare them. Recorded in the checker, every second frame:
+
+![Rings, grid and rays](tunnels.gif)
+
+1. **Rings.** Rectangles opening out from the middle, a colour a line, cycling.
+2. **Grid.** A floor and a ceiling: rays from the vanishing point, and lines across that rush toward the viewer (a row's depth is 256 / its distance from the middle; a line is drawn where the depth crosses a multiple of 8). None within 8 rows of the middle, where they would crowd.
+3. **Rays.** Five rays a quarter, dark but for streaks: each row's colour comes from its depth on a gentler curve (48 log2(48/d)), so a bright head with a tail runs out along every ray, faster as it goes.
+
+All three are the playfield, reflected, so they are mirrored left to right and top to bottom. A build with `-DSTART_STYLE=n` starts in look n, for the checker, which cannot press SELECT.
 
 ## What it shows
 
