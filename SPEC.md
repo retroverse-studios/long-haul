@@ -219,7 +219,15 @@ Each answers whether a screen can be done, judged by eye on Stella and on a tele
 
 1. **The jump.** Stars streaming out from the middle, then rings of cycling colour, then the flash, at 60 frames a second. Missiles and the ball for the stars. **Done 2026-12-02** (`m0/jump/`): Michael chose the grey rings, "still has the darkness of space feel as you travel", over the rainbow, a grid and rays.
 2. **A generated quadrant.** Walk the 16 by 16 galaxy with the stick, a jump animation between, each quadrant drawn from its two bytes. **Done 2026-12-02** (`m0/galaxy/`): the ROM matches the model jump by jump, every frame 262 lines. Michael: the jump "feels good", the quadrants "feel different enough", and the playfield letters are good enough.
-3. **A world beside text.** A banded disc half the screen wide, with 12 columns of text beside it. **Built 2026-12-02** (`m0/orbit/`): text on the left (the 48-dot trick, a row every second line), the world on the right (the playfield, its mirror drawn in black), every frame 262 lines; waiting for Michael's eye.
+3. **A world beside text.** A banded disc half the screen wide, with 12 columns of text beside it. **Built 2026-12-02** (`m0/orbit/`): text on the left (the 48-dot trick, a row every second line), the world on the right (the playfield, its mirror drawn in black), every frame 262 lines. **Done**: Michael, "looks good". The world is still for now; see "A world that moves" under M0.
+
+### A world that moves
+
+The test's world is still. On this machine a banded world cannot turn the way a globe does: each line has one colour, so there is nothing to slide across it. What fits in the lines' few spare cycles, to choose from when the screen is built:
+
+- **Bands that drift:** the colour table read from a slowly changing offset, so the bands creep up or down, like weather.
+- **A moon:** a missile crossing in front of the world and behind it (hidden while it is behind), once a few seconds.
+- **A light that pulses:** a city or a beacon on the dark side, a few dots that come and go.
 
 ## Milestones
 
