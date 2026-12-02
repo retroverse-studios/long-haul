@@ -218,7 +218,7 @@ That is about 150 to 160 bits, inside 169. If the deck needs more flags, the cod
 Each answers whether a screen can be done, judged by eye on Stella and on a television:
 
 1. **The jump.** Stars streaming out from the middle, then rings of cycling colour, then the flash, at 60 frames a second. Missiles and the ball for the stars. **Done 2026-12-02** (`m0/jump/`): Michael chose the grey rings, "still has the darkness of space feel as you travel", over the rainbow, a grid and rays.
-2. **A generated quadrant.** Walk the 16 by 16 galaxy with the stick, a jump animation between, each quadrant drawn from its two bytes. **Built 2026-12-02** (`m0/galaxy/`): the ROM matches the model jump by jump, every frame 262 lines; waiting for Michael's eye.
+2. **A generated quadrant.** Walk the 16 by 16 galaxy with the stick, a jump animation between, each quadrant drawn from its two bytes. **Done 2026-12-02** (`m0/galaxy/`): the ROM matches the model jump by jump, every frame 262 lines. Michael: the jump "feels good", the quadrants "feel different enough", and the playfield letters are good enough.
 3. **A world beside text.** A banded disc half the screen wide, with 12 columns of text beside it.
 
 ## Milestones
