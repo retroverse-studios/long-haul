@@ -6,25 +6,7 @@ An exploration, not a project yet. The question: can an Atari 2600 cartridge giv
 
 ## What came before
 
-| Game | Year, platform | What it gives us | Source |
-| --- | --- | --- | --- |
-| Star Trader | 1974, BASIC (People's Computer Company) | The first space trading game: a map of star systems, buy low, sell high. It inspired Trade Wars | Printed listing; a transcription and a Python port on GitHub (philspil66/startrader) |
-| Star Trek, Super Star Trek | 1971 to 1978, BASIC | The quadrant and sector grid, a short-range scan beside a status block, a long-range scan. This is the most likely source of the amber-screen memory | Public BASIC listings; BSD's `trek` (Eric Allman) is in every BSD source tree and Debian's `bsdgames` |
-| Trade Wars 2002 | 1986 onward, BBS door | Thousands of numbered sectors, ports that buy and sell, a ship computer that plots routes, turns a day | Not open source. TWClone (GPL-2.0, C) is an open clone |
-| SunDog: Frozen Legacy | 1984, Apple II and Atari ST | Planets, trading, ship panels and windows, cities to walk | Not open; there is an open re-implementation of its engine (laanwj/sundog) |
-| Elite | 1984 | Eight galaxies of 256 worlds each, made from a six-byte seed, never stored. Names from pairs of letters | The algorithm is fully documented (bbcelite.com); open re-implementations exist |
-| Space Trader | 2000, Palm OS (Pieter Spronck) | The pocket trader: a star chart, a fuel range, trade, police, pirates, a ship to upgrade | GPL. Any port must be GPL too |
-| Starmaster, Star Raiders, Solaris | 1982 to 1986, Atari 2600 | A galactic chart, warp, a cockpit view and docking at starbases, on this machine. Star Raiders used the 12-key Video Touch Pad | Commercial. They show it fits, and that it has been done |
-
-BSD shipped `trek`, a space combat game, but not a trader as such. The trader line runs Star Trader, Trade Wars, Space Trader.
-
-## The hard question
-
-The 2600 already has the space flyer with a galactic chart, warp and docking: Starmaster, Star Raiders and Solaris. The ideas file dropped a space flyer for that reason. A new one needs a rule nobody else has. Candidates:
-
-- **News at the speed of ships**, Collateral's rule, at the scale of a galaxy. What you know of a world is as old as the light, or the traffic, that brought it. Plotting a long course means trading on old news. The keypad, the bridge and the course are the means; this is the reason.
-- **A universe from a seed.** Thirty worlds, or 256, made from a few bytes, as Elite's are. The cartridge holds the rules, not the map. Each game is a new galaxy, and the seed can be shared.
-- **The journey as the game.** Travel takes days. The game happens in transit: a card, a hail, a drive fault, a distress call. Arriving is the reward.
+`PRIOR-ART.md` names the games Long Haul takes ideas from, on the 2600 and beyond, what is different here, and what we claim is new: news at the speed of ships across a galaxy, the blind spot where news comes from ahead, and charting that brings the news closer. The chart, the warp and docking are shared with Stellar Track, Star Raiders, Starmaster, Phaser Patrol and Solaris.
 
 ## Mock-ups
 

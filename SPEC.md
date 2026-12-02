@@ -8,11 +8,13 @@ A space trader for the Atari 2600 with a galaxy too big to see at once. You fly 
 
 ## What makes it this game
 
-The 2600 already has the space flyer with a galactic chart, warp and docking: Starmaster (1982), Star Raiders (1982), Solaris (1986). This game is not that. Three things set it apart, in order of weight:
+The galactic chart, the warp between quadrants and docking are not new on the 2600. Stellar Track (1981) has a galaxy map that fills in as you scan; Star Raiders and Starmaster (1982) have the chart, the warp and starbases; Phaser Patrol (1982) starts with most of its map unknown; Solaris (1986) has quadrants that turn hostile. `PRIOR-ART.md` names them all, with what Long Haul takes from each. What sets this game apart, in order of weight:
 
-1. **News at the speed of ships, across a galaxy.** Collateral's rule at a bigger scale. Prices, pirates, shortages and quests are known as they were when word left them. A long course is a bet on old news. Relay beacons, which you can repair, bring news faster, as Collateral's lamps do.
-2. **A galaxy from a seed, with written islands in it.** Pitfall!'s trick and Elite's: 256 quadrants made from a few bytes, the same every time you come back. Over them, hand-written worlds at fixed codes, where the stories are.
-3. **The journey is where things happen.** A jump takes days. Hails, distress calls, drive faults and raiders come in transit, as cards.
+1. **News at the speed of ships, across a galaxy.** Collateral's rule at a bigger scale. Prices, pirates, shortages and quests are known as they were when word left them. A long course is a bet on old news. We found no game that builds trading round it.
+2. **The blind spot.** In a galaxy where all news is old, one sector answers with news from ahead. The game's own rule becomes its mystery.
+3. **Charting that brings the news closer.** Stellar Track and Phaser Patrol fill in the map as you go. Here, lighting a relay beacon also makes the news from round it fresher, so exploring changes what you know, not only what you can see.
+
+And two that are not new, but are rare on this console: a galaxy from a seed with hand-written worlds in it (Pitfall!'s trick and Elite's), and a journey where things happen in transit (hails, distress calls, drive faults, raiders, as cards).
 
 ## Screens
 
