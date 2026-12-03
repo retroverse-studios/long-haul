@@ -1,0 +1,494 @@
+; The quadrant: its star, its worlds, a station and a nebula (SPEC.md, "The
+; quadrant"), and the jump that brings the ship there ("The jump").
+;
+; Entered from the chart with arrive set, the room plays the jump as
+; m0/galaxy does: deep space (the stars at full speed and long, nothing in
+; the middle), the flash, and the star growing in as the stars slow. Meanwhile
+; the register walks to the quadrant (GalSeek) and is decoded into the record,
+; a world at a time, and the two lines are built from it. Entered without it
+; (fire on the ship's own quadrant), the quadrant is simply there. Fire goes
+; back to the chart.
+;
+; The picture is m0/galaxy's kernel in 15 bands of 8 lines. Under it the kit's
+; registers are put back, and the players set where its text has them.
+
+P_DEEP   = 0                    ; the jump's phases
+P_FLASH  = 1
+P_ARRIVE = 2
+P_CRUISE = 3
+DEEP_FRAMES = 60
+FLASH_FRAMES = 8
+ARRIVE_FRAMES = 120
+BUILD_TICKS = 46               ; half a line of text
+SEEK_TICKS = 44                ; 64 steps of the register (39 measured), and its FarCall
+DECODE_TICKS = 16              ; the quadrant's record, its written world looked for
+WORLD_TICKS = 12               ; a world's mix and name
+XFIX     = 8                   ; the kernel's positioning loop lands 8 dots left
+
+        SUBROUTINE
+QuadInit
+        lda #0
+        sta qldirty
+        sta qlstate
+        sta qj
+        sta wmask
+        sta smask
+        sta nbase
+        sta width
+        lda #1
+        sta rnd
+        lda #6
+        sta shift
+        ldx #Q_BANDS-1
+.s      jsr QRand
+        and #$7F
+        clc
+        adc #16
+        sta sx,x
+        dex
+        bpl .s
+        lda shipy               ; the register walks to the ship's quadrant
+        asl
+        asl
+        asl
+        asl
+        ora shipx
+        sta seekq
+        lda #1
+        sta qstep
+        lda arrive
+        bmi .jump
+        lda #P_CRUISE
+        bne .go
+.jump   lda #P_DEEP
+.go     sta phase
+        lda #0
+        sta ptime
+        rts
+
+; A = 0 in the frame's first spell (input is fresh), 1 in the second.
+        SUBROUTINE
+QuadWork
+        tax                     ; the spell, for this branch only
+        bne .after
+        jsr QuPhase
+        jsr QuInput
+        jmp .units
+.after  jsr QuPlace             ; the objects, with the picture off
+.units  lda qstep
+        bne .n
+        jmp .text
+.n      cmp #1
+        bne .decode
+        TIME_LEFT SEEK_TICKS    ; 64 steps of the register, and the FarCall
+        bcs .seek
+        jmp .out
+.seek   FAR GalSeek, SL_RULES
+        bcs .arrived
+        rts
+.arrived
+        lda #2
+        sta qstep
+        rts
+.decode cmp #2
+        bne .world
+        TIME_LEFT DECODE_TICKS  ; the quadrant, and its written world
+        bcs .dec
+        jmp .out
+.dec    FAR GalQuadA, SL_RULES
+        lda #0
+        sta qj
+        lda #3
+        sta qstep
+        rts
+.world  lda qj
+        cmp qr_n
+        bcs .done
+        TIME_LEFT WORLD_TICKS   ; a world: the mix is six bytes of eight steps
+        bcs .wor
+        jmp .out
+.wor    lda qj
+        FAR GalQuadW, SL_RULES
+        inc qj
+        rts
+.done   jsr QuShow
+        lda #0
+        sta qstep
+        sta qlstate
+        lda #3
+        sta qldirty
+.text   lda qldirty
+        beq .out
+        TIME_LEFT BUILD_TICKS
+        bcc .out
+        FAR QuadText, SL_TEXT  ; the words are the galaxy's slice's
+.out    rts
+
+; QuPhase: once a frame. The stars, and the jump's phases, as m0/galaxy has them.
+        SUBROUTINE
+QuPhase inc ptime
+        jsr Stars
+        lda phase
+        cmp #P_DEEP
+        bne .arr
+        lda #1                  ; deep space: the stars at full speed, long,
+        sta shift               ; and nothing in the middle
+        lda #$20
+        sta width
+        lda #3
+        sta psize
+        lda ptime
+        cmp #DEEP_FRAMES
+        bcc .x
+        lda #P_FLASH
+        jmp .next
+.arr    cmp #P_ARRIVE
+        bne .cruise
+        lda ptime
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc #2
+        sta shift
+        lda ptime
+        cmp #64
+        bcs .w0
+        lda #$10
+        bne .w1
+.w0     lda #0
+.w1     sta width
+        ldx #3                  ; the star grows to its size
+        lda ptime
+        cmp #12
+        bcc .p2
+        ldx #0
+        cmp #24
+        bcc .p2
+        cpx tsize
+        beq .p2
+        inx
+        cmp #36
+        bcc .p2
+        cpx tsize
+        beq .p2
+        inx
+.p2     stx psize
+        lda ptime
+        cmp #ARRIVE_FRAMES
+        bcc .x
+.cruise lda #6                  ; still, with a drift every eighth frame
+        sta shift
+        lda frame
+        and #7
+        bne .c1
+        lda #5
+        sta shift
+.c1     lda #0
+        sta width
+        lda #P_CRUISE
+.next   sta phase
+        lda #0
+        sta ptime
+.x      rts
+
+; QuShow: the record into the picture's own variables.
+        SUBROUTINE
+QuShow  ldx qr_star
+        lda StarHue,x
+        sta hue
+        lda StarSize,x
+        sta tsize
+        ldx qr_n
+        lda WorldN,x
+        sta wnusiz
+        lda #0
+        ldx qr_n
+        cpx #0
+        beq .w
+        lda #$FF
+.w      sta wmask
+        lda #0
+        ldx qr_flags
+        and #1
+        beq .s
+        lda #2
+.s      sta smask
+        ldx #0                  ; a nebula, of one shape or the other
+        lda qr_flags
+        and #2
+        beq .n
+        ldx #Q_BANDS
+        bit reg+1
+        bpl .n
+        ldx #Q_BANDS*2
+.n      stx nbase
+        rts
+
+; QuPlace: the objects for this frame, with the picture off. PosObject lands
+; an object a clock left of its number, the ball two. The motion registers
+; are cleared after the HMOVE, so the kernel's, a band at a time for the
+; background stars, move nothing else.
+        SUBROUTINE
+QuPlace lda #0                  ; deep space: no worlds, station or nebula
+        ldx phase
+        cpx #P_DEEP
+        bne .on
+        sta wmask
+        sta smask
+        sta nbase
+.on     ldx psize
+        lda PGfxLo,x
+        sta pgfx
+        lda PGfxHi,x
+        sta pgfx+1
+        lda PSizeN,x
+        ora width
+        sta NUSIZ0
+        lda reg+1               ; the star a little off the middle
+        lsr
+        lsr
+        lsr
+        lsr
+        and #7
+        sec
+        sbc #4
+        clc
+        adc PSizeX,x
+        ldx #0
+        jsr PosObject
+        lda reg+1               ; where the worlds start
+        and #31
+        clc
+        adc #13
+        ldx #1
+        jsr PosObject
+        lda reg+1               ; the station
+        and #$60
+        lsr
+        lsr
+        lsr
+        clc
+        adc #114
+        ldx #4
+        jsr PosObject
+        sta WSYNC
+        sta HMOVE
+        sta HMCLR
+        rts
+
+; ------------------------------------------------------------------ input
+        SUBROUTINE
+QuInput lda btnNew
+        lsr                     ; RESET: a new game, on the chart
+        bcc .r
+        lda #$FF
+        sta newgame
+        lda #ROOM_CHART
+        sta nextroom
+        rts
+.r      lda btnNew
+        bpl .x                  ; fire: back to the chart
+        lda #ROOM_CHART
+        sta nextroom
+.x      rts
+
+; ------------------------------------------------------------------ the stars
+        SUBROUTINE
+Stars   lda shift
+        cmp #6
+        beq .x
+        ldx #Q_BANDS-1
+.l      lda sx,x
+        sec
+        sbc #80
+        ldy shift
+        beq .d
+.sh     cmp #$80
+        ror
+        dey
+        bne .sh
+.d      cmp #0
+        bne .m
+        lda sx,x
+        cmp #80
+        lda #1
+        bcs .m
+        lda #$FF
+.m      clc
+        adc sx,x
+        cmp #4
+        bcc .born
+        cmp #156
+        bcc .put
+.born   jsr QRand
+        and #31
+        adc #64
+.put    sta sx,x
+        dex
+        bpl .l
+.x      rts
+
+        SUBROUTINE
+QRand   lda rnd
+        lsr
+        bcc .n
+        eor #$B8
+.n      sta rnd
+        rts
+
+; ------------------------------------------------------------------ the kernel
+; m0/galaxy's quadrant: 15 bands of 8 lines. Line 0 of a band moves missile 0
+; to the band's star; line 1 strobes HMOVE, sets the band's nebula and readies
+; the next band; lines 2-7 draw the star, the worlds, the station and the
+; band's star. Then five black lines with the kit's registers put back, and
+; the players where the kit's text has them, as kit_fixed.inc places them.
+        SUBROUTINE
+QuadKern sta WSYNC              ; the end of the blank line before the picture
+        lda phase
+        cmp #P_FLASH
+        bne Quad
+        lda #0                  ; the flash: white, fading in eight frames
+        sta GRP0
+        sta GRP1
+        sta ENAM0
+        sta ENABL
+        sta PF1
+        sta PF2
+        lda ptime
+        asl
+        eor #$0E
+        and #$0E
+        sta COLUBK
+        ldx #127
+.f      sta WSYNC
+        dex
+        bne .f
+        lda #0
+        sta COLUBK
+        jmp HiTail
+
+        ALIGN 64                ; the positioning loop below must not cross a page
+Quad    ldy #0
+        sty sidx
+        lda sx
+        clc
+        adc #XFIX
+        sta nextx
+.band   lda nextx
+        sec
+        sta WSYNC               ; line 0
+.div    sbc #15
+        bcs .div
+        IF >.div != >*
+            ECHO "Quad's positioning loop crosses a page: a cycle more each time round"
+            ERR
+        ENDIF
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta HMM0
+        sta RESM0
+        iny
+        sta WSYNC               ; line 1
+        sta HMOVE
+        tya                     ; the band, y / 8
+        lsr
+        lsr
+        lsr
+        adc nbase
+        tax
+        lda NebL,x
+        sta PF1
+        lda NebR,x
+        sta PF2
+        ldx sidx
+        tya
+        clc
+        adc StarRow,x
+        sta qtrow
+        inc sidx
+        ldx sidx
+        lda sx,x
+        clc
+        adc #XFIX
+        sta nextx
+        iny
+.draw   sta WSYNC               ; lines 2-7, in the order the beam needs them:
+        lda #0                  ; the band's star first, as it may be far left
+        cpy qtrow
+        bne .off
+        lda #2
+.off    sta ENAM0
+        lda WorldRow,y          ; the worlds
+        and wmask
+        sta GRP1
+        lda (pgfx),y            ; the star
+        sta GRP0
+        lda Lum,y
+        ora hue
+        sta COLUP0
+        lda StRow,y
+        and smask
+        sta ENABL
+        iny
+        tya
+        and #7
+        bne .draw
+        cpy #Q_BANDS*8
+        bne .band
+
+        lda #0                  ; 120 lines: the kit's registers back
+        sta GRP0
+        sta GRP1
+        sta ENAM0
+        sta ENABL
+        sta PF0
+        sta PF1
+        sta PF2
+        sta COLUBK
+        lda #6
+        sta NUSIZ0
+        sta NUSIZ1
+        lda #CELL_COL
+        sta COLUP0
+        sta COLUP1
+        lda #CURSOR_COL
+        sta COLUPF
+        lda #$10
+        sta CTRLPF
+        lda frame               ; and the players as the kit places them for its text
+        and #1
+        tax
+        ldy #3                  ; lines 120-122
+.b      sta WSYNC
+        dey
+        bne .b
+        sta WSYNC               ; line 124
+        nop                     ; line 125, as kit_fixed.inc: the fine shifts,
+        lda PlaceP0,x           ; then RESP0 at cycle 33 and RESP1 at 37
+        sta HMP0
+        lda PlaceP1,x
+        sta HMP1
+        jsr Return
+        nop
+        bit frame
+        sta RESP0
+        nop
+        sta RESP1
+        sta WSYNC
+        sta HMOVE               ; line 126
+        sta WSYNC
+        jmp HiTail              ; early in the 128th line
+
+StarHue  .byte $40, $10, $00, $80      ; red dwarf, yellow, white, blue giant
+StarSize .byte 0, 1, 1, 2
+WorldN   .byte 0, $00, $02, $06        ; NUSIZ1: none, one, two medium, three medium
+PSizeN   .byte $00, $05, $07, $00
+PSizeX   .byte 77, 73, 65, 65
+PGfxLo   .byte <(Star0), <(Star1), <(Star2), <(Star3)
+PGfxHi   .byte >(Star0), >(Star1), >(Star2), >(Star3)

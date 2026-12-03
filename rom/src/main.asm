@@ -1,0 +1,136 @@
+; Long Haul, the game cartridge. A lab kit cartridge of 32K, 3E, with two
+; rooms so far: the chart (room 0, the galaxy's 16 by 16 quadrants) and the
+; quadrant (room 1: its star, its worlds, a station and a nebula, and the jump
+; that brings the ship there). The rules are the Python model's (../model/),
+; and tests/ drives this ROM beside it. M2 (SPEC.md, "Milestones"); it grows
+; a screen at a time, to 128 slices.
+;
+; The chart's kernel runs from RAM banks 1 and 2, since it rewrites its own
+; store opcodes to colour a quadrant (ck_image.inc). The game's state is in
+; zero page from ROOMZP, before either room's own variables, so it lasts
+; while the player moves between the rooms.
+
+        processor 6502
+
+SLICES          = 16            ; 32K
+SL_CHART        = 0             ; the chart room, room 0, and the table of rooms
+SL_MENU         = SL_CHART      ; the kit's name for room 0's slice
+SL_CKA          = 1             ; the chart kernel's image, for RAM banks 1 and 2
+SL_QUAD         = 3             ; the quadrant room
+SL_RULES        = 4             ; the galaxy: the register, the mix, the decode, the chart's scan
+SL_TEXT         = 5             ; the words, and the quadrant's two lines
+SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
+SL_DATA         = SL_RULES      ; unused: no help pages
+ROOMTAB_SLICE   = SL_CHART
+
+; Text only, so the dots, the help pages and the multiply are left out of
+; the fixed slice. SELECT stays in the rooms: it steps the chart's overlays.
+KIT_NO_MULTIPLY = 1
+KIT_NO_MULSA    = 1
+KIT_NO_CELLS    = 1
+KIT_NO_HELP     = 1
+KIT_NO_DOTS     = 1
+KIT_KEEP_SELECT = 1
+
+        include "kit_defs.inc"
+        include "text_const.inc"
+
+ROOM_CHART      = 0
+ROOM_QUAD       = 1
+BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
+BANK_B          = 2             ; 1 and 2 the chart's kernel,
+STATE           = 3             ; 3 the charted quadrants (32 bytes) and their danger (64)
+
+; RAM bank 3, offsets from $F000 (read) and $F400 (write).
+CHARTED         = $00           ; 32: a bit a quadrant, y * 16 + x
+DANGERS         = $20           ; 64: two bits a quadrant, the register's danger
+
+; ------------------------------------------------------------------ zero page
+        org ROOMZP
+; The game: kept while the player moves between the rooms.
+seed    ds 2                    ; the galaxy's seed
+shipx   ds 1                    ; the ship's quadrant
+shipy   ds 1
+curx    ds 1                    ; the chart's cursor
+cury    ds 1
+fuel    ds 1
+day     ds 2
+ovl     ds 1                    ; the chart's overlay: 0 chart, 1 danger
+newgame ds 1                    ; 0: dealt; $FF: deal a new game
+arrive  ds 1                    ; $FF: the quadrant room starts with the jump
+reg     ds 2                    ; the shift register, and the quadrant whose state it is
+regq    ds 1                    ; ($FF: none, the register is the seed)
+seekq   ds 1                    ; the quadrant it is being walked to
+fvec    ds 2                    ; FarCall: the routine
+fsave   ds 1                    ; FarCall: the slice to go back to
+lfrom   ds 1                    ; text: the first column a room's buffer holds (12 for a right half)
+ckok    ds 1                    ; $A5 once the chart's kernel is in its RAM banks
+ga      ds 1                    ; the galaxy's two: whatever a rule has in hand
+gx      ds 1
+GAMEZP_END
+; Each room's variables start here, over one another's.
+        org GAMEZP_END
+        include "chart_zp.inc"
+CHARTZP_END
+        org GAMEZP_END
+        include "quad_zp.inc"
+QUADZP_END
+        IF CHARTZP_END > $F4 || QUADZP_END > $F4
+            ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
+            ERR
+        ENDIF
+ZPEND   SET CHARTZP_END
+        IF QUADZP_END > ZPEND
+ZPEND   SET QUADZP_END
+        ENDIF
+        ECHO "zero page left: chart", [$F4 - CHARTZP_END]d, "quadrant", [$F4 - QUADZP_END]d
+
+; FAR Label, Slice: jsr to Label in another slice, through the fixed slice,
+; with A kept for it and the slice in Y.
+        MAC FAR
+        pha
+        lda #<{1}
+        sta fvec
+        lda #>{1}
+        sta fvec+1
+        ldy #{2}
+        pla
+        jsr FarCall
+        ENDM
+
+        seg code
+
+        org SL_CHART * $800
+        rorg $F000
+        include "chart.inc"
+        include "cart_rooms.inc"
+        ECHO "slice 0, the chart:", [$F800 - *]d, "bytes free"
+
+        org SL_CKA * $800
+        rorg $F000
+        include "ck_image.inc"
+        ECHO "slice 1, the chart's kernel:", [$F400 - *]d, "bytes free of the image"
+
+        org SL_QUAD * $800
+        rorg $F000
+        include "q_tables.inc"
+        include "quad.inc"
+        ECHO "slice 3, the quadrant:", [$F800 - *]d, "bytes free"
+
+        org SL_RULES * $800
+        rorg $F000
+        include "galaxy_const.inc"
+        include "galaxy.inc"
+        ECHO "slice 4, the galaxy:", [$F800 - *]d, "bytes free"
+
+        org SL_TEXT * $800
+        rorg $F000
+        include "text.inc"
+        ECHO "slice 5, the words:", [$F800 - *]d, "bytes free"
+
+        org (SL_TEXT + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_TEXT) * $800, $FF
+
+        SUBROUTINE              ; the kit's local labels start a scope of their own
+        include "kit_fixed.inc"

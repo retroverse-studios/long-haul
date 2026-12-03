@@ -1,0 +1,519 @@
+; The chart: the galaxy's 16 by 16 quadrants (SPEC.md, "The galaxy chart").
+;
+; The kernel is ck_image.inc: it runs from RAM banks 1 and 2 and colours each
+; quadrant through the opcode of its own store. This room copies it there the
+; first time it starts, and draws the chart into it a row at a time:
+; GalScan2, in the galaxy's slice, walks the shift register along the row
+; and leaves each quadrant's opcode in buf; CkPatch, in the fixed slice, puts
+; them into the row's block, with the row's dots (its charted quadrants).
+;
+; The stick moves the cursor a quadrant a push. SELECT steps the overlays:
+; chart (the quadrants seen, and those in reach of the ship) and danger. Fire
+; jumps to the cursor's quadrant if the drive and the fuel allow, which is the
+; model's jump: a day and a fuel a quadrant, and the quadrant charted on
+; arrival. On the ship's own quadrant, fire looks at it.
+;
+; Everything is done in units that finish, each started only if the timer has
+; room for it (KIT.md, "Work in units").
+
+CK_READY        = 32            ; ckstep 0-31: the kernel's image, 64 bytes a unit, into each bank
+SCAN_ROW        = 1             ; scan: a row to scan, then
+SCAN_WRITE      = 2             ; one scanned, to write into the kernel
+MSG_RANGE       = S_OUTRANGE+1  ; line 1 shows a message by its string's number, plus one
+MSG_FUEL        = S_NOFUEL+1
+MSG_SEALED      = S_CONCORD+1
+COPY_TICKS      = 38            ; 64 bytes: 35.4 measured in Collateral
+NEW_TICKS       = 36            ; a stage of a new game: a row charted, 31 measured
+SCAN_TICKS      = 31            ; two quadrants of a row: GalScan2, 27 measured at most, and its FarCall
+WRITE_TICKS     = 22            ; a row written into the kernel: 18.5 measured
+BUILD_TICKS     = 46            ; half a line of text, built or drawn
+CK_X0           = 16            ; the chart's left edge, in colour clocks
+
+        SUBROUTINE
+ChartInit
+        lda #<CkStart
+        sta ckvec
+        lda #>CkStart
+        sta ckvec+1
+        lda #>CkR2              ; the tails are in one page
+        sta ckret+1
+        lda #0
+        sta scan
+        sta lstate
+        sta lhalf
+        sta msg
+        lda #3
+        sta ldirty
+        lda shipx               ; the cursor starts on the ship
+        sta curx
+        lda shipy
+        sta cury
+        lda newgame
+        bmi .deal               ; a new game is asked for: its stages start at nought
+        lda ckok
+        cmp #$A5                ; the kernel is in its banks already: back from the quadrant
+        bne .copy
+        lda #CK_READY
+        sta ckstep
+        jmp .back
+.deal   lda #0
+        sta nstage
+.copy   lda #0
+        sta ckstep
+        sta ckok
+        lda #$FF
+        sta regq                ; the register knows no quadrant yet
+        lda day
+        ora day+1
+        bne .back
+        lda #$FF
+        sta newgame             ; power on: nothing is dealt
+        rts
+.back   jsr ChColours
+        lda #SCAN_ROW           ; the overlay depends on where the ship is
+        sta scan
+        lda #0
+        sta scanrow
+        sta scol
+        rts
+
+; A = 0 in the frame's first spell (input is fresh), 1 in the second.
+        SUBROUTINE
+ChartWork
+        sta ckspell
+        bne .units
+        lda ckstep
+        cmp #CK_READY
+        bcc .units
+        jsr CkFrame             ; before the picture, while the time is sure
+        jsr ChInput
+.units  lda ckstep
+        cmp #CK_READY
+        bcc .copy
+        bit newgame             ; $FF: a new game is being dealt
+        bmi .new
+        lda scan
+        beq .text
+        cmp #SCAN_WRITE
+        bcs .write
+        TIME_LEFT SCAN_TICKS
+        bcc .k
+        FAR GalScan2, SL_RULES  ; two quadrants of the row
+        bcc .units
+        lda #SCAN_WRITE         ; the row is scanned: write it
+        sta scan
+        jmp .units
+.write  TIME_LEFT WRITE_TICKS
+        bcc .k
+        jsr ChWriteRow
+        jmp .units
+.copy   lda ckstep              ; the last piece sets the kernel up inside the unit
+        cmp #CK_READY-1
+        bcc .c1
+        TIME_LEFT 54
+        bcs .c2
+        jmp .out
+.c1     TIME_LEFT COPY_TICKS
+        bcc .k
+.c2     jsr CkChunk
+        jmp .units
+.new    TIME_LEFT NEW_TICKS
+        bcc .k
+        jsr ChNewGame
+        jmp .units
+.k      jmp .out
+.text   lda ldirty
+        beq .out
+        TIME_LEFT BUILD_TICKS
+        bcc .k
+        FAR ChartText, SL_TEXT  ; the words are that slice's
+.out    rts
+
+; CkChunk: ckstep 0-31: 64 bytes of the kernel's image into its bank.
+        SUBROUTINE
+CkChunk ldx ckstep
+        lda #BANK_A
+        cpx #16
+        bcc .a
+        lda #BANK_B
+.a      sta ckcb
+        lda #SL_CKA
+        sta ckcs
+        txa
+        and #3
+        asl
+        asl
+        asl
+        asl
+        asl
+        asl                     ; the piece's low byte: 0, 64, 128 or 192
+        sta ckcsrc
+        sta ckcdst
+        txa
+        and #15
+        lsr
+        lsr                     ; which page of the image
+        clc
+        adc #$F0
+        sta ckcsrc+1
+        adc #4
+        sta ckcdst+1
+        lda #64
+        sta ckcn
+        jsr CkCopy
+        inc ckstep
+        lda ckstep
+        cmp #CK_READY
+        bne .x
+        lda #$A5
+        sta ckok
+        lda ckspell             ; before the picture: its pointers now, or it runs
+        bne .x                  ; into them; after it, the next frame sets them
+        jsr CkFrame
+.x      rts
+
+; ChNewGame: a stage of a new game. 0 deals the ship and the seed; 1-16 chart
+; the Concord, a row a stage, two bytes into the charted map.
+        SUBROUTINE
+ChNewGame
+        ldx nstage
+        cpx #1
+        bcc .deal
+        cpx #17
+        bcc .chart
+        lda #0                  ; dealt: the chart can be drawn
+        sta nstage
+        sta newgame
+        sta scanrow
+        sta scol
+        sta msg
+        sta lstate
+        lda #SCAN_ROW
+        sta scan
+        lda #3
+        sta ldirty
+        rts
+.deal   lda #SEED_LO
+        sta reg
+        sta seed
+        lda #SEED_HI
+        sta reg+1
+        sta seed+1
+        lda #$FF
+        sta regq
+        lda #START_X
+        sta shipx
+        sta curx
+        lda #START_Y
+        sta shipy
+        sta cury
+        lda #FUEL_MAX
+        sta fuel
+        lda #1
+        sta day
+        lda #0
+        sta day+1
+        sta ovl
+        sta msg
+        sta lstate
+        jsr ChColours
+        jsr StClear
+        inc nstage
+        rts
+.chart  dex                     ; the row
+        stx ga                  ; the row: a FarCall changes X
+        FAR GalChartRow, SL_RULES
+        lda #<buf               ; its two bytes from buf
+        sta ckcsrc
+        lda #0
+        sta ckcsrc+1
+        sta ckcs
+        lda #STATE              ; into the charted map
+        sta ckcb
+        lda ga
+        asl
+        clc
+        adc #<($F400+CHARTED)
+        sta ckcdst
+        lda #>($F400+CHARTED)
+        sta ckcdst+1
+        lda #2
+        sta ckcn
+        jsr CkCopy
+        inc nstage
+        rts
+
+; ChColours: the overlay's three colours: black for the uncharted, in A.
+        SUBROUTINE
+ChColours
+        ldx ovl
+        lda #0
+        sta ckc0
+        lda OvlCol1,x
+        sta ckc1
+        lda OvlCol2,x
+        sta ckc2
+        rts
+
+OvlCol1 .byte $96,$C4           ; chart: blue-grey; danger: calm, green
+OvlCol2 .byte $8E,$38           ; chart: in reach, light blue; danger: wild, red
+
+; ChWriteRow: the row scanned into buf, with its dots, into the kernel.
+        SUBROUTINE
+ChWriteRow
+        ldx scanrow
+        txa
+        asl
+        jsr StChartByte
+        sta t0                  ; its first eight quadrants
+        ldx scanrow
+        txa
+        asl
+        clc
+        adc #1
+        jsr StChartByte
+        sta mb                  ; the other eight
+        lda #0
+        ldx #5
+.z      sta buf+16,x
+        dex
+        bpl .z
+        ldx #0
+.l      txa
+        and #7
+        tay
+        lda StBit,y             ; the quadrant's bit, in its byte
+        cpx #8
+        bcs .hi
+        bit t0
+        jmp .t
+.hi     bit mb
+.t      beq .off
+        lda CellByte,x
+        tay
+        lda CellBit,x
+        ora buf+16,y
+        sta buf+16,y
+.off    inx
+        cpx #16
+        bne .l
+        ldx scanrow
+        jsr CkPatch
+        inc scanrow
+        lda #0
+        sta scol
+        lda scanrow
+        cmp #16
+        beq .done
+        lda #SCAN_ROW
+        sta scan
+        rts
+.done   lda #0
+        sta scan
+        rts
+
+; Where a quadrant's dot goes: 4 clocks wide, in the middle of its 9, so at
+; the pixel holding its fourth clock. The six bytes are PF1, PF2, PF0, PF1,
+; PF2 (the right half's last three) and a spare.
+CellByte .byte 0,0,0,0,1,1,1,2,2,3,3,3,4,4,4,4
+CellBit  .byte $40,$10,$04,$01,$20,$08,$02,$80,$10,$40,$10,$04,$80,$20,$08,$02
+
+; ------------------------------------------------------------------ input
+        SUBROUTINE
+ChInput lda btnNew
+        lsr                     ; RESET: a new game
+        bcc .r
+        lda #$FF
+        sta newgame
+        lda #0
+        sta scan
+        sta nstage
+        rts
+.r      lda newgame
+        bne .x                  ; nothing while a new game is dealt
+        lda btnNew
+        and #2                  ; SELECT: the next overlay
+        beq .nsel
+        lda ovl
+        eor #1
+        sta ovl
+        jsr ChColours
+        lda #0
+        sta scanrow
+        sta scol
+        sta lstate
+        lda #SCAN_ROW
+        sta scan
+        lda #3
+        sta ldirty
+.nsel   lda joyNew
+        and #$F0
+        beq .fire
+        jsr ChMove
+.fire   lda btnNew
+        bpl .x
+        jmp ChFire
+.x      rts
+
+; ChMove: one direction a push: right, left, down, up.
+        SUBROUTINE
+ChMove  lda joyNew
+        asl
+        bcc .l
+        ldx curx
+        cpx #15
+        beq .x
+        inx
+        stx curx
+        jmp .go
+.l      asl
+        bcc .d
+        ldx curx
+        beq .x
+        dex
+        stx curx
+        jmp .go
+.d      asl
+        bcc .u
+        ldx cury
+        cpx #15
+        beq .x
+        inx
+        stx cury
+        jmp .go
+.u      asl
+        bcc .x
+        ldx cury
+        beq .x
+        dex
+        stx cury
+.go     lda #0
+        sta msg
+        sta lstate
+        lda #1
+        sta ldirty
+.x      rts
+
+; ChFire: the cursor's quadrant is the ship's: look at it. In reach: jump, as
+; the model does. Else say why not.
+        SUBROUTINE
+ChFire  lda #1
+        sta ldirty
+        lda curx
+        cmp shipx
+        bne .away
+        lda cury
+        cmp shipy
+        bne .away
+        lda #0
+        sta arrive
+        lda #ROOM_QUAD
+        sta nextroom
+        rts
+.away  jsr ChDist
+        sta t0
+        jsr ChQuad
+        FAR GalBlindQ, SL_RULES
+        bcc .open
+        lda #MSG_SEALED
+        jmp .msg
+.open   lda t0
+        cmp #JUMP_RANGE+1
+        bcs .far
+        cmp fuel
+        bcc .go
+        bne .fuel
+.go     lda fuel                ; a fuel a quadrant
+        sec
+        sbc t0
+        sta fuel
+        lda day                 ; and a day
+        clc
+        adc t0
+        sta day
+        bcc .d
+        inc day+1
+.d      lda curx
+        sta shipx
+        lda cury
+        sta shipy
+        lda #0
+        sta msg
+        jsr ChQuad
+        jsr StSet               ; charted on arrival
+        lda #$FF
+        sta arrive
+        lda #ROOM_QUAD
+        sta nextroom
+        rts
+.far   lda #MSG_RANGE
+        jmp .msg
+.fuel  lda #MSG_FUEL
+.msg    sta msg
+        rts
+
+; ------------------------------------------------------------------ the frame
+; CkFrame: once before the picture, when the kernel is ready. The TIA as the
+; kernel wants it, its pointers at the first row, and the markers placed.
+        SUBROUTINE
+CkFrame lda #$30                ; the missiles: one copy, 8 clocks wide
+        sta NUSIZ0
+        sta NUSIZ1
+        lda #$0E                ; the ship's marker: white
+        sta COLUP0
+        lda #$1E                ; the cursor's: gold
+        sta COLUP1
+        lda #0
+        sta COLUPF
+        sta COLUBK
+        sta PF0
+        sta PF1
+        sta PF2
+        sta ckrow
+        sta ckrow8
+        sta ENAM0               ; the first row's markers: no grid line before it
+        sta ENAM1
+        lda frame
+        and #$10                ; the cursor blinks with the frame's bit 4
+        beq .d
+        lda #2
+.d      sta cblink
+        ldx shipy
+        bne .s
+        lda #2
+        sta ENAM0
+.s      ldx cury
+        bne .c
+        lda cblink
+        sta ENAM1
+.c      lda #<CkBlk0            ; the first row's block
+        sta ckptr
+        lda #>CkBlk0
+        sta ckptr+1
+        lda #0
+        sta HMP0                ; the players stay where the kit put them
+        sta HMP1
+        sta HMBL
+        lda shipx               ; missile 0: the ship
+        ldx #2
+        jsr CkMark
+        lda curx                ; missile 1: the cursor
+        ldx #3
+        jsr CkMark
+        sta WSYNC
+        sta HMOVE
+        sta HMCLR
+        rts
+
+; CkMark: A = a quadrant's x, X = the object. At the quadrant's left clock,
+; CK_X0 + nine clocks a quadrant; PosObject lands an object a clock left of
+; its number.
+        SUBROUTINE
+CkMark  sta t0
+        asl
+        asl
+        asl
+        clc
+        adc t0
+        adc #CK_X0+1
+        jmp PosObject

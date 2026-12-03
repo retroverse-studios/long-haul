@@ -1,0 +1,704 @@
+; ------------------------------------------------------------------ the text
+; The words: every string the screens write, and the routines that write
+; them. Its own slice, SL_TEXT: the rooms reach it by FarCall, and the
+; quadrant's two lines, built here, call it straight.
+;
+; A room's line is built at (tptr),y: tptr the buffer, y the column, lfrom
+; the first column the buffer holds (0, or 12 for a right half). Every
+; character goes through TxtPut, so one builder serves both halves.
+        SUBROUTINE
+TxtPut  cpy lfrom
+        bcc .s
+        pha                     ; only the twelve columns the buffer holds
+        tya
+        sec
+        sbc lfrom
+        cmp #12
+        pla
+        bcs .s
+        sta (tptr),y
+.s      iny
+        rts
+
+; TxtStr: A = a string's number (text_const.inc).
+        SUBROUTINE
+TxtStr  tax
+        lda StrOff,x
+        tax
+        lda StrTab,x            ; its length
+        sta t0
+.l      inx
+        lda StrTab,x
+        jsr TxtPut
+        dec t0
+        bne .l
+        rts
+
+; TxtU8: A = 0-255 in decimal, no leading zeros.
+        SUBROUTINE
+TxtU8   ldx #0
+        stx t0                  ; the hundreds, and so whether a digit is down already
+.h      cmp #100
+        bcc .hd
+        sec
+        sbc #100
+        inx
+        bne .h
+.hd     cpx #0
+        beq .t
+        stx t0
+        txa
+        clc
+        adc #'0
+        jsr TxtPut
+.t      ldx #0
+.t0     cmp #10
+        bcc .td
+        sec
+        sbc #10
+        inx
+        bne .t0
+.td     cpx #0
+        bne .tn
+        bit t0
+        beq .o                  ; less than ten, and nothing before it: the digit alone
+.tn     pha                     ; the ones digit, over the tens
+        txa
+        clc
+        adc #'0
+        jsr TxtPut
+        pla
+.o      clc
+        adc #'0
+        jmp TxtPut
+
+; TxtU2: A = 0-99 as two digits.
+        SUBROUTINE
+TxtU2   ldx #0
+.t      cmp #10
+        bcc .d
+        sec
+        sbc #10
+        inx
+        bne .t
+.d      pha
+        txa
+        clc
+        adc #'0
+        jsr TxtPut
+        pla
+        clc
+        adc #'0
+        jmp TxtPut
+
+; TxtDay: the day, in decimal, 999 at the most.
+        SUBROUTINE
+TxtDay  lda day
+        sta mw
+        lda day+1
+        sta mw+1
+        ldx #0
+.h      cpx #9
+        beq .hd
+        lda mw+1
+        bne .sub
+        lda mw
+        cmp #100
+        bcc .hd
+.sub    lda mw
+        sec
+        sbc #100
+        sta mw
+        lda mw+1
+        sbc #0
+        sta mw+1
+        inx
+        jmp .h
+.hd     cpx #0
+        beq .t
+        txa
+        clc
+        adc #'0
+        jsr TxtPut
+        lda mw
+        jmp TxtU2
+.t      lda mw
+        jmp TxtU8
+
+; TxtCode: A = a quadrant, as its code: A-1 to P-16: the letter is its
+; column (galaxy.code) and the number its row, from one.
+        SUBROUTINE
+TxtCode sta t0
+        and #15
+        clc
+        adc #'A
+        jsr TxtPut
+        lda #'-
+        jsr TxtPut
+        lda t0
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc #1
+        jmp TxtU8
+
+; TxtKind: A = a kind + 1, 7 a wild world, 8 an edge world: its three letters.
+        SUBROUTINE
+TxtKind sta t0
+        asl
+        adc t0                  ; times three
+        tax
+        lda KindTab-3,x
+        jsr TxtPut
+        lda KindTab-2,x
+        jsr TxtPut
+        lda KindTab-1,x
+        jmp TxtPut
+
+; TxtName: A = a world's number: its name. A written world's from the
+; table; a generated one's from its syllables.
+        SUBROUTINE
+TxtName tax
+        lda qr_flags
+        and #8
+        beq .g
+        cpx #0
+        bne .s
+        ldy qr_wi
+        lda WnOff,y
+        tax
+        lda Names,x             ; its length
+        sta t0
+.w      inx
+        lda Names,x
+        jsr TxtPut
+        dec t0
+        bne .w
+        rts
+.s      dex
+.g      txa
+        asl
+        tax
+        lda qr_syl,x
+        and #31                 ; s0
+        asl
+        tay
+        lda Syl,y
+        jsr TxtPut
+        lda Syl+1,y
+        jsr TxtPut
+        lda qr_syl+1,x
+        pha
+        and #31                 ; s1
+        asl
+        tay
+        lda Syl,y
+        jsr TxtPut
+        lda Syl+1,y
+        jsr TxtPut
+        pla
+        and #$20                ; a third?
+        beq .d
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        asl
+        tay
+        lda Syl,y
+        jsr TxtPut
+        lda Syl+1,y
+        jsr TxtPut
+.d      rts
+
+; TxtPad: A = the line's length. Spaces from y up to it.
+        SUBROUTINE
+TxtPad  sta t0
+        lda #' 
+.l      cpy t0
+        bcs .d
+        jsr TxtPut
+        jmp .l
+.d      rts
+
+; ------------------------------------------------------------------ the words
+StrTab
+Str0    .byte 5
+        .byte "CHART"
+Str1    .byte 6
+        .byte "DANGER"
+Str2    .byte 7
+        .byte "CHARTED"
+Str3    .byte 8
+        .byte "IN RANGE"
+Str4    .byte 9
+        .byte "UNCHARTED"
+Str5    .byte 4
+        .byte "CALM"
+Str6    .byte 4
+        .byte "WILD"
+Str7    .byte 6
+        .byte "SEALED"
+Str8    .byte 12
+        .byte "OUT OF RANGE"
+Str9    .byte 14
+        .byte "NOT ENOUGH FUEL"
+Str10    .byte 21
+        .byte "SEALED BY THE CONCORD"
+Str11    .byte 4
+        .byte "FUEL"
+Str12    .byte 1
+        .byte "/"
+Str13    .byte 3
+        .byte "DAY"
+Str14    .byte 1
+        .byte "J"
+Str15    .byte 1
+        .byte "X"
+Str16    .byte 4
+        .byte "HERE"
+Str17    .byte 6
+        .byte "STATIC"
+Str18    .byte 5
+        .byte "EMPTY"
+Str19    .byte 1
+        .byte "D"
+StrOff  .byte Str0-StrTab,Str1-StrTab,Str2-StrTab,Str3-StrTab,Str4-StrTab
+        .byte Str5-StrTab,Str6-StrTab,Str7-StrTab,Str8-StrTab,Str9-StrTab
+        .byte Str10-StrTab,Str11-StrTab,Str12-StrTab,Str13-StrTab,Str14-StrTab
+        .byte Str15-StrTab,Str16-StrTab,Str17-StrTab,Str18-StrTab,Str19-StrTab
+
+; ------------------------------------------------------------------ the quadrant's text
+; QuadText: a unit. Half a line of the quadrant's text, the one qldirty's
+; lowest set bit asks for and the half qlstate names: built into qbuf when
+; qlstate says so, else drawn from it. The quadrant's room calls it by FarCall.
+        SUBROUTINE
+QuadText
+        lda qlstate
+        and #1
+        beq .build
+        jmp QuLine
+.build  jmp QuBuild
+
+; QuBuild: half a line into qbuf, 12 characters: the line ldirty's lowest set
+; bit asks for and the half qlstate's bit 1 names.
+        SUBROUTINE
+QuBuild lda #<qbuf
+        sta tptr
+        lda #>qbuf
+        sta tptr+1
+        lda #0
+        sta lfrom
+        lda qlstate
+        and #2
+        beq .l                 ; the right half: only its columns land in qbuf
+        lda #12
+        sta lfrom
+        lda tptr
+        sec
+        sbc #12
+        sta tptr
+.l      ldy #0
+        lda qldirty
+        lsr
+        bcc .n1
+        jmp .l1
+.n1     lsr
+        bcc .x
+        jmp .l2
+.x      rts
+
+.l1     lda #ST_ROW
+        lda qr_flags
+        and #4
+        beq .n
+        jmp .static
+.n      lda shipy               ; the code
+        asl
+        asl
+        asl
+        asl
+        ora shipx
+        jsr TxtCode
+        lda #' 
+        jsr TxtPut
+        lda qr_n
+        beq .empty
+        lda #0
+        sta qj
+.names  lda qj                  ; the worlds' names
+        jsr TxtName
+        lda #' 
+        jsr TxtPut
+        inc qj
+        lda qj
+        cmp qr_n
+        bne .names
+        jmp .pad
+.static
+        lda #S_STATIC
+        jsr TxtStr
+        jmp .pad
+.empty  lda #S_EMPTY
+        jsr TxtStr
+        jmp .pad
+
+.l2     lda #KN_ROW
+        lda qr_flags
+        and #4
+        beq .m
+        rts                     ; static: nothing to say of it
+.m      lda #0
+        sta qj
+.kinds          jsr QuKind              ; a world: its kind, and its tech if it has one
+        cmp #0
+        beq .nextw
+        stx gx                  ; the tech: the text routines use t0
+        jsr TxtKind
+        lda #' 
+        jsr TxtPut
+        ldx gx
+        cpx #$FF
+        beq .nextw
+        inx
+        txa
+        jsr TxtU8
+        lda #' 
+        jsr TxtPut
+.nextw  inc qj
+        lda qj
+        cmp qr_n
+        bne .kinds
+        lda #S_D               ; the danger, a station, a nebula
+        jsr TxtStr
+        lda qr_danger
+        jsr TxtU8
+        lda qr_flags
+        lsr
+        bcc .nb
+        lda #'S
+        jsr TxtPut
+.nb     lda qr_flags
+        and #2
+        beq .pad
+        lda #'N
+        jsr TxtPut
+.pad    lda #24
+        jsr TxtPad
+        lda qlstate
+        ora #1                  ; built
+        sta qlstate
+        rts
+
+; QuKind: the world qj's code for TxtKind in A (0: a barren rock's), and its
+; tech less one in X, or $FF if it has none. A written world is the first.
+        SUBROUTINE
+QuKind  ldx qj
+        lda qr_flags
+        and #8
+        beq .gen
+        cpx #0
+        bne .gen
+        lda qr_flags            ; a port by its kind; wild or edge by its tier
+        lsr
+        lsr
+        lsr
+        lsr
+        and #3
+        cmp #1
+        bne .tier
+        lda qr_kt
+        and #7
+        pha
+        lda qr_kt
+        lsr
+        lsr
+        lsr
+        and #7
+        tax
+        pla
+        rts
+.tier   clc
+        adc #5                  ; 2: wild, 3: edge
+        pha
+        ldx #$FF
+        pla
+        rts
+.gen    lda qr_kt,x
+        pha
+        and #7
+        sta t0
+        pla
+        lsr
+        lsr
+        lsr
+        and #7
+        tax
+        lda t0
+        rts
+        SUBROUTINE
+QuLine  lda qlstate
+        and #2                  ; which half: column 0 or 12
+        beq .l
+        lda #12
+.l      sta tcol
+        lda #12                ; the half's twelve characters
+        sta tlen
+        lda #<qbuf
+        sta tptr
+        lda #>qbuf
+        sta tptr+1
+        lda qldirty             ; the line: the lowest bit still set
+        lsr
+        lda #KN_ROW
+        bcc .r
+        lda #ST_ROW
+.r      sta trow
+        jsr DrawStr
+        lda qlstate
+        clc
+        adc #2                  ; past the right half: the line is whole
+        sta qlstate
+        cmp #4
+        bne .x
+        lda #0
+        sta qlstate
+        lda qldirty
+        ldx trow
+        cpx #ST_ROW
+        bne .b1
+        and #$FE
+        sta qldirty
+        rts
+.b1     and #$FD
+        sta qldirty
+.x      rts
+
+
+; ------------------------------------------------------------------ the chart's text
+; ChartText: a unit, as QuadText. Half a line of the chart's text, the line
+; ldirty's lowest set bit asks for and the half lhalf names: built into buf
+; when lstate says so, else drawn from it.
+        SUBROUTINE
+ChartText
+        lda lstate
+        and #1
+        beq .build
+        jmp ChLine
+.build  jmp ChBuild
+
+; ChBuild: half a line of text, the line ldirty's lowest set bit asks for and
+; the half lhalf names, into buf: 12 characters.
+        SUBROUTINE
+ChBuild lda #<buf
+        sta tptr
+        lda #>buf
+        sta tptr+1
+        lda #0
+        sta lfrom
+        ldx lhalf
+        beq .l
+        lda #12
+        sta lfrom              ; the right half: only its columns land in buf
+        lda tptr
+        sec
+        sbc #12
+        sta tptr
+.l      ldy #0
+        lda ldirty
+        lsr
+        bcc .n1
+        jmp .l1
+.n1     lsr
+        bcc .x
+        jmp .l2
+.x      rts
+
+.l1     lda #ST_ROW
+        sta lline
+        lda msg
+        beq .info
+        sec
+        sbc #1
+        jsr TxtStr
+        jmp .pad
+.info   lda ovl
+        beq .c
+        lda #S_DANGER
+.c      jsr TxtStr
+        lda #' 
+        jsr TxtPut
+        jsr ChQuad              ; the cursor's quadrant
+        jsr TxtCode
+        lda #' 
+        jsr TxtPut
+        jsr ChQuad
+        sty gx                  ; the column: these use Y, and a FarCall hands Y on
+        jsr StCharted
+        beq .unch
+        ldy gx
+        jmp .charted
+.unch   ldy gx
+        lda #S_UNCHARTED
+        jsr TxtStr
+        jmp .pad
+.charted
+        jsr ChQuad
+        sty gx                  ; the column: these use Y, and a FarCall hands Y on
+        FAR GalBlindQ, SL_RULES
+        ldy gx
+        bcc .open
+        lda #S_SEALED
+        jsr TxtStr
+        jmp .pad
+.open   lda ovl
+        bne .danger
+        jsr ChDist
+        beq .plain
+        cmp #JUMP_RANGE+1
+        bcs .plain
+        cmp fuel
+        bcc .reach
+        bne .plain
+.reach  lda #S_INRANGE
+        jsr TxtStr
+        jmp .pad
+.plain  lda #S_CHARTED
+        jsr TxtStr
+        jmp .pad
+.danger jsr ChQuad
+        sty gx                  ; the column: these use Y, and a FarCall hands Y on
+        jsr StDangerGet
+        ldy gx
+        cmp #2
+        bcc .calm
+        lda #S_WILD
+        jsr TxtStr
+        jmp .pad
+.calm   lda #S_CALM
+        jsr TxtStr
+        jmp .pad
+
+.l2     lda #KN_ROW
+        sta lline
+        lda #S_FUEL
+        jsr TxtStr
+        lda #' 
+        jsr TxtPut
+        lda fuel
+        jsr TxtU2
+        lda #S_SLASH
+        jsr TxtStr
+        lda #FUEL_MAX
+        jsr TxtU2
+        lda #' 
+        jsr TxtPut
+        lda #S_DAY
+        jsr TxtStr
+        lda #' 
+        jsr TxtPut
+        jsr TxtDay
+        lda #' 
+        jsr TxtPut
+        jsr ChDist
+        sta ga                  ; the distance: the text routines use t0
+        beq .there
+        sty gx                  ; the column: a FarCall hands Y on, as the slice
+        jsr ChQuad
+        FAR GalBlindQ, SL_RULES
+        ldy gx
+        bcs .no
+        lda ga
+        cmp #JUMP_RANGE+1
+        bcs .no
+        cmp fuel+1
+        bcs .no
+        lda #S_J               ; in reach: J and the quadrants
+        jsr TxtStr
+        lda ga
+        jsr TxtU8
+        jmp .pad
+.no     lda #S_X               ; out of reach: X and the quadrants
+        jsr TxtStr
+        lda ga
+        jsr TxtU8
+        jmp .pad
+.there  lda #S_HERE
+        jsr TxtStr
+.pad    lda #24
+        jsr TxtPad
+        lda #1
+        sta lstate
+        rts
+
+; ChQuad: the cursor's quadrant in X and in A, y * 16 + x.
+        SUBROUTINE
+ChQuad  lda cury
+        asl
+        asl
+        asl
+        asl
+        ora curx
+        tax
+        rts
+
+; ChDist: A = quadrants from the ship to the cursor.
+        SUBROUTINE
+ChDist  lda curx
+        sec
+        sbc shipx
+        bpl .x
+        eor #$FF
+        clc
+        adc #1
+.x      sta t0
+        lda cury
+        sec
+        sbc shipy
+        bpl .y
+        eor #$FF
+        clc
+        adc #1
+.y      cmp t0
+        bcs .d
+        lda t0
+.d      cmp #0                  ; the flags say whether it is nought
+        rts
+
+; ChLine: the half line built in buf.
+        SUBROUTINE
+ChLine  lda lhalf
+        beq .l
+        lda #12
+.l      sta tcol
+        lda #12                ; the half's twelve characters
+        sta tlen
+        lda #<buf
+        sta tptr
+        lda #>buf
+        sta tptr+1
+        lda lline
+        sta trow
+        jsr DrawStr
+        lda #0
+        sta lstate
+        inc lhalf
+        lda lhalf
+        cmp #2
+        bne .x
+        lda #0
+        sta lhalf              ; the line is whole: its bit goes
+        lda ldirty
+        ldx lline
+        cpx #ST_ROW
+        bne .b1
+        and #$FE
+        sta ldirty
+        rts
+.b1     and #$FD
+        sta ldirty
+.x      rts
+

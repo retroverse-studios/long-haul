@@ -1,0 +1,41 @@
+# Long Haul, the game cartridge. `make` builds it, `make test` drives it
+# beside the model, `make check` runs it in the atari-2600 checker.
+
+NAME     := longhaul
+KIT      := ../kit
+MODEL    := ../model
+ROM      := build/$(NAME).bin
+GEN      := build/gen
+DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
+PY       := python3
+SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
+TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/q_tables.inc
+SLICES   := 16
+CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
+
+all: $(ROM)
+
+$(GEN)/font.inc: $(KIT)/tools/make_font.py
+	@mkdir -p $(GEN)
+	$(PY) $(KIT)/tools/make_font.py $@
+
+$(GEN)/galaxy_const.inc: tools/galaxy.py $(MODEL)/galaxy.py $(MODEL)/game.py $(MODEL)/rng.py
+	@mkdir -p $(GEN)
+	$(PY) tools/galaxy.py $@
+
+$(GEN)/q_tables.inc: tools/tables.py
+	@mkdir -p $(GEN)
+	$(PY) tools/tables.py $@
+
+$(ROM): $(SRC) $(TABLES)
+	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym
+	@size=$$(wc -c < $@); want=$$(( $(SLICES) * 2048 )); if [ $$size -ne $$want ]; then echo "FAIL: ROM is $$size bytes, not $$want"; exit 1; fi
+
+test: $(ROM)
+	$(PY) tests/test_galaxy.py
+	$(PY) tests/test_game.py
+
+check: $(ROM)
+	$(CHECK) $(ROM) --cart 3E --frames 900 --shots 120,400,800
+
+.PHONY: all test check
