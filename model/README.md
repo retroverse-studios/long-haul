@@ -1,0 +1,70 @@
+# The model
+
+M1 of the spec: the rules of Long Haul in Python, in whole numbers. It is the
+reference. When the ROM and this model differ, one of them has a bug.
+
+```
+python3 -m model.sim                    # 500 story games, 100 trader games
+python3 -m model.sim --games 100 --traders 20
+python3 -m model.sim --trace 42         # one story game, action by action
+python3 -m pytest model                 # the tests
+```
+
+## Files
+
+| File | What |
+| --- | --- |
+| `rng.py` | The 16-bit shift register: the galaxy, the mix that makes the world a function of the day, and the coin |
+| `galaxy.py` | The 16 by 16 quadrants, their worlds, the 24 written worlds, the blind spot and the beacons |
+| `market.py` | Prices, shortages, raiders and job boards, all worked out from the seed, the place and the day |
+| `game.py` | The ship, the actions and the turn: jumps, docking, trade, fuel, repairs, upgrades, raider cards, rank, reputation and the spine. Every number to tune is at the top |
+| `players.py` | Two test captains. The trader works the markets and the boards; the story captain follows the spine, earning and upgrading until each waypoint is open |
+| `log.py` | The ship's log: 13 groups of four digits, 169 bits, and the game it puts back |
+| `sim.py` | Plays many games and reports how they end |
+| `test_model.py` | The tests |
+
+## What is in, and what is not yet
+
+In: the generated galaxy and the written worlds over it, charting, jumps and
+fuel, docking, the market with drifting prices and shortages, job boards and
+deliveries, upgrades, raiders as cards, rank and experience, reputation,
+relay beacons and the news delay, the eight-waypoint spine and the ending,
+and the log.
+
+Not yet: bars and their cards, the dealer and ORRY, side quests beyond the
+boards, the written worlds' own one-off things, the blind spot's reply, and
+the two endings' words. Those are M5 and M6.
+
+## Where the numbers stand, 2026-12-02
+
+The story captain finishes from every seed tried (500 of 500), in 67 to 235
+days (median 106).
+It arrives a Commander: the spine's experience carries it there, and the last
+waypoint's long drive is the gate. That is the M1 measure: the search can be
+finished, and a game is about 100 days of play.
+
+The trader, who never follows the story, reaches the 65,000-credit cap inside
+400 days from every seed tried (median 64,139). Trading alone is too generous: a
+good bought at one world and sold at another pays for the trip several times
+over, and there is no pressure to stop. The story captain finishes long before
+this matters, so it does not block M1, but the spreads want tuning in M3, when
+the port screens are built, and the trader captain is the measure to watch.
+
+| Captain, seeds | Ending | Days | Credits |
+| --- | --- | --- | --- |
+| Story, 500 | FOUND 500 | 67 to 235, median 106 | 0 to 6,454, median 1,344 |
+| Trader, 100 (400-day cap) | still flying 100 | 400 to 405 | 57,006 to 65,000, median 64,139 |
+
+## The order of a turn
+
+Time passes only when the player acts. A jump costs a day and a fuel a
+quadrant; on arrival the raiders about may find the ship, and the card stops
+the turn until it is answered. Docking costs a day; while docked, trading,
+fuel, repairs, upgrades, taking work and the spine's steps are free. Waiting
+costs a day. A quadrant's news is the galaxy as it was `delay` days ago: the
+distance, or less through the lit relay beacons. The market impacts the ship
+makes are the only market state kept; everything else is `mix` of the seed,
+the place and the day.
+
+The ROM must draw the coins in the same order or the two drift apart: the
+jump's arrival raid, then the card's answer, then the board a port offers.

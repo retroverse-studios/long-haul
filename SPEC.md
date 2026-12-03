@@ -234,7 +234,7 @@ The test's world is still. On this machine a banded world cannot turn the way a 
 | | What | Done when |
 | --- | --- | --- |
 | M0 | The three test ROMs | Michael has judged them by eye |
-| M1 | The model | Python plays whole games: the generator, travel, news and history, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes |
+| M1 | The model | Python plays whole games: the generator, travel, news and history, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes. **Done 2026-12-02**: the story captain finishes from every seed tried (500/500), median 106 days; trading alone reaches the credit cap in 400 days (see `model/README.md`) |
 | M2 | The galaxy | The chart, the jump and the quadrant screen in the ROM, matching the model |
 | M3 | Worlds and ports | Orbit, docking, trade, the yard, matching the model |
 | M4 | News | The history, the delay and the beacons in the ROM |
@@ -261,7 +261,15 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 - **The robot:** ORRY.
 - **The jump:** the stars part and stream out as the star shrinks away, a second of deep space with nothing in the middle, a flash, then the stars slow as the new star grows to its size (Michael, 2026-12-02, in test ROM 2, after choosing the grey rings in test ROM 1 and then preferring none). The rings stay in the test ROMs, for jumps that are not ordinary if the game wants them.
 
+## Settled (2026-12-03)
+
+- **Finding a world, three ways, none forced** (Michael): the chart colours by the price heard for a good; jobs and story clues mark their destination on the chart; and a player may ignore both and roam. The simulation's two captains are the first and third: the trader never follows the story and still ends rich.
+- **The chart opens as the galaxy is discovered.** It starts with the Concord's quadrants. A jump charts the quadrant it lands in; a lit beacon charts the quadrants round it; and a card may chart a quadrant or reveal a world, a rumour or a derelict's log. The model has the first two; the third is a card effect for the deck (M5).
+- **The zoom is screens, not a continuous one:** the galaxy chart (all 256 quadrants), the quadrant (its star and up to three worlds), and orbit (M3).
+- **No printed chart:** the sea changes with the seed. The Astronomy Book is the reference (`tools/atlas.py` writes `docs/atlas.html` for any seed).
+
 ## Open questions
 
 1. **What is lost, inside:** the reply itself, and the two endings' words (open or seal), written with the deck.
 2. **Names:** the 24 worlds, the dealer, the cartographer.
+3. **A sector map:** 16 quadrants with each world as a dot (mock-up 1), between the chart and the quadrant, once trading exists, if the chart's cells prove small.
