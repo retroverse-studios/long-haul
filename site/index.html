@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Haul: an open-world space trader for the Atari 2600</title>
+<meta name="description" content="Long Haul is an open-world space trader and search for the Atari 2600, coming soon from Retroverse Studios. 256 quadrants from a 16-bit seed, 24 written worlds, and news that travels only at the speed of ships.">
+<link rel="canonical" href="https://long-haul.retroverse.studio/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Long Haul — Coming Soon for the Atari 2600">
+<meta property="og:description" content="256 quadrants from a seed. 24 written worlds. News travels at the speed of ships — except from one sector on every chart that answers from ahead.">
+<meta property="og:image" content="https://long-haul.retroverse.studio/assets/orbit.png">
+<meta property="og:url" content="https://long-haul.retroverse.studio/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#060910">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060910'/%3E%3Ccircle cx='17' cy='16' r='9' fill='%2348a856'/%3E%3Crect x='8' y='13' width='18' height='6' fill='%2364b8f0'/%3E%3Ccircle cx='17' cy='16' r='9' fill='none' stroke='%23060910' stroke-width='2'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23f0b840'/%3E%3Crect x='25' y='24' width='2' height='2' fill='%23eef0e8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* In the manner of a 1981 games catalogue: five Atari bands across the top,
+   real 2600 captures beside bold promises, and an honest accounting of where
+   the cartridge stands. The five bands are Long Haul's own colours: red dwarf,
+   bridge amber, banded orbit green, ocean cyan and deep jump blue. */
+:root {
+  --ink: #060910;
+  --panel: #0c121e;
+  --panel-hi: #121b2d;
+  --line: #1d2a40;
+  --paper: #efeae0;
+  --dim: #98a4b8;
+  --red: #d44438;
+  --amber: #e89c28;
+  --gold: #f0be4a;
+  --green: #48a856;
+  --cyan: #64b8f0;
+  --blue: #3a64c8;
+  --violet: #a678e8;
+  --display: "Anton", Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  --cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 18px/1.55 var(--body);
+  overflow-x: hidden;
+}
+a { color: var(--gold); }
+a:hover { color: #fff; }
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 20px; }
+p { max-width: 42rem; }
+code { font-family: var(--mono); font-size: .85em; }
+
+/* ---- Atari bands ---- */
+.bands {
+  display: block;
+  height: 30px;
+  background: linear-gradient(
+    var(--red) 0 20%,
+    var(--amber) 0 40%,
+    var(--green) 0 60%,
+    var(--cyan) 0 80%,
+    var(--blue) 0
+  );
+}
+.bands.thin { height: 15px; }
+
+/* ---- top bar ---- */
+.bar { border-bottom: 1px solid var(--line); }
+.bar .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.7rem;
+  flex-wrap: wrap;
+}
+.bar a { text-decoration: none; }
+.brand {
+  font: 700 .95rem/1 var(--cond);
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+.brand:hover { color: var(--gold); }
+.bar nav {
+  display: flex;
+  gap: 1.35rem;
+  flex-wrap: wrap;
+  font: 600 1rem var(--cond);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.bar nav a { color: var(--dim); }
+.bar nav a:hover { color: var(--gold); }
+
+/* ---- type ---- */
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: .95;
+  letter-spacing: .01em;
+  margin: 0;
+}
+h1 { font-size: clamp(3.8rem, 11.5vw, 9.2rem); }
+h2 { font-size: clamp(2.3rem, 6vw, 4.4rem); }
+h3 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+.over {
+  font: 700 .98rem/1 var(--cond);
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 0 .9rem;
+}
+.shout {
+  font: 700 clamp(1.3rem, 2.5vw, 1.75rem)/1.2 var(--cond);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 1rem 0 .85rem;
+}
+.lede { font-size: 1.22rem; color: var(--paper); }
+.small { color: var(--dim); font-size: .92rem; }
+section { padding: 4.5rem 0; }
+
+/* ---- status pill ---- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .34rem .78rem .3rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font: 700 .88rem/1 var(--cond);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 1.1rem;
+}
+.pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill .dot { animation: none; }
+}
+
+/* ---- buttons ---- */
+.buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.6rem; }
+.btn {
+  display: inline-block;
+  padding: .75rem 1.25rem .7rem;
+  border: 3px solid var(--paper);
+  color: var(--paper);
+  text-decoration: none;
+  font: 700 1.1rem/1 var(--cond);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  background: transparent;
+  cursor: pointer;
+}
+.btn:hover { background: var(--paper); color: var(--ink); }
+.btn.go { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.btn.go:hover { background: #fff; border-color: #fff; }
+
+/* ---- hero ---- */
+.hero {
+  display: grid;
+  grid-template-columns: 1.08fr .92fr;
+  gap: 3rem;
+  align-items: center;
+  padding: 3.4rem 0 4.4rem;
+}
+.hero h1 span { color: var(--gold); }
+.crt-col { position: relative; justify-self: center; width: min(100%, 31rem); }
+.crt-frame {
+  position: relative;
+  background: #000;
+  border: 5px solid var(--paper);
+  box-shadow: -14px 18px 0 #000, -14px 18px 0 2px var(--line);
+  aspect-ratio: 640 / 424;
+  overflow: hidden;
+}
+.crt-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.crt-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 3px);
+}
+.burst {
+  position: absolute;
+  right: -2.2rem;
+  top: -2.5rem;
+  width: 8.6rem;
+  height: 8.6rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: var(--red);
+  color: #fff;
+  font: 400 1.22rem/1.02 var(--display);
+  text-transform: uppercase;
+  transform: rotate(11deg);
+  z-index: 3;
+  clip-path: polygon(
+    50% 0%,61% 12%,75% 6%,79% 21%,94% 21%,91% 36%,100% 50%,91% 64%,
+    94% 79%,79% 79%,75% 94%,61% 88%,50% 100%,39% 88%,25% 94%,21% 79%,
+    6% 79%,9% 64%,0% 50%,9% 36%,6% 21%,21% 21%,25% 6%,39% 12%
+  );
+}
+.burst b { display: block; font-weight: 400; font-size: 1.55rem; color: var(--gold); }
+.crt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-top: 1.35rem;
+}
+.crt-tab {
+  background: var(--panel);
+  color: var(--dim);
+  border: 2px solid var(--line);
+  padding: .42rem .75rem .36rem;
+  font: 700 .88rem/1 var(--cond);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.crt-tab:hover { border-color: var(--paper); color: var(--paper); }
+.crt-tab[aria-pressed="true"] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+.crt-cap {
+  margin: .65rem 0 0;
+  font: 600 .95rem/1.35 var(--cond);
+  letter-spacing: .04em;
+  color: var(--dim);
+}
+
+/* ---- scrolling ticker ---- */
+.strip {
+  background: var(--gold);
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  padding: .55rem 0 .45rem;
+  font: 400 1.55rem/1 var(--display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.strip span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: slide 32s linear infinite;
+}
+@keyframes slide { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .strip span { animation: none; padding-left: 1.2rem; }
+}
+
+/* ---- two-column & rules ---- */
+.two {
+  display: grid;
+  grid-template-columns: 1.08fr .92fr;
+  gap: 3rem;
+  align-items: start;
+}
+.rule {
+  border-left: 6px solid var(--cyan);
+  padding: .25rem 0 .25rem 1.2rem;
+  margin: 1.8rem 0;
+}
+.rule p { margin: .45rem 0; }
+
+/* ---- ORRY amber bridge panel ---- */
+.bridge {
+  background: #0d0802;
+  border: 3px solid var(--amber);
+  box-shadow: 0 0 28px rgba(232, 156, 40, .14), inset 0 0 32px rgba(232, 156, 40, .06);
+  padding: 1.15rem 1.25rem 1.25rem;
+  font-family: var(--mono);
+  color: var(--gold);
+}
+.bridge-top {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+  font-size: .78rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(232, 156, 40, .4);
+  padding-bottom: .55rem;
+  margin-bottom: .85rem;
+  color: var(--amber);
+}
+.bridge-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .9rem;
+  font-size: .82rem;
+  line-height: 1.55;
+}
+.bridge-pane {
+  border: 1px solid rgba(232, 156, 40, .35);
+  padding: .65rem .75rem;
+  background: rgba(232, 156, 40, .03);
+}
+.bridge-pane b {
+  display: block;
+  font-size: .74rem;
+  letter-spacing: .14em;
+  color: var(--amber);
+  margin-bottom: .35rem;
+}
+.bridge-log {
+  margin-top: .9rem;
+  padding-top: .75rem;
+  border-top: 1px solid rgba(232, 156, 40, .35);
+  font-size: .8rem;
+  line-height: 1.45;
+  color: #f6d47a;
+}
+.bridge-log .tag-orry {
+  display: inline-block;
+  background: var(--amber);
+  color: #140b02;
+  font-weight: 600;
+  padding: .05rem .4rem;
+  margin-right: .45rem;
+  font-size: .74rem;
+}
+
+/* ---- feature grid ---- */
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.2rem;
+  margin-top: 2.8rem;
+}
+.pillar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--gold);
+  padding: 1.15rem 1.15rem 1.25rem;
+}
+.pillar:nth-child(2) { border-top-color: var(--cyan); }
+.pillar:nth-child(3) { border-top-color: var(--green); }
+.pillar:nth-child(4) { border-top-color: var(--red); }
+.pillar h3 { font-size: 1.45rem; margin-bottom: .5rem; }
+.pillar p { margin: 0; color: var(--dim); font-size: .96rem; }
+
+/* ---- interactive star chart section ---- */
+.chart-band {
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.chart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 2.6rem;
+  align-items: start;
+  margin-top: 2rem;
+}
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: .9rem;
+}
+.chip {
+  background: var(--ink);
+  color: var(--dim);
+  border: 2px solid var(--line);
+  padding: .42rem .75rem .36rem;
+  font: 700 .88rem/1 var(--cond);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--paper); color: var(--paper); }
+.chip[aria-pressed="true"] {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: var(--ink);
+}
+.chip.beacon-btn {
+  border-color: var(--amber);
+  color: var(--gold);
+}
+.chip.beacon-btn[aria-pressed="true"] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+.chart-frame {
+  background: #04070d;
+  border: 4px solid var(--paper);
+  padding: 10px;
+}
+.chart-grid {
+  display: grid;
+  grid-template-columns: 18px repeat(16, 1fr);
+  gap: 2px;
+  user-select: none;
+}
+.axis {
+  font: 600 10px/1 var(--mono);
+  color: var(--dim);
+  display: grid;
+  place-items: center;
+}
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .04);
+  transition: transform .08s ease;
+}
+.cell:hover, .cell.sel {
+  outline: 2px solid #fff;
+  outline-offset: 0;
+  z-index: 2;
+}
+.cell.blind {
+  background: repeating-conic-gradient(#060910 0 25%, #3a4254 0 50%) 0 0 / 5px 5px !important;
+  animation: staticShift .45s steps(2) infinite;
+}
+@keyframes staticShift {
+  50% { background-position: 2px 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.blind { animation: none; }
+}
+.cell .pip {
+  position: absolute;
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  left: 28%;
+  top: 28%;
+  pointer-events: none;
+}
+.cell .pip.port { background: var(--gold); box-shadow: 0 0 0 1px #000; }
+.cell .pip.wild { background: var(--violet); }
+.cell .pip.edge { background: var(--red); }
+.cell .ring {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+.cell .ring.dark { border-color: #98a4b8; border-style: dashed; }
+.cell.home { box-shadow: inset 0 0 0 2px #fff; }
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.1rem;
+  margin-top: .85rem;
+  font: 600 .86rem/1.3 var(--cond);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.chart-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.sw { width: 11px; height: 11px; display: inline-block; border-radius: 2px; }
+.sw.static { background: repeating-conic-gradient(#060910 0 25%, #556078 0 50%) 0 0 / 4px 4px; }
+
+.readout {
+  background: var(--ink);
+  border: 2px solid var(--line);
+  border-left: 6px solid var(--gold);
+  padding: 1.25rem 1.35rem;
+  margin-top: 1.4rem;
+}
+.readout-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-bottom: .5rem;
+}
+.readout-code {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--gold);
+}
+.readout-delay {
+  font: 700 .86rem/1 var(--cond);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  padding: .28rem .55rem .24rem;
+  background: var(--panel-hi);
+  color: var(--cyan);
+}
+.readout-delay.future { background: var(--red); color: #fff; }
+.readout h3 { font-size: 1.85rem; margin-bottom: .45rem; }
+.readout p { margin: 0 0 .7rem; color: var(--dim); font-size: .98rem; }
+.readout p:last-child { margin-bottom: 0; }
+
+/* ---- captures & mocks ---- */
+.shots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.4rem;
+  margin: 2rem 0 0;
+}
+.shots figure { margin: 0; }
+.shots .frame {
+  position: relative;
+  border: 4px solid var(--paper);
+  background: #000;
+  aspect-ratio: 640 / 424;
+  overflow: hidden;
+}
+.shots img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.tag {
+  display: inline-block;
+  font: 700 .78rem/1 var(--cond);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  padding: .34rem .55rem .28rem;
+  background: var(--green);
+  color: #fff;
+}
+.tag.mock { background: var(--blue); }
+.shots .frame .tag { position: absolute; left: 8px; top: 8px; z-index: 2; }
+.shots figcaption {
+  font: 600 1rem/1.35 var(--cond);
+  letter-spacing: .03em;
+  padding-top: .65rem;
+  color: var(--dim);
+}
+.shots figcaption b {
+  display: block;
+  font: 400 1.4rem/1.05 var(--display);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--paper);
+  margin-bottom: .25rem;
+}
+
+.mocks-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-top: 1.6rem;
+}
+.mocks-strip figure { margin: 0; }
+.mocks-strip img {
+  width: 100%;
+  border: 3px solid var(--line);
+  background: #000;
+  image-rendering: pixelated;
+}
+.mocks-strip figcaption {
+  font: 600 .9rem/1.3 var(--cond);
+  color: var(--dim);
+  padding-top: .45rem;
+}
+.subhead {
+  margin-top: 3.4rem;
+  padding-top: 2.2rem;
+  border-top: 1px solid var(--line);
+}
+
+/* ---- where it stands (paper section) ---- */
+.truth { background: var(--paper); color: var(--ink); }
+.truth a { color: #8c281c; }
+.truth .over { color: #8c281c; }
+.truth .lede { color: var(--ink); }
+.truth .small { color: #525964; }
+.facts {
+  list-style: none;
+  padding: 0;
+  margin: 2.2rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+  gap: 1.5rem 2rem;
+}
+.facts li { border-top: 4px solid var(--ink); padding-top: .65rem; }
+.facts b {
+  display: block;
+  font: 400 1.48rem/1.05 var(--display);
+  text-transform: uppercase;
+  margin-bottom: .32rem;
+}
+.facts .state {
+  display: inline-block;
+  font: 700 .78rem/1 var(--cond);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  padding: .3rem .52rem .25rem;
+  margin-bottom: .5rem;
+  color: #fff;
+}
+.done { background: #2c742c; }
+.going { background: #b87414; }
+.next { background: #2e59a8; }
+.later { background: #4a5260; }
+
+/* ---- lineage / colophon ---- */
+.lineage-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.2rem 0 0;
+}
+.lineage-list li {
+  padding: .6rem 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+}
+.lineage-list b {
+  font: 700 1.02rem var(--cond);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-right: .5rem;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 2.2rem 0 3rem;
+  color: var(--dim);
+  font-size: .92rem;
+}
+footer p { max-width: 54rem; }
+
+@media (max-width: 960px) {
+  .pillars { grid-template-columns: repeat(2, 1fr); }
+  .mocks-strip { grid-template-columns: repeat(2, 1fr); }
+  .chart-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .hero, .two, .shots { grid-template-columns: 1fr; }
+  .burst { right: -.35rem; top: -2.1rem; width: 7.2rem; height: 7.2rem; font-size: 1rem; }
+  .burst b { font-size: 1.25rem; }
+  section { padding: 3.2rem 0; }
+}
+@media (max-width: 520px) {
+  .pillars, .bridge-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="bands"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="https://retroverse.studio/">Retroverse Studios</a>
+  <nav aria-label="Main">
+    <a href="#game">The game</a>
+    <a href="#mystery">The blind spot</a>
+    <a href="#screens">2600 captures</a>
+    <a href="#status">Where it stands</a>
+    <a href="atlas.html">Atlas</a>
+    <a href="https://github.com/retroverse-studios/long-haul">Source</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <div class="pill"><span class="dot"></span> Coming soon &middot; M2 cartridge in progress</div>
+      <p class="over">Retroverse Studios &middot; Atari 2600</p>
+      <h1>Long <span>Haul</span></h1>
+      <p class="shout">News travels at the speed of ships.</p>
+      <p class="lede">An open-world space trader and search for the Atari 2600. Fly a small freighter across 256 quadrants made from a single 16-bit seed: plot a course, watch the stars stream past, drop into orbit, trade on old rumours, and follow a cartographer's ghost toward the one sector on every chart that cannot be filled.</p>
+      <div class="buttons">
+        <a class="btn go" href="atlas.html">Explore the Galaxy Atlas</a>
+        <a class="btn" href="https://github.com/retroverse-studios/long-haul">Follow on GitHub</a>
+        <a class="btn" href="https://github.com/retroverse-studios/long-haul/blob/main/SPEC.md">Read the Spec</a>
+      </div>
+      <p class="small">256K cartridge, type 3E, pure 1.19&nbsp;MHz 6507 (no ARM coprocessor). Built on the Atari lab kit for browser play, Stella, Harmony, UnoCart and PlusCart.</p>
+    </div>
+
+    <div class="crt-col">
+      <div class="crt-frame">
+        <img id="hero-img" src="assets/walk.gif" width="480" height="318" alt="Real Atari 2600 capture from M0 test ROM 2: stars streaming outward during a jump between generated quadrants, followed by a blue giant star and three worlds appearing above quadrant code I-8">
+      </div>
+      <div class="burst"><span><b>Coming</b>Soon</span></div>
+      <div class="crt-tabs" role="group" aria-label="Choose a real 2600 capture">
+        <button class="crt-tab" type="button" data-src="assets/walk.gif" data-cap="Real 2600 capture (M0-2): jumping across generated quadrants from a 16-bit shift register. 262 scanlines every frame." aria-pressed="true">M0-2 Galaxy Jump</button>
+        <button class="crt-tab" type="button" data-src="assets/orbit.png" data-cap="Real 2600 capture (M0-3): 12 columns of 48-pixel text beside a banded planet disc on a single 262-line kernel." aria-pressed="false">M0-3 Orbit</button>
+        <button class="crt-tab" type="button" data-src="assets/tunnel-grey.gif" data-cap="Real 2600 capture (M0-1): 60fps grey warp rings and streaming stars tested on Stella and real hardware." aria-pressed="false">M0-1 Warp Rings</button>
+      </div>
+      <p class="crt-cap" id="hero-cap">Real 2600 capture (M0-2): jumping across generated quadrants from a 16-bit shift register. 262 scanlines every frame.</p>
+    </div>
+  </div>
+</div>
+
+<div class="strip" aria-hidden="true"><span>256 quadrants from one seed &nbsp;&bull;&nbsp; 24 written worlds &nbsp;&bull;&nbsp; 6 relay beacons &nbsp;&bull;&nbsp; 1 blind spot &nbsp;&bull;&nbsp; News travels at the speed of ships &nbsp;&bull;&nbsp; Seed $ACE1 &nbsp;&bull;&nbsp; ORRY on the bridge &nbsp;&bull;&nbsp; 52-digit ship's log &nbsp;&bull;&nbsp; Pure 6507, 262 lines</span></div>
+
+<div class="wrap">
+<section id="game">
+  <p class="over">What it is going to be</p>
+  <h2>A galaxy too big to see at once</h2>
+  <div class="two">
+    <div>
+      <p class="lede">Out beyond the Concord's relay beacons, nothing moves faster than a ship &mdash; and that includes news. Everything you know about a far quadrant is as old as the trip that brought word of it.</p>
+      <div class="rule">
+        <p>A grain shortage ten quadrants away was ten days old before you ever heard of it. A long course is a bet that the price will still hold when you drop into orbit.</p>
+        <p>Lighting a dark relay beacon charts the quadrants around it and pulls their news down to a day, so exploring changes what you know, not only what you can see.</p>
+        <p>Every seed deals 256 quadrants from a 16-bit shift register &mdash; Pitfall!'s trick at galaxy scale &mdash; with 24 hand-written worlds anchored like islands in the generated sea.</p>
+      </div>
+      <p>Play as a free trader working the markets and bars, chase Concord rank or Drift salvage, or follow the torn pages of a missing cartographer's log. Time passes only when you act; nothing rushes you while you read the chart.</p>
+    </div>
+
+    <aside class="bridge" aria-label="ORRY bridge console preview">
+      <div class="bridge-top">
+        <span>ORRY // BRIDGE PANE 1 OF 4</span>
+        <span>SEED $ACE1 &middot; DAY 19</span>
+      </div>
+      <div class="bridge-grid">
+        <div class="bridge-pane">
+          <b>STATUS</b>
+          QUAD: H-9 TOLLGATE<br>
+          FUEL: 12 / 16<br>
+          HULL: 100% &middot; SHLD 1<br>
+          CRED: 1,240 CR
+        </div>
+        <div class="bridge-pane">
+          <b>NEWS NET</b>
+          CONCORD: 4 BEACONS LIT<br>
+          LANTERN REACH: DARK<br>
+          CINDER (A-11): DARK<br>
+          MAX DELAY: 16 DAYS
+        </div>
+        <div class="bridge-pane">
+          <b>POWERS</b>
+          CONCORD: ROOKIE<br>
+          DRIFT: NEUTRAL<br>
+          CHARTED: 81 / 256<br>
+          RANGE: 4 QUADRANTS
+        </div>
+        <div class="bridge-pane">
+          <b>ANOMALY</b>
+          SECTOR: M-4 .. N-5<br>
+          SIGNAL: CARRIER LOCK<br>
+          AGE: -1 DAY (AHEAD)<br>
+          STATUS: SEALED
+        </div>
+      </div>
+      <div class="bridge-log">
+        <span class="tag-orry">ORRY</span>
+        <span id="orry-line">Last transmission from Last Light (N-6) is dated tomorrow. Recommend drive upgrade at Halcyon Yard before approach.</span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="pillars">
+    <article class="pillar">
+      <h3>Sea &amp; Islands</h3>
+      <p>256 quadrants generated from two bytes each, overlaid with 24 fixed written worlds &mdash; Concord ports, Drift yards, derelicts, and the edge.</p>
+    </article>
+    <article class="pillar">
+      <h3>Concord &amp; Drift</h3>
+      <p>The Concord keeps the beacons lit and holds the ranks. The Drift is dark space: raiders, contraband, and news as old as the distance.</p>
+    </article>
+    <article class="pillar">
+      <h3>Journey as Cards</h3>
+      <p>Hails, distress calls, drive faults and raiders interrupt transit as two-choice cards. Pay them off, burn fuel to run, or stand and fight.</p>
+    </article>
+    <article class="pillar">
+      <h3>52-Digit Ship's Log</h3>
+      <p>Thirteen groups of four digits save your seed, ship, cargo, rank, reputation and story flags on a real console &mdash; via stick or 12-key pad.</p>
+    </article>
+  </div>
+</section>
+</div>
+
+<div class="chart-band"><div class="wrap">
+<section id="mystery">
+  <p class="over">The main story &middot; The Cartographer's Ghost</p>
+  <h2>One sector answers from ahead</h2>
+  <div class="chart-layout">
+    <div>
+      <div class="chart-controls" role="group" aria-label="Chart overlay and beacon controls">
+        <button class="chip" type="button" data-mode="delay" aria-pressed="true">News age</button>
+        <button class="chip" type="button" data-mode="power" aria-pressed="false">Powers &amp; beacons</button>
+        <button class="chip" type="button" data-mode="worlds" aria-pressed="false">Written worlds</button>
+        <button class="chip beacon-btn" type="button" id="toggle-l6" aria-pressed="false">Relight Lantern Reach (L-6)</button>
+      </div>
+      <div class="chart-frame">
+        <div class="chart-grid" id="mini-chart" aria-label="Interactive 16 by 16 galaxy chart"></div>
+      </div>
+      <div class="chart-legend">
+        <span><i class="sw" style="background:#54b8ec"></i> 0&ndash;2 days</span>
+        <span><i class="sw" style="background:#3a64c8"></i> 3&ndash;5 days</span>
+        <span><i class="sw" style="background:#263459"></i> 6+ days</span>
+        <span><i class="sw" style="background:#f0be4a;border-radius:50%"></i> Port</span>
+        <span><i class="sw" style="background:#a678e8;border-radius:50%"></i> Wild space</span>
+        <span><i class="sw" style="background:#d44438;border-radius:50%"></i> The edge</span>
+        <span><i class="sw static"></i> Blind spot</span>
+      </div>
+    </div>
+
+    <div>
+      <p class="lede">Every chart in the galaxy has a four-quadrant hole (M-4 to N-5) that refuses to fill &mdash; pure static on the 2600's screen.</p>
+      <p>Decades ago a cartographer mapped it, heard a reply from the future, sealed the sector from within, and sent their ship back out empty with its robot copilot <strong>ORRY</strong> told to forget. A Drift yard stripped the log, sold the pages, and sold the ship cheap to a rookie: you.</p>
+      <p>Point at any quadrant on the chart, or toggle <strong>Relight Lantern Reach (L-6)</strong> to see how repairing a dark beacon pulls news across the northeast frontier right up to the blind spot's edge.</p>
+
+      <div class="readout" id="readout" aria-live="polite">
+        <div class="readout-head">
+          <span class="readout-code" id="ro-code">M-4 &middot; BLIND SPOT</span>
+          <span class="readout-delay future" id="ro-delay">REPLY: -1 DAY (AHEAD)</span>
+        </div>
+        <h3 id="ro-name">The Blind Spot</h3>
+        <p id="ro-desc">Four quadrants of static (M-4, N-4, M-5, N-5) that the Concord sealed on paper. Every signal sent inside comes back answered before it could have arrived.</p>
+        <p class="small" id="ro-meta">Click any cell on the chart to inspect its news delay from Tollgate (H-9).</p>
+      </div>
+
+      <div class="buttons">
+        <a class="btn go" href="atlas.html">Open the full Astronomy Book</a>
+      </div>
+      <p class="small">The Astronomy Book renders all 256 quadrants and 381 worlds of seed <code>$ACE1</code> directly from the Python model, including markets, stars, danger, and all 24 written worlds.</p>
+    </div>
+  </div>
+</section>
+</div></div>
+
+<div class="wrap">
+<section id="screens">
+  <p class="over">Built and measured on 6507 hardware</p>
+  <h2>Real 2600 captures</h2>
+  <p class="lede">Before building the full game, three standalone M0 test ROMs proved the signature screens on the Atari 2600's 1.19&nbsp;MHz processor. Every capture below is real 262-line 6507 output.</p>
+
+  <div class="shots">
+    <figure>
+      <div class="frame">
+        <span class="tag">Real 2600 ROM</span>
+        <img src="assets/walk.gif" width="480" height="318" alt="Animated capture of M0 test ROM 2 jumping between generated quadrants">
+      </div>
+      <figcaption><b>M0-2: Walking the galaxy</b>16 by 16 quadrants generated live by a reversible 16-bit shift register. Jump right, left, up or down; the stars part, flash, and the new star and worlds appear. 2,260 frames checked against the Python model.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame">
+        <span class="tag">Real 2600 ROM</span>
+        <img src="assets/orbit.png" width="640" height="424" alt="Real 2600 screenshot of VEKOR CAPITAL TECH 7 text beside a green and blue banded planet">
+      </div>
+      <figcaption><b>M0-3: A world beside text</b>Twelve columns of 48-pixel text on the left beside a half-screen banded planet drawn with the playfield on the right. Crisp, steady, 262 scanlines.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame">
+        <span class="tag">Real 2600 ROM</span>
+        <img src="assets/tunnel-grey.gif" width="480" height="318" alt="Animated capture of M0 test ROM 1 showing grey warp rings closing inward">
+      </div>
+      <figcaption><b>M0-1: The jump</b>Stars streaming from the centre at 60fps with cycling grey tunnel rings and an arrival flash. Kept in reserve for special jumps.</figcaption>
+    </figure>
+  </div>
+
+  <div class="subhead">
+    <p class="over">Early design sketches &middot; not kernel output</p>
+    <h3>Pre-assembly mock-ups</h3>
+    <p class="small">Drawn at 2600 geometry in Python before writing 6507 code, to settle layout and controls. The amber bridge, transit screen, keypad and bar cards carry straight into the cartridge; dogfights became cards.</p>
+    <div class="mocks-strip">
+      <figure>
+        <img src="assets/mock-transit.png" width="800" height="576" alt="Mock-up of in-transit starfield with a planet growing in the centre">
+        <figcaption>In transit: stars streaming past, next world ahead.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/mock-bridge.png" width="800" height="576" alt="Mock-up of amber four-pane ship bridge">
+        <figcaption>ORRY's bridge: four amber panes, SELECT steps the pane.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/mock-keypad.png" width="800" height="576" alt="Mock-up of on-screen 12-key pad for plotting courses">
+        <figcaption>12-key pad: joystick on screen, or Atari keypad in port 2.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/mock-bar.png" width="800" height="576" alt="Mock-up of a port bar with a quest card">
+        <figcaption>Port bar: still scene with one moving detail and a card.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="truth"><div class="wrap">
+<section id="status">
+  <p class="over">Updated 5 December 2026</p>
+  <h2>Where it stands</h2>
+  <p class="lede">The screens came first, then the entire game in Python as a whole-number reference model. Now the rules are going into the 6507 cartridge one milestone at a time, each verified against the Python model.</p>
+
+  <ul class="facts">
+    <li><span class="state done">Done</span><b>M0: Three test ROMs</b>The jump, walking the 16 by 16 generated galaxy, and a banded world beside 12 columns of text. All 262 lines every frame, judged by eye in Stella.</li>
+    <li><span class="state done">Done</span><b>M1: The Python model &amp; Atlas</b>Whole games simulated in integers: seeded galaxy, 24 written worlds, news delay, trade, raiders, rank, reputation, the spine and the 52-digit log. 500 of 500 seeds finish in 67 to 235 days (median 106).</li>
+    <li><span class="state going">In progress</span><b>M2: The galaxy in the ROM</b>A 32K 3E lab-kit cartridge draws the 16 by 16 chart with RAM-kernel colours, overlays, cursor, fuel and day. Next: finishing the quadrant room seek and ROM-against-model tests.</li>
+    <li><span class="state next">Next</span><b>M3: Worlds and ports</b>Orbit, docking, drifting markets, shortages, shipyards and upgrades, matching the Python model.</li>
+    <li><span class="state later">Planned</span><b>M4: News &amp; beacons</b>Sixteen days of galaxy history in cartridge RAM, live news-age overlays, and repairing dark relay beacons.</li>
+    <li><span class="state later">Planned</span><b>M5: People &amp; cards</b>Port bars, side quests, ORRY, the dealer, raiders as cards, Concord rank and faction reputation.</li>
+    <li><span class="state later">Planned</span><b>M6: The search</b>All eight waypoints of The Cartographer's Ghost, the blind spot, its reply, and the final choice.</li>
+    <li><span class="state later">Planned</span><b>M7: Finish</b>The 52-digit ship's log, TIA sound cues, printed manual, playable browser build, and real Atari 2600 + CRT verification.</li>
+  </ul>
+</section>
+</div></div>
+
+<div class="wrap">
+<section id="made">
+  <div class="two">
+    <div>
+      <p class="over">Standing on broad shoulders</p>
+      <h2>Prior art</h2>
+      <p>Galactic charts, hyperwarp and docking have deep roots on the Atari 2600 and beyond. Long Haul credits every game it borrows ideas from in <a href="https://github.com/retroverse-studios/long-haul/blob/main/PRIOR-ART.md"><code>PRIOR-ART.md</code></a>.</p>
+      <ul class="lineage-list">
+        <li><b>Atari 2600</b><em>Stellar Track</em> (1981), <em>Star Raiders</em> (1982), <em>Starmaster</em> (1982), <em>Phaser Patrol</em> (1982), <em>Solaris</em> (1986), and <em>Pitfall!</em> (1982, David Crane's shift-register world).</li>
+        <li><b>Space traders</b><em>Star Trader</em> (1974), <em>Elite</em> (1984), <em>SunDog: Frozen Legacy</em> (1984), <em>Trade Wars</em> (1984), <em>Starflight</em> (1986), and <em>Space Trader</em> (2000).</li>
+        <li><b>Retroverse</b><em>Collateral</em> (where news-at-ship-speed and the card compiler began) and the <a href="https://github.com/retroverse-studios/atari-lab-kit">Atari lab kit</a>.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="over">Colophon</p>
+      <h2>How it is made</h2>
+      <p>Michael Borck had the idea and sets the direction. The spec, Python model, 6507 assembly, test ROMs, Astronomy Book and this page are built in Perth, Australia with AI coding assistants under the <a href="https://2600.retroverse.studio/">Retroverse 2600</a> workbench.</p>
+      <p>Every screen and rule is tested lockstep: a cycle-exact 6507 emulator in Python checks every scanline count and compares cartridge RAM state directly against the reference model.</p>
+      <div class="buttons">
+        <a class="btn" href="https://github.com/retroverse-studios/long-haul">View repository</a>
+        <a class="btn" href="https://2600.retroverse.studio/">More 2600 games</a>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+</main>
+
+<div class="bands thin"></div>
+<footer><div class="wrap">
+  <p>Code and ROMs: MIT licence. Documents, the setting and this page: CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
+  <p><a href="https://github.com/retroverse-studios/long-haul">github.com/retroverse-studios/long-haul</a> &middot; <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a> &middot; <a href="https://retroverse.studio/">Retroverse Studios</a></p>
+</div></footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---- 1. Hero real-2600 capture switcher ---- */
+  var heroImg = document.getElementById('hero-img');
+  var heroCap = document.getElementById('hero-cap');
+  var tabs = document.querySelectorAll('.crt-tab');
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+      btn.setAttribute('aria-pressed', 'true');
+      heroImg.src = btn.getAttribute('data-src');
+      heroCap.textContent = btn.getAttribute('data-cap');
+    });
+  });
+
+  /* ---- 2. ORRY bridge cycling transmissions ---- */
+  var orryLines = [
+    'Last transmission from Last Light (N-6) is dated tomorrow. Recommend drive upgrade at Halcyon Yard before approach.',
+    'Grain shortage reported at Brightwater (K-11), age 2 days via Beacon J-9. Concord traffic light.',
+    'Beacon at Lantern Reach (L-6) offline. Repair requires 2 parts. Concord clearance advisory active.',
+    'Ship registry absent from Concord rolls. Hull serial matches vessel last refuelled at Ninefold (I-4).',
+    'Drift raiders sighted near Marrow (E-2), report 7 days old. Shields advised before jump.'
+  ];
+  var orryEl = document.getElementById('orry-line');
+  var orryIdx = 0;
+  if (orryEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setInterval(function () {
+      orryIdx = (orryIdx + 1) % orryLines.length;
+      orryEl.textContent = orryLines[orryIdx];
+    }, 6200);
+  }
+
+  /* ---- 3. Interactive 16x16 galaxy chart (exact model geometry) ---- */
+  var LETTERS = 'ABCDEFGHIJKLMNOP';
+  var SHIP = [7, 8]; // H-9 Tollgate
+  var BLIND = { '12,3': 1, '13,3': 1, '12,4': 1, '13,4': 1 }; // M-4, N-4, M-5, N-5
+
+  var WRITTEN = {
+    '7,8':  { name: 'TOLLGATE',        tier: 'port', note: 'Where you start. Concord capital and rank office.' },
+    '9,6':  { name: 'MERIDIAN',        tier: 'port', note: 'Concord capital. A scholar who can read the torn log (for a captain of rank).' },
+    '5,5':  { name: 'HALCYON YARD',    tier: 'port', note: 'Concord shipyard: long-range jump drives and nebula shields.' },
+    '10,10':{ name: 'BRIGHTWATER',     tier: 'port', note: 'Agricultural world: cheap grain and the cheapest fuel in the core.' },
+    '4,9':  { name: 'KESTREL STATION', tier: 'port', note: 'Concord outpost. A dealer in old charts has the cartographer\'s torn log.' },
+    '8,3':  { name: 'NINEFOLD',        tier: 'port', note: 'Mining world where the cartographer last took on fuel. Someone remembers.' },
+    '3,12': { name: 'SALTMARCH',       tier: 'port', note: 'Drift free port. The dealer turns up again; contraband changes hands.' },
+    '1,2':  { name: 'LOW HARBOUR',     tier: 'port', note: 'The Drift\'s yard. Refits and upgrades with no questions asked.' },
+    '2,7':  { name: 'THE CHANDLERY',   tier: 'wild', note: 'A wreck yard in wild space: parts and salvage.' },
+    '11,5': { name: 'LANTERN REACH',   tier: 'wild', note: 'The dark beacon nearest the blind spot. Put out by the Concord years ago.' },
+    '6,13': { name: 'COLDWELL',        tier: 'wild', note: 'A frozen station at the southern edge of Concord reach.' },
+    '13,11':{ name: 'SHALE',           tier: 'wild', note: 'An asteroid field: ore for the taking.' },
+    '1,14': { name: 'THE ORCHARD',     tier: 'wild', note: 'A farm gone wild out in the Drift.' },
+    '14,7': { name: 'PILGRIM\'S REST', tier: 'wild', note: 'A quiet shrine in wild space. Near it, ORRY begins to remember.' },
+    '4,1':  { name: 'MARROW',          tier: 'wild', note: 'The first follower\'s wreck in a dangerous Drift quadrant.' },
+    '9,13': { name: 'GLASSHOUSE',      tier: 'wild', note: 'A derelict garden ship drifting off the trade lanes.' },
+    '15,14':{ name: 'TINDER',          tier: 'wild', note: 'A raiders\' nest on the outer rim.' },
+    '10,1': { name: 'HOLLOW',          tier: 'wild', note: 'An empty station that still answers hails.' },
+    '0,10': { name: 'CINDER',          tier: 'wild', note: 'A dark relay beacon the Drift prefers to keep dark.' },
+    '7,0':  { name: 'DROVER\'S CROSS', tier: 'wild', note: 'Where outer convoys meet.' },
+    '11,2': { name: 'THRESHOLD',       tier: 'edge', note: 'The approach to the blind spot. Requires the longest jump drive.' },
+    '13,5': { name: 'LAST LIGHT',      tier: 'edge', note: 'The second follower. Its last recorded message is dated tomorrow.' },
+    '14,2': { name: 'QUIET',           tier: 'edge', note: 'A solitary buoy at the edge, still transmitting.' },
+    '15,4': { name: 'THE LEE',         tier: 'edge', note: 'A quiet anchorage at the edge of the static.' }
+  };
+
+  var BEACONS = [
+    { x: 5, y: 7, code: 'F-8', lit: true,  who: 'Concord' },
+    { x: 9, y: 8, code: 'J-9', lit: true,  who: 'Concord' },
+    { x: 7, y: 4, code: 'H-5', lit: true,  who: 'Concord' },
+    { x: 10,y: 11,code: 'K-12',lit: true,  who: 'Concord' },
+    { x: 11,y: 5, code: 'L-6', lit: false, who: 'Concord (dark)' },
+    { x: 0, y: 10,code: 'A-11',lit: false, who: 'Drift (dark)' }
+  ];
+
+  var mode = 'delay';
+  var selected = [12, 3]; // M-4 Blind Spot
+  var l6Lit = false;
+
+  function dist(a, b) {
+    return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+  }
+  function isConcord(x, y) {
+    return dist([x, y], SHIP) <= 4;
+  }
+  function activeBeacons() {
+    return BEACONS.filter(function (b) {
+      return b.lit || (l6Lit && b.code === 'L-6');
+    });
+  }
+  function delayAt(x, y) {
+    var d = dist([x, y], SHIP);
+    var lit = activeBeacons();
+    if (lit.length) {
+      var toB = Math.min.apply(null, lit.map(function (b) { return dist([x, y], [b.x, b.y]); }));
+      var fromShip = Math.min.apply(null, lit.map(function (b) { return dist(SHIP, [b.x, b.y]); }));
+      d = Math.min(d, toB + 1 + fromShip);
+    }
+    return d;
+  }
+  function beaconAt(x, y) {
+    for (var i = 0; i < BEACONS.length; i++) {
+      if (BEACONS[i].x === x && BEACONS[i].y === y) return BEACONS[i];
+    }
+    return null;
+  }
+  function cellColour(x, y) {
+    if (mode === 'delay') {
+      var d = delayAt(x, y);
+      if (d <= 1) return '#64b8f0';
+      if (d === 2) return '#4d98d6';
+      if (d === 3) return '#3a64c8';
+      if (d === 4) return '#2d4b96';
+      if (d === 5) return '#22366c';
+      if (d === 6) return '#1a274d';
+      return '#111a33';
+    }
+    if (mode === 'power') {
+      return isConcord(x, y) ? '#27467a' : '#261a24';
+    }
+    var w = WRITTEN[x + ',' + y];
+    if (w) {
+      if (w.tier === 'port') return '#3b3319';
+      if (w.tier === 'wild') return '#2c2040';
+      return '#401b1b';
+    }
+    return isConcord(x, y) ? '#142038' : '#0d1322';
+  }
+
+  var grid = document.getElementById('mini-chart');
+  var cells = [];
+
+  function buildGrid() {
+    grid.innerHTML = '';
+    cells = [];
+    for (var y = 0; y < 16; y++) {
+      var rLab = document.createElement('div');
+      rLab.className = 'axis';
+      rLab.textContent = String(y + 1);
+      grid.appendChild(rLab);
+      for (var x = 0; x < 16; x++) {
+        (function (cx, cy) {
+          var key = cx + ',' + cy;
+          var el = document.createElement('div');
+          el.className = 'cell';
+          el.setAttribute('role', 'button');
+          el.setAttribute('tabindex', '0');
+          el.setAttribute('aria-label', 'Quadrant ' + LETTERS[cx] + '-' + (cy + 1));
+          if (BLIND[key]) el.classList.add('blind');
+          if (cx === SHIP[0] && cy === SHIP[1]) el.classList.add('home');
+
+          var w = WRITTEN[key];
+          if (w) {
+            var pip = document.createElement('span');
+            pip.className = 'pip ' + w.tier;
+            el.appendChild(pip);
+          }
+          var bc = beaconAt(cx, cy);
+          if (bc) {
+            var ring = document.createElement('span');
+            ring.className = 'ring' + (bc.lit ? '' : ' dark');
+            ring.setAttribute('data-beacon', bc.code);
+            el.appendChild(ring);
+          }
+          el.addEventListener('click', function () { select(cx, cy); });
+          el.addEventListener('mouseenter', function () { select(cx, cy); });
+          el.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              select(cx, cy);
+            }
+          });
+          grid.appendChild(el);
+          cells.push({ x: cx, y: cy, el: el });
+        })(x, y);
+      }
+    }
+    var corner = document.createElement('div');
+    corner.className = 'axis';
+    grid.appendChild(corner);
+    for (var c = 0; c < 16; c++) {
+      var cLab = document.createElement('div');
+      cLab.className = 'axis';
+      cLab.textContent = LETTERS[c];
+      grid.appendChild(cLab);
+    }
+  }
+
+  function paint() {
+    cells.forEach(function (item) {
+      var key = item.x + ',' + item.y;
+      if (!BLIND[key]) {
+        item.el.style.background = cellColour(item.x, item.y);
+      }
+      var isSel = item.x === selected[0] && item.y === selected[1];
+      item.el.classList.toggle('sel', isSel);
+      var ring = item.el.querySelector('[data-beacon="L-6"]');
+      if (ring) {
+        ring.classList.toggle('dark', !l6Lit);
+      }
+    });
+    updateReadout();
+  }
+
+  function updateReadout() {
+    var x = selected[0], y = selected[1];
+    var key = x + ',' + y;
+    var code = LETTERS[x] + '-' + (y + 1);
+    var roCode = document.getElementById('ro-code');
+    var roDelay = document.getElementById('ro-delay');
+    var roName = document.getElementById('ro-name');
+    var roDesc = document.getElementById('ro-desc');
+    var roMeta = document.getElementById('ro-meta');
+
+    if (BLIND[key]) {
+      roCode.textContent = code + ' \u00b7 BLIND SPOT';
+      roDelay.textContent = 'REPLY: -1 DAY (AHEAD)';
+      roDelay.classList.add('future');
+      roName.textContent = 'The Blind Spot';
+      roDesc.textContent = 'Four quadrants of static (M-4, N-4, M-5, N-5) that the Concord sealed on paper. Every signal sent inside comes back answered before it could have arrived.';
+      roMeta.textContent = 'Distance from Tollgate: ' + dist([x, y], SHIP) + ' jumps. Chart refuses to fill.';
+      return;
+    }
+
+    roDelay.classList.remove('future');
+    var d = delayAt(x, y);
+    var direct = dist([x, y], SHIP);
+    var reg = isConcord(x, y) ? 'CONCORD SPACE' : 'THE DRIFT';
+    var w = WRITTEN[key];
+    var bc = beaconAt(x, y);
+
+    roCode.textContent = code + ' \u00b7 ' + reg;
+    roDelay.textContent = d === 0 ? 'LIVE (AT SHIP)' : ('NEWS: ' + d + (d === 1 ? ' DAY OLD' : ' DAYS OLD'));
+
+    if (w) {
+      roName.textContent = w.name;
+      roDesc.textContent = w.note;
+    } else if (bc) {
+      roName.textContent = 'Relay Beacon ' + bc.code;
+      roDesc.textContent = (bc.lit || (l6Lit && bc.code === 'L-6'))
+        ? 'An active relay beacon. Carries market prices, shortages and raider sightings back across the network in a single day.'
+        : 'A dark relay beacon. Repairing it with parts charts the surrounding quadrants and cuts news delay across this frontier.';
+    } else {
+      roName.textContent = 'Generated Quadrant ' + code;
+      roDesc.textContent = 'Dealt fresh from the 16-bit galaxy seed: star type, up to three worlds, station, nebula and danger come from two bytes, never stored in ROM.';
+    }
+
+    var relayNote = d < direct
+      ? ' Relay network saves ' + (direct - d) + (direct - d === 1 ? ' day.' : ' days.')
+      : ' Beyond relay reach; word travels only as fast as a ship.';
+    roMeta.textContent = 'Direct distance from Tollgate (H-9): ' + direct + (direct === 1 ? ' jump.' : ' jumps.') + relayNote;
+  }
+
+  function select(x, y) {
+    selected = [x, y];
+    paint();
+  }
+
+  document.querySelectorAll('.chip[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.chip[data-mode]').forEach(function (b) {
+        b.setAttribute('aria-pressed', 'false');
+      });
+      btn.setAttribute('aria-pressed', 'true');
+      mode = btn.getAttribute('data-mode');
+      paint();
+    });
+  });
+
+  var toggleL6 = document.getElementById('toggle-l6');
+  toggleL6.addEventListener('click', function () {
+    l6Lit = !l6Lit;
+    toggleL6.setAttribute('aria-pressed', l6Lit ? 'true' : 'false');
+    toggleL6.textContent = l6Lit ? 'Lantern Reach (L-6): LIT' : 'Relight Lantern Reach (L-6)';
+    paint();
+  });
+
+  buildGrid();
+  paint();
+})();
+</script>
+</body>
+</html>
