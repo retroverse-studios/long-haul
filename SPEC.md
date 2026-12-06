@@ -81,7 +81,7 @@ Two powers, and the independents between them (settled 2026-12-02):
 
 Rank is the Concord's, so the Concord is the gatekeeper: the scholar of waypoint 5 needs Concord clearance. The Drift is why there are raiders. Reputation with each is kept apart, 2 bits each.
 
-Because the Concord runs the beacons, the news is political. Concord space is lit, and its news is a day or two old. Drift space is dark, and its news is as old as the distance. The dark beacon of waypoint 4 was put out by the Concord: lighting it defies them, and costs reputation with them.
+Because the Concord runs the beacons, the news is political. Concord space is lit, and its news is a day or two old. Drift space is dark, and its news is as old as the distance. The dark beacon of waypoint 4 was put out by the Concord, because it carried the blind spot's early signals into their news (see "The ship and ORRY"): lighting it defies them, and costs reputation with them.
 
 ## Time and travel
 
@@ -165,12 +165,14 @@ From The Last Beacon it takes the people who followed the route before: derelict
 Settled 2026-12-02. The story's joints, so that nothing contradicts:
 
 - **The cartographer stayed inside.** Having heard the reply, they sealed the sector from within and sent the ship out empty, on its own drive.
-- **The seal is the cartographer, and the key is the ship.** From inside, the cartographer drowns any signal sent in, so nothing gets its reply. Only the cartographer's own ship, with its copilot, is let back in. That is why every follower died at the edge, and why the player, without knowing it, is the one who can enter.
-- **The signal is a warning, read as a lure.** The cartographer's voice, saying keep out. The followers heard a distress call, or an invitation, and came. It brings the player too.
+- **The seal is the cartographer, and the key is the ship.** From inside, the cartographer drowns any signal sent in, so nothing gets its reply. What comes out is not drowned, and it arrives a day before it was sent: the cartographer's warning, the buoy at Quiet, the last words of any ship that got close. That is why the blind spot seems to answer from ahead, and why the second follower's last message is dated tomorrow. Only the cartographer's own ship, with its copilot, is let back in. That is why every follower died at the edge, and why the player, without knowing it, is the one who can enter.
+- **The signal is a warning, read as a lure.** The cartographer's voice, saying keep out. It arrives dated tomorrow, so the followers heard a distress call, or an invitation, and came. It brings the player too.
+- **The cartographer wants to be relieved.** Holding the seal is a vigil, and nobody can keep it for ever. The cartographer could have scuttled the ship, and did not: they sent it out with ORRY told to forget, so that the only one who could come back is someone who followed the whole trail.
+- **Why Lantern Reach is dark.** The beacon nearest the blind spot relayed its early signals into the news. For a few weeks the Concord's news came from tomorrow: prices before they moved, raids before they happened. Fortunes were made, then came a panic. The Concord put the beacon out and called the sector a hazard to navigation. It hides why because it shows that the news, the root of its power, can be broken.
 - **ORRY was told to forget,** so that nobody could use it as the key. It holds back because it does not remember yet. The blind spot's nearness brings its memory back, waypoint by waypoint.
 - **The ship came out wiped.** No registry, no name, its mind asleep. A Drift yard found it adrift, refitted it and sold it cheap: a suspiciously good first ship for a rookie. The Concord never knew which ship it was.
 - **The yard stripped the log and sold it.** That is why the dealer has it, torn, and why its pages are scattered across the ports.
-- **Ghost, or not.** Whether the cartographer is alive inside, out of time, or only a voice that keeps answering, the game never says.
+- **Ghost, or not.** Whether the cartographer is alive inside, out of time, or only a voice that keeps warning, the game never says.
 
 ### The spine, a sketch
 
@@ -182,8 +184,8 @@ Six to eight waypoints, not a quest log. Each is a written world or a fixed dere
 4. **The dark beacon.** The beacon nearest the blind spot has been out for years. Relit, it shows the edge of the blind spot on the chart.
 5. **The reader.** A scholar who can read the log's last pages, but only for a captain of rank.
 6. **The second follower.** Further in. Its last message is dated tomorrow.
-7. **The edge.** Needs the longest jump range.
-8. **Inside.** The reply. The choice. The ending.
+7. **The edge.** Needs the strongest drive: near the blind spot the drowned signal drags on a ship's drive, and ORRY will not make the approach without it. It is the drive's power, not its range.
+8. **Inside.** The reply. The choice: seal it, and stay inside as the new seal while the ship goes out empty with ORRY, as it did before; or open it, and the whole galaxy hears tomorrow's news.
 
 The other four, briefly. **The Last Beacon** is the strong second: a courier, a signal, an invitation, and a choice to plant or bury. It fits beacons and signals as well, but its blind spot is a point, not a hole in the map. **The Missing Crew** needs a place where time misbehaves, which is hard to show in 24-character lines. **The Frequency** ends bleakly and leaves the player little to decide. **The Inheritance** risks telling the player that everything they explored was a test, which can make the exploring feel hollow afterwards.
 
@@ -277,9 +279,14 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 
 - **Each world moves in its own way in orbit** (Michael). The four of "A world that moves", chosen by the world's kind, so the motion says something about the place: bands that drift for farms and gas giants (weather), a light that pulses for capitals and yards (cities on the dark side), a moon for free ports and outposts, and still for mines, dead rocks and most of wild space. A generated world's motion comes from its bytes, so the same world always looks the same. The 24 written worlds are chosen by hand (Lantern Reach pulses like its beacon; Hollow and Marrow are still). The moon needs a test first: in the orbit kernel both players are set to three copies for the text, so a missile would show three times in the text's colour, and the ball takes the world's band colour, so it shows against space but not against the world.
 - **A manual, poster or web page may go with the cartridge, but the game never needs one** (Michael). Whatever they show, the game shows too. A poster shows only what is the same in every galaxy: the written worlds and their codes, the beacons, the line between the Concord and the Drift. It does not mark the blind spot or the waypoints, which would spoil the search: Concord space and the written ports, and the rest left uncharted.
+- **The story's four joints** (Michael, from the audit of 2026-12-06; written into "The ship and ORRY" and "The spine"):
+  - **In is drowned, out is early.** The seal drowns what is sent in; what comes out arrives a day before it was sent.
+  - **The cartographer wants to be relieved.** That is why the ship, the key, was sent out and not scuttled, and it gives the endings their cost: seal means taking the cartographer's place, open means letting tomorrow out.
+  - **Lantern Reach carried tomorrow's news.** That is why the Concord put it out. Relit, it brings early news back to the quadrants round it: their news reads a day ahead (a negative age on the chart). To be capped when it is built in M4, the beacon's reach and one day only, so traders cannot farm it.
+  - **The edge needs the strongest drive** for its power, not its range. No change to the model.
 
 ## Open questions
 
-1. **What is lost, inside:** the reply itself, and the two endings' words (open or seal), written with the deck.
+1. **The words inside:** what the reply says, and the two endings' text (open or seal, as settled), written with the deck.
 2. **Names:** the 24 worlds, the dealer, the cartographer.
 3. **A sector map:** 16 quadrants with each world as a dot (mock-up 1), between the chart and the quadrant, once trading exists, if the chart's cells prove small.

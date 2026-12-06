@@ -840,7 +840,7 @@ footer p { max-width: 54rem; }
           <span class="readout-delay future" id="ro-delay">REPLY: -1 DAY (AHEAD)</span>
         </div>
         <h3 id="ro-name">The Blind Spot</h3>
-        <p id="ro-desc">Four quadrants of static (M-4, N-4, M-5, N-5) that the Concord sealed on paper. Every signal sent inside comes back answered before it could have arrived.</p>
+        <p id="ro-desc">Four quadrants of static (M-4, N-4, M-5, N-5) that the Concord sealed on paper. Nothing sent in gets an answer. What comes out arrives a day before it was sent.</p>
         <p class="small" id="ro-meta">Click any cell on the chart to inspect its news delay from Tollgate (H-9).</p>
       </div>
 
@@ -1181,7 +1181,7 @@ footer p { max-width: 54rem; }
       roDelay.textContent = 'REPLY: -1 DAY (AHEAD)';
       roDelay.classList.add('future');
       roName.textContent = 'The Blind Spot';
-      roDesc.textContent = 'Four quadrants of static (M-4, N-4, M-5, N-5) that the Concord sealed on paper. Every signal sent inside comes back answered before it could have arrived.';
+      roDesc.textContent = 'Four quadrants of static (M-4, N-4, M-5, N-5) that the Concord sealed on paper. Nothing sent in gets an answer. What comes out arrives a day before it was sent.';
       roMeta.textContent = 'Distance from Tollgate: ' + dist([x, y], SHIP) + ' jumps. Chart refuses to fill.';
       return;
     }
