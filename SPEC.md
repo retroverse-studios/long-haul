@@ -229,6 +229,8 @@ The test's world is still. On this machine a banded world cannot turn the way a 
 - **A moon:** a missile crossing in front of the world and behind it (hidden while it is behind), once a few seconds.
 - **A light that pulses:** a city or a beacon on the dark side, a few dots that come and go.
 
+All three, and still, one to a world by its kind (settled 2026-12-06).
+
 ## Milestones
 
 | | What | Done when |
@@ -267,6 +269,11 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 - **The chart opens as the galaxy is discovered.** It starts with the Concord's quadrants. A jump charts the quadrant it lands in; a lit beacon charts the quadrants round it; and a card may chart a quadrant or reveal a world, a rumour or a derelict's log. The model has the first two; the third is a card effect for the deck (M5).
 - **The zoom is screens, not a continuous one:** the galaxy chart (all 256 quadrants), the quadrant (its star and up to three worlds), and orbit (M3).
 - **No printed chart:** the sea changes with the seed. The Astronomy Book is the reference (`tools/atlas.py` writes `docs/atlas.html` for any seed).
+
+## Settled (2026-12-06)
+
+- **Each world moves in its own way in orbit** (Michael). The four of "A world that moves", chosen by the world's kind, so the motion says something about the place: bands that drift for farms and gas giants (weather), a light that pulses for capitals and yards (cities on the dark side), a moon for free ports and outposts, and still for mines, dead rocks and most of wild space. A generated world's motion comes from its bytes, so the same world always looks the same. The 24 written worlds are chosen by hand (Lantern Reach pulses like its beacon; Hollow and Marrow are still). The moon needs a test first: in the orbit kernel both players are set to three copies for the text, so a missile would show three times in the text's colour, and the ball takes the world's band colour, so it shows against space but not against the world.
+- **A manual, poster or web page may go with the cartridge, but the game never needs one** (Michael). Whatever they show, the game shows too. A poster shows only what is the same in every galaxy: the written worlds and their codes, the beacons, the line between the Concord and the Drift. It does not mark the blind spot or the waypoints, which would spoil the search: Concord space and the written ports, and the rest left uncharted.
 
 ## Open questions
 
