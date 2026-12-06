@@ -47,10 +47,11 @@ Every screen is the lab kit's: a 96 by 80 picture or text in 24 columns, plus wh
 
 The galaxy is 16 by 16 quadrants, named by a letter and a number: A-1 at the top left, P-16 at the bottom right. Each quadrant's contents come from a generator:
 
-- **Two bytes a quadrant**, from a 16-bit shift register stepped from the galaxy's seed, mixed with the quadrant's x and y so no two quadrants repeat. An 8-bit register repeats after 255 steps (`tools/mock2.py` shows A-1 and P-16 coming out alike).
+- **Two bytes a quadrant:** quadrant q is the 16-bit shift register's state 8 × (q + 1) steps from the galaxy's seed. The register runs 65,535 steps before it repeats, so no two quadrants are alike. An 8-bit register repeats after 255 steps (`tools/mock2.py` shows A-1 and P-16 coming out alike).
 - **The first byte:** the star (2 bits), how many worlds (0 to 3), a station (1 bit), a nebula (1 bit), how dangerous it is (2 bits).
-- **The second byte:** each world's kind (farm, mine, yard, capital, outpost, free port) and its tech level, and the station's kind.
-- **Names:** made from syllables, as the mock-ups' are, from the same bytes.
+- **The second byte:** one bit, with the first byte's nebula bit, makes a quarter of the quadrants nebulae. The rest is spare.
+- **Each world:** its kind (farm, mine, yard, capital, outpost, free port, or barren rock), its tech level (1 to 8) and its name come from `mix` of the seed, the quadrant and the world's number, not from the quadrant's bytes.
+- **Names:** two or three syllables from a table of 32, at most 8 letters.
 
 Nothing about a generated quadrant is stored. Only what changes is kept in RAM: prices that drift, shortages, where the raiders are, what the player has done there.
 
@@ -97,7 +98,7 @@ Collateral's history and delay rules, at galaxy scale:
 - What the player knows of a quadrant is the galaxy as it was `delay` days ago, where `delay` is the days a ship takes from there. Prices, shortages, raiders and quests posted are all seen at that age.
 - **Relay beacons,** a few in the galaxy, carry news in a day when lit. Some are dark and can be repaired with parts.
 - The chart's overlays show it: the danger, how old the news is, the market for a good, the beacons' reach.
-- The history keeps the galaxy's changing state for the last 16 days, in cartridge RAM, as Collateral's does. News older than that is shown as the oldest the history has.
+- No history is stored, unlike Collateral's. Prices, shortages and raiders are `mix` of the seed, the place and the day, so the news is the same sum with an older day in it. Only the ship's own last 8 trades are kept, as they move prices. News is at most 30 days old.
 - **What went wrong in Collateral, and why it does not here.** The delay rule worked. Selling news as cargo did not: it only paid if ports heard each other at half speed, and it was trade at half the pay (Collateral's decisions K). Here news is what you see, never cargo. The one bug, a lamp lit by a card leaving the delay map stale until the next turn, is a known pattern to design out: work the map out again whenever a beacon changes.
 
 ## Trade
@@ -194,23 +195,25 @@ For a cartridge on a real console only: an emulator saves the game itself. Digit
 | --- | --- |
 | The galaxy's seed | 16 |
 | The quadrant the ship is in | 8 |
-| The day | 10 |
-| Credits, in tens | 14 |
-| Fuel, hull, shields | 15 |
-| Cargo: 4 goods | 20 |
-| Upgrades | 4 |
-| Story flags | 24 to 32 |
-| Rank and experience | 8 |
+| The world it is docked at | 2 |
+| The day (to 2,047) | 11 |
+| Credits, in tens | 13 |
+| Fuel and hull | 10 |
+| Cargo: 5 goods | 25 |
+| Upgrades: tank, hold, shields, gun, drive, scanner | 9 |
+| Story flags | 24 |
+| Experience (rank follows from it) | 9 |
 | Reputation, 2 powers | 4 |
 | Regions charted | 16 |
+| Beacons lit | 6 |
 | A check | 8 |
 
-That is about 150 to 160 bits, inside 169. If the deck needs more flags, the code grows a group.
+That is 161 bits, inside 169 (`model/log.py`). The log is written only while docked with no work in the hold. If the deck needs more flags, the code grows a group.
 
 ## The machine
 
 - **A 3E cartridge of 256K:** 128 slices of 2K, and RAM in banks of 1K (32K at most). Stella and the Harmony cartridge run it.
-- **The lab kit,** vendored as Collateral does it, and Collateral's own code where it fits: the text, the card room and deck compiler, the history and delay, the log, the sound.
+- **The lab kit,** vendored as Collateral does it, and Collateral's own code where it fits: the text, the card room and deck compiler, the delay, the log, the sound.
 - **New code:** the starfield and tunnel, the quadrant generator and its view, the planet beside text, a still picture with one moving thing.
 
 ## M0: three test ROMs first
@@ -236,10 +239,10 @@ All three, and still, one to a world by its kind (settled 2026-12-06).
 | | What | Done when |
 | --- | --- | --- |
 | M0 | The three test ROMs | Michael has judged them by eye |
-| M1 | The model | Python plays whole games: the generator, travel, news and history, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes. **Done 2026-12-02**: the story captain finishes from every seed tried (500/500), median 106 days; trading alone reaches the credit cap in 400 days (see `model/README.md`) |
+| M1 | The model | Python plays whole games: the generator, travel, news, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes. **Done 2026-12-02**: the story captain finishes from every seed tried (500/500), median 106 days; trading alone reaches the credit cap in 400 days (see `model/README.md`) |
 | M2 | The galaxy | The chart, the jump and the quadrant screen in the ROM, matching the model |
 | M3 | Worlds and ports | Orbit, docking, trade, the yard, matching the model |
-| M4 | News | The history, the delay and the beacons in the ROM |
+| M4 | News | The delay and the beacons in the ROM |
 | M5 | People | Bars, side quests, the robot and the dealer, fights as cards, rank and reputation |
 | M6 | The search | The main story's waypoints, the blind spot, the endings |
 | M7 | Finish | The log, the sound, the manual, a real console |

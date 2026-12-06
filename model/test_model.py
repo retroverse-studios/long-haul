@@ -138,6 +138,12 @@ def test_log_round_trip_and_refusals():
     assert seen > 10
 
 
+def test_log_keeps_a_late_day():
+    g = GM.Game(3)
+    g.day = 1500                    # past what 10 bits held
+    assert L.restore(L.code(g)).day == 1500
+
+
 def test_what_the_cartridge_must_keep_is_small():
     g = P.play(9, P.Trader, days=200)
     assert len(g.impacts) <= GM.MAX_IMPACTS and len(g.jobs) <= GM.MAX_JOBS

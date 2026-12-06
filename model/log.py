@@ -19,7 +19,7 @@ GROUPS, GROUP_BITS = 13, 13
 XP_MAX = 511
 
 # (field, bits), in order
-LAYOUT = [("seed", 16), ("pos", 8), ("slot", 2), ("day", 10), ("credit", 13),
+LAYOUT = [("seed", 16), ("pos", 8), ("slot", 2), ("day", 11), ("credit", 13),
           ("fuel", 5), ("hull", 5)] + [(f"g{i}", 5) for i in range(M.N_GOODS)] + [
           ("tank", 1), ("hold", 1), ("shield", 2), ("gun", 2), ("drive", 2), ("scanner", 1),
           ("flags", 24), ("xp", 9), ("rep_c", 2), ("rep_d", 2), ("regions", 16),
@@ -40,7 +40,7 @@ def fields(g):
             regions |= 1 << ((y // 4) * 4 + x // 4)
     beacons = sum(1 << i for i, (c, _, _) in enumerate(G.BEACONS) if G.parse(c) in g.lit)
     v = {"seed": g.seed, "pos": g.pos[1] * G.W + g.pos[0],
-         "slot": g.quad().worlds.index(w), "day": min(g.day, 1023),
+         "slot": g.quad().worlds.index(w), "day": min(g.day, 2047),
          "credit": g.credit // 10, "fuel": g.fuel, "hull": max(0, g.hull),
          "flags": sum(1 << i for i, f in enumerate(GM.STORY_FLAGS) if f in g.flags),
          "xp": min(g.xp, XP_MAX), "rep_c": g.rep["concord"], "rep_d": g.rep["drift"],
