@@ -20,6 +20,7 @@ ckstep  ds 1                    ; 0-17: copying the kernel into its banks; 18: r
 scan    ds 1                    ; 1: a row to scan, 2: a row to write; 0: none
 scanrow ds 1                    ; the row, 0-15
 scol    ds 1                    ; its quadrant the scan is at, 0-16
+scnt    ds 1                    ; GalScan2: the quadrants still to do in this call
 nstage  ds 1                    ; a new game's stages; 0 when dealt
 ldirty  ds 1                    ; bit 0 line 1, bit 1 line 2, to draw again
 lstate  ds 1                    ; a dirty line: 0 to build a half, 1 to draw it

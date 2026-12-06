@@ -1,25 +1,31 @@
 ; The galaxy in 6507: the shift register, the mix and the decode, as the
 ; model has them (model/rng.py, model/galaxy.py), and the chart's scan. The
 ; rooms reach it by FarCall. The ROM must do what the model does, and
-; tests/test_galaxy.py walks every quadrant to see that it does.
+; tests/test_galaxy.py looks at quadrants all over the galaxy to see that it does.
 ;
 ;   GalStep, GalBack  the register one on, one back. Keep X and Y
-;   GalSeek           walk it to the quadrant seekq, 64 steps a call; carry set when there
+;   GalSeed           the register from the seed to quadrant 0
+;   GalSeek           walk it to the quadrant seekq, six quadrants a call; carry set when there
 ;   GalMix            A = a world's index: mix(seed, the quadrant, the index), in mw
 ;   GalQuadA          decode the register's quadrant: star, station, nebula, danger, a written world
 ;   GalQuadW          A = a world: its kind, tech and name into the record
-;   GalDanger         A = the quadrant's danger, by its region
+;   GalDanger         A = the quadrant's danger: its region's, then the written world's and the blind spot's rule
 ;   GalConcord        X = a quadrant: carry set if it is the Concord's
-;   GalBlind          A = x, X = y: carry set if in the blind spot
 ;   GalXYDist         A = x, X = y: its distance from the ship
-;   GalScanRow        X = a row of the chart: its 16 store opcodes into buf
-;   The text: TxtPut, TxtStr, TxtU8, TxtU2, TxtDay, TxtCode, TxtKind, TxtName, TxtPad
+;   GalScan2          two quadrants of the chart's scan into buf
+;   GalChartRow       ga = a row: the Concord's quadrants in it, charted at the start
+; GalBlind and GalBlindQ are in the fixed slice (cart_fixed.inc), for every slice.
+;
+; The register always holds the state of the quadrant regq, 0-255: GalSeed
+; puts it at quadrant 0, and every walk keeps the two together.
 ;
 ; The record a room's text is built from (quad_zp.inc): qr_star, qr_danger,
 ; qr_flags (bit 0 a station, 1 a nebula, 2 the blind spot, 3 a written world,
-; bits 4-5 its tier), qr_n, qr_wi, qr_kt (a world: kind + 1, or 0 for barren
-; rock, and tech - 1 above it), qr_syl (a world: s0 with the third's mark,
-; then s1 with s2).
+; bits 4-5 its tier), qr_n, qr_wi (the written world's entry in Written),
+; and for world j (the written world, if there is one, is world 0):
+; qr_kt+j (kind + 1, or 0 for barren rock, and tech - 1 above it) and
+; qr_syl+2j, qr_syl+2j+1 (s0 with bit 5 set if the third syllable is in the
+; name, then s1 with s2 in bits 5-6).
 
 mix     = mw                    ; the mix's register: the kit's multiply is out
 
@@ -45,16 +51,36 @@ GalBack lda reg+1
         rol reg+1
         rts
 
-; GalSeek: the register is at the quadrant regq ($FF: the seed itself) and is
-; walked to seekq, 64 steps a call. Carry set when it has arrived.
+; GalSeed: the register from the seed (rng.quadrant_state: a seed of 0 is
+; START) eight steps on, to quadrant 0. Y is kept.
         SUBROUTINE
-GalSeek ldx #64                 ; 64 register steps: eight quadrants a call
+GalSeed lda seed
+        sta reg
+        lda seed+1
+        sta reg+1
+        ora reg
+        bne .s
+        lda #RNG_START_LO
+        sta reg
+        lda #RNG_START_HI
+        sta reg+1
+.s      ldx #8
+.l      jsr GalStep
+        dex
+        bne .l
+        stx regq                ; 0
+        rts
+
+; GalSeek: the register is at the quadrant regq and is walked to seekq,
+; six quadrants (48 steps) a call. Carry set when it has arrived.
+SEEK_QUADS = 6
+        SUBROUTINE
+GalSeek ldx #SEEK_QUADS
 .l      lda regq
-        bmi .f
         cmp seekq
         beq .done
         bcs .back
-.f      ldy #8
+        ldy #8
 .fs     jsr GalStep
         dey
         bne .fs
@@ -66,13 +92,6 @@ GalSeek ldx #64                 ; 64 register steps: eight quadrants a call
         bne .bs
         dec regq
 .n      dex
-        dex
-        dex
-        dex
-        dex
-        dex
-        dex
-        dex
         bne .l
         lda regq
         cmp seekq
@@ -87,9 +106,9 @@ GalSeek ldx #64                 ; 64 register steps: eight quadrants a call
 ; steps; a state of nought goes back to the start. In mw.
         SUBROUTINE
 GalMix  sta t0
-        lda #SEED_LO
+        lda #RNG_START_LO
         sta mix
-        lda #SEED_HI
+        lda #RNG_START_HI
         sta mix+1
         lda seed
         jsr GalMixByte
@@ -117,9 +136,9 @@ GalMixByte                     ; A exclusive-or'd in, and eight steps
         lda mix
         ora mix+1
         bne .ok
-        lda #SEED_LO
+        lda #RNG_START_LO
         sta mix
-        lda #SEED_HI
+        lda #RNG_START_HI
         sta mix+1
 .ok     rts
 
@@ -155,22 +174,6 @@ GalConcord                      ; X = a quadrant: carry set if it is the Concord
         rts
 
         SUBROUTINE
-GalBlind                        ; A = x, X = y: carry set if in the blind spot
-        sec
-        sbc #BLIND_X
-        cmp #BLIND_W
-        bcs .no
-        txa
-        sec
-        sbc #BLIND_Y
-        cmp #BLIND_H
-        bcs .no
-        sec
-        rts
-.no     clc
-        rts
-
-        SUBROUTINE
 GalXYDist                       ; A = x, X = y: A = quadrants from the ship to it
         sec
         sbc shipx
@@ -193,14 +196,11 @@ GalXYDist                       ; A = x, X = y: A = quadrants from the ship to i
 .d      cmp #0                  ; the flags say whether it is nought
         rts
 
+; GalDanger: A = the register's quadrant's danger, as galaxy.make_quadrant
+; has it: its region's by the register's two bits; then 0 in the blind spot
+; or at a port, and at least 1 at a wild or edge world (QTier). Uses t0, X.
         SUBROUTINE
-GalDistY                        ; for a room, by FarCall: Y = the distance
-        jsr GalXYDist
-        tay
-        rts
-
-        SUBROUTINE
-GalDanger                       ; A = the register's quadrant's danger, by its region
+GalDanger
         lda reg
         rol
         rol
@@ -209,12 +209,24 @@ GalDanger                       ; A = the register's quadrant's danger, by its r
         sta t0
         ldx regq
         jsr GalConcord
-        lda t0
-        tax
+        ldx t0
         bcc .drift
         lda DangerConcord,x
-        rts
+        jmp .w
 .drift  lda DangerDrift,x
+.w      sta t0
+        ldx regq
+        lda QTier,x
+        beq .r                  ; nothing written here
+        cmp #2
+        beq .wild
+        lda #0                  ; a port, or the blind spot
+        rts
+.wild   lda t0
+        bne .x
+        lda #1
+.x      rts
+.r      lda t0
         rts
 
 ; GalQuadA: the register's quadrant into the record, its worlds apart.
@@ -265,21 +277,12 @@ GalQuadA
         lsr
         and #3
         sta qr_n
-        lda gx                  ; a written world here?
-        asl
-        asl
-        asl
-        asl
-        ora ga
-        sta t0
+        lda regq                ; a written world here?
         ldy #0
         ldx #0
-.w      lda Written,y
-        cmp t0
+.w      cmp Written,y
         beq .found
-        iny
-        iny
-        iny
+        iny                     ; four bytes an entry
         iny
         iny
         iny
@@ -287,7 +290,7 @@ GalQuadA
         cpx #N_WRITTEN
         bne .w
         rts
-.found  stx qr_wi
+.found  stx qr_wi               ; its entry
         lda Written+1,y
         asl
         asl
@@ -308,13 +311,14 @@ GalQuadA
         lda #0
         sta qr_danger
         rts
-.wild  lda qr_danger
+.wild   lda qr_danger
         bne .x
         inc qr_danger
 .x      rts
 
 ; GalQuadW: A = a world's number, 0 to qr_n - 1. Its kind, tech and name
-; into the record. The written world, if there is one, is the first.
+; into the record, at its number. The written world, if there is one, is
+; world 0 and the generated ones are one lower in the model's count.
         SUBROUTINE
 GalQuadW tax
         lda qr_flags
@@ -322,102 +326,103 @@ GalQuadW tax
         beq .gen
         cpx #0
         bne .sh
-        ldy qr_wi               ; the written world: its kind and tech from the table
-        lda Written+3,y
+        lda qr_wi               ; the written world: its kind and tech from the table
+        asl
+        asl
+        tay
+        lda Written+3,y         ; tech, 0 for a wild or edge world
+        beq .t
         sec
         sbc #1
+.t      asl
         asl
         asl
-        asl
-        ora Written+2,y
+        ora Written+2,y         ; kind + 1
         sta qr_kt
         lda #0
         sta qr_syl
         sta qr_syl+1
         rts
 .sh     dex                     ; the generated ones are one lower
-.gen    stx ga                  ; their index
-        lda ga
+.gen    stx ga                  ; the model's index
+        txa
         jsr GalMix
-        lda mix
-        and #7                  ; six and seven are barren rock
-        cmp #6
-        bcc .k
-        lda #0
-.k      sta gx                  ; kind + 1
-        lda mix+1
-        and #7                  ; tech - 1
-        asl
-        asl
-        asl
-        ora gx
-        ldy ga
-        ldx qr_flags            ; the written world, if there is one, is the first
+        ldy ga                  ; the world's number: one more after a written one
+        lda qr_flags
         and #8
         beq .p
         iny
-.p      sta qr_kt,y
+.p      sty gx
+        lda mix
+        and #7                  ; (h & $FF) % 8: six kinds, six and seven barren rock
+        cmp #6
+        bcc .k
+        lda #$FF                ; barren: 0 after the one below
+.k      clc
+        adc #1                  ; kind + 1
+        sta t0
+        lda mix+1
+        and #7                  ; tech - 1: (h >> 8) & 7
+        asl
+        asl
+        asl
+        ora t0
+        sta qr_kt,y
         tya
         asl
-        tax
+        tax                     ; the world's two syllable bytes
+        lda mix+1               ; galaxy.name_from(h >> 3): s0 = (h >> 4) & 31
+        lsr
         lda mix
-        and #8                  ; a third syllable: the mark goes to bit 5
-        asl
-        asl
-        sta gx
-        lda mix
+        ror
         lsr
         lsr
         lsr
-        lsr
-        and #31                 ; s0: bits 4-8
-        ora gx
         sta qr_syl,x
-        lda mix+1
+        lda mix+1               ; s1 = (h >> 9) & 31
         lsr
-        and #31                 ; s1: bits 9-13
-        sta gx
-        lda mix+1
+        and #31
+        sta t0
+        lda mix+1               ; s2 = h >> 14, into bits 5-6
+        and #$C0
         lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr                     ; s2: bits 14-15
-        asl
-        asl
-        asl
-        asl
-        asl
-        ora gx
+        ora t0
         sta qr_syl+1,x
-        rts
+        lda mix
+        and #8                  ; three syllables if (h >> 3) & 1 ...
+        beq .x
+        ldy qr_syl,x            ; ... and the three fit in eight letters
+        lda SylLen,y
+        ldy t0
+        clc
+        adc SylLen,y
+        sta t0
+        lda qr_syl+1,x
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        tay
+        lda SylLen,y
+        clc
+        adc t0
+        cmp #NAME_MAX+1
+        bcs .x
+        lda qr_syl,x
+        ora #$20
+        sta qr_syl,x
+.x      rts
 
 ; ------------------------------------------------------------------ the scan
-; GalBlindQ: A = a quadrant: carry set if it is in the blind spot. For the
-; rooms, by FarCall, which changes X.
-        SUBROUTINE
-GalBlindQ
-        tax
-        txa
-        and #15
-        pha
-        txa
-        lsr
-        lsr
-        lsr
-        lsr
-        tax
-        pla
-        jmp GalBlind
-
-; GalScan2: the register is at some quadrant; two on from it, each one's
-; store opcode into buf at scol: $85 black for an uncharted quadrant, $86 or
-; $84 for a charted one by the overlay (chart: in reach of the ship or not;
-; danger: calm or wild). The charted ones' dangers go to RAM bank 3 for the
-; chart's text. Carry set when the row's sixteen are done; scol moves on. A
-; row is eight calls: a piece is 27 ticks on an uncharted row and 25 on a
-; charted one, where each quadrant does more.
+; GalScan2: two quadrants of the chart's scan, row scanrow from column scol:
+; each one's store opcode into buf at its column: $85 black for an
+; uncharted quadrant, $86 or $84 for a charted one by the overlay (chart: in
+; reach of the ship or not; danger: calm or wild). Every quadrant's danger,
+; the model's, goes to RAM bank 3 for the chart's text. The register is walked to each: one
+; quadrant on from the last, or from the seed for the scan's first quadrant
+; (and if it is somewhere else, the scan starts again). Carry set when the
+; row's sixteen are done; scol moves on.
         SUBROUTINE
 GalScan2
         lda scol
@@ -426,48 +431,41 @@ GalScan2
         sec                     ; the row is done already
         rts
 .ok     lda #2
-        pha                     ; the quadrants still to do: Y is GalLevel's
-.q      lda #8
-        sta ga
-.s      jsr GalStep
-        dec ga
-        bne .s
-        inc regq
-        lda scol
-        pha                     ; the column: GalLevel uses the scratch bytes
-        jsr GalLevel
-        tay
-        pla
-        tax
-        lda OpCod,y
-        sta buf,x
-        inc scol
-        pla
+        sta scnt
+.q      lda scanrow             ; the quadrant wanted
+        asl
+        asl
+        asl
+        asl
+        ora scol
+        beq .seed               ; the scan's first: from the seed
         sec
         sbc #1
-        beq .e
-        pha
-        jmp .q
-.e      lda scol
-        cmp #16
-        beq .done
-        clc
-        rts
-.done   sec
-        rts
-
-OpCod   .byte $85,$86,$84       ; sta, stx, sty
-
-        SUBROUTINE
-GalLevel                        ; A = the quadrant regq's level, 0-2, for the overlay ovl
-        ldx regq
-        jsr StCharted
-        beq .zero
-        jsr GalDanger
+        cmp regq
+        beq .fwd                ; the one after the register's
+        lda #0                  ; out of step: the scan starts again
+        sta scanrow
+        sta scol
+.seed   jsr GalSeed
+        jmp .lvl
+.fwd    ldx #8
+.s      jsr GalStep
+        dex
+        bne .s
+        inc regq
+; Its danger into RAM bank 3, charted or not; then its level, 0-2, for the
+; overlay ovl, into Y
+.lvl    jsr GalDanger
         pha
         ldx regq
         jsr StDanger
+        ldx regq
+        jsr StCharted
+        bne .ch
         pla
+        lda #0                  ; uncharted: black
+        beq .got
+.ch     pla
         ldx ovl
         bne .danger
         lda regq                ; the chart's overlay: in reach?
@@ -480,8 +478,8 @@ GalLevel                        ; A = the quadrant regq's level, 0-2, for the ov
         and #15                 ; x
         pha
         jsr GalBlind
-        bcs .one
         pla
+        bcs .one
         jsr GalXYDist
         beq .one                ; the ship's own quadrant
         cmp #JUMP_RANGE+1
@@ -490,15 +488,27 @@ GalLevel                        ; A = the quadrant regq's level, 0-2, for the ov
         beq .two
         bcs .one                ; more fuel than the ship has
 .two    lda #2
-        rts
+        bne .got
 .danger cmp #2
-        bcc .one
-        lda #2
-        rts
+        bcs .two
 .one    lda #1
+.got    tay
+        ldx scol
+        lda OpCod,y
+        sta buf,x
+        inc scol
+        dec scnt
+        beq .e
+        jmp .q
+.e      lda scol
+        cmp #16
+        beq .done
+        clc
         rts
-.zero   lda #0
+.done   sec
         rts
+
+OpCod   .byte $85,$86,$84       ; sta, stx, sty
 
 ; GalChartRow: ga = a row (a FarCall changes X, so not X). Its two bytes of
 ; the charted map into buf: a quadrant is charted if it is the Concord's and
@@ -540,4 +550,3 @@ GalChartRow
         cpx #16
         bne .l
         rts
-

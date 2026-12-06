@@ -20,9 +20,9 @@ DEEP_FRAMES = 60
 FLASH_FRAMES = 8
 ARRIVE_FRAMES = 120
 BUILD_TICKS = 46               ; half a line of text
-SEEK_TICKS = 44                ; 64 steps of the register (39 measured), and its FarCall
+SEEK_TICKS = 36                ; 48 steps of the register (2,700 cycles measured for 64), and its FarCall
 DECODE_TICKS = 16              ; the quadrant's record, its written world looked for
-WORLD_TICKS = 12               ; a world's mix and name
+WORLD_TICKS = 26               ; a world's mix and name: 1,400 cycles measured, and its FarCall
 XFIX     = 8                   ; the kernel's positioning loop lands 8 dots left
 
         SUBROUTINE
@@ -35,6 +35,10 @@ QuadInit
         sta smask
         sta nbase
         sta width
+        sta tsize               ; until the record is decoded
+        sta hue
+        lda #3
+        sta psize               ; no star until then
         lda #1
         sta rnd
         lda #6
@@ -64,7 +68,8 @@ QuadInit
 .go     sta phase
         lda #0
         sta ptime
-        rts
+        jmp QuPlace             ; the kit draws this frame's picture straight after a
+                                ; room's start, before its work: the objects now
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
         SUBROUTINE
@@ -80,7 +85,7 @@ QuadWork
         jmp .text
 .n      cmp #1
         bne .decode
-        TIME_LEFT SEEK_TICKS    ; 64 steps of the register, and the FarCall
+        TIME_LEFT SEEK_TICKS    ; 48 steps of the register, and the FarCall
         bcs .seek
         jmp .out
 .seek   FAR GalSeek, SL_RULES
@@ -124,13 +129,14 @@ QuadWork
         FAR QuadText, SL_TEXT  ; the words are the galaxy's slice's
 .out    rts
 
-; QuPhase: once a frame. The stars, and the jump's phases, as m0/galaxy has them.
+; QuPhase: once a frame. The stars, and the jump's phases, as m0/galaxy has
+; them: deep space, the flash, the arrival, then cruising.
         SUBROUTINE
 QuPhase inc ptime
         jsr Stars
         lda phase
         cmp #P_DEEP
-        bne .arr
+        bne .fl
         lda #1                  ; deep space: the stars at full speed, long,
         sta shift               ; and nothing in the middle
         lda #$20
@@ -141,6 +147,13 @@ QuPhase inc ptime
         cmp #DEEP_FRAMES
         bcc .x
         lda #P_FLASH
+        jmp .next
+.fl     cmp #P_FLASH
+        bne .arr
+        lda ptime               ; the flash: QuadKern fades it by ptime
+        cmp #FLASH_FRAMES
+        bcc .x
+        lda #P_ARRIVE
         jmp .next
 .arr    cmp #P_ARRIVE
         bne .cruise
@@ -210,9 +223,8 @@ QuShow  ldx qr_star
         beq .w
         lda #$FF
 .w      sta wmask
-        lda #0
-        ldx qr_flags
-        and #1
+        lda qr_flags
+        and #1                  ; a station
         beq .s
         lda #2
 .s      sta smask
@@ -225,7 +237,12 @@ QuShow  ldx qr_star
         bpl .n
         ldx #Q_BANDS*2
 .n      stx nbase
-        rts
+        lda phase               ; looking, not arriving: the star is simply there
+        cmp #P_CRUISE
+        bne .x
+        lda tsize
+        sta psize
+.x      rts
 
 ; QuPlace: the objects for this frame, with the picture off. PosObject lands
 ; an object a clock left of its number, the ball two. The motion registers
@@ -441,8 +458,9 @@ Quad    ldy #0
         bne .draw
         cpy #Q_BANDS*8
         bne .band
+        sta WSYNC               ; 69: the end of the picture's 120th line (121st of the kernel's)
 
-        lda #0                  ; 120 lines: the kit's registers back
+        lda #0                  ; 58 cycles: the kit's registers back
         sta GRP0
         sta GRP1
         sta ENAM0
@@ -464,12 +482,12 @@ Quad    ldy #0
         lda frame               ; and the players as the kit places them for its text
         and #1
         tax
-        ldy #3                  ; lines 120-122
+        ldy #3                  ; the lines 122-124
 .b      sta WSYNC
         dey
         bne .b
-        sta WSYNC               ; line 124
-        nop                     ; line 125, as kit_fixed.inc: the fine shifts,
+        sta WSYNC               ; 125
+        nop                     ; 126, as kit_fixed.inc: the fine shifts,
         lda PlaceP0,x           ; then RESP0 at cycle 33 and RESP1 at 37
         sta HMP0
         lda PlaceP1,x
@@ -481,9 +499,9 @@ Quad    ldy #0
         nop
         sta RESP1
         sta WSYNC
-        sta HMOVE               ; line 126
+        sta HMOVE               ; 127
         sta WSYNC
-        jmp HiTail              ; early in the 128th line
+        jmp HiTail              ; early in the 128th line: 128 WSYNCs, QuadKern's first among them
 
 StarHue  .byte $40, $10, $00, $80      ; red dwarf, yellow, white, blue giant
 StarSize .byte 0, 1, 1, 2

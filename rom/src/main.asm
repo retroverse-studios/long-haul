@@ -43,7 +43,7 @@ STATE           = 3             ; 3 the charted quadrants (32 bytes) and their d
 
 ; RAM bank 3, offsets from $F000 (read) and $F400 (write).
 CHARTED         = $00           ; 32: a bit a quadrant, y * 16 + x
-DANGERS         = $20           ; 64: two bits a quadrant, the register's danger
+DANGERS         = $20           ; 64: two bits a quadrant, the model's danger
 
 ; ------------------------------------------------------------------ zero page
         org ROOMZP
@@ -59,10 +59,10 @@ ovl     ds 1                    ; the chart's overlay: 0 chart, 1 danger
 newgame ds 1                    ; 0: dealt; $FF: deal a new game
 arrive  ds 1                    ; $FF: the quadrant room starts with the jump
 reg     ds 2                    ; the shift register, and the quadrant whose state it is
-regq    ds 1                    ; ($FF: none, the register is the seed)
+regq    ds 1                    ; (always a quadrant, 0-255: GalSeed puts it at 0)
 seekq   ds 1                    ; the quadrant it is being walked to
 fvec    ds 2                    ; FarCall: the routine
-fsave   ds 1                    ; FarCall: the slice to go back to
+fsave   ds 1                    ; FarCall: A for a moment (the slice to go back to is on the stack)
 lfrom   ds 1                    ; text: the first column a room's buffer holds (12 for a right half)
 ckok    ds 1                    ; $A5 once the chart's kernel is in its RAM banks
 ga      ds 1                    ; the galaxy's two: whatever a rule has in hand
@@ -125,6 +125,7 @@ ZPEND   SET QUADZP_END
 
         org SL_TEXT * $800
         rorg $F000
+        include "galaxy_text.inc"       ; the names and syllables: the text reads them here
         include "text.inc"
         ECHO "slice 5, the words:", [$F800 - *]d, "bytes free"
 

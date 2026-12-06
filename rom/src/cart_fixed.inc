@@ -6,6 +6,8 @@
 ;   CkPatch      a row's store opcodes and dots into its block
 ;   StCharted    is a quadrant charted; StSet charts it; StClear: a new game; StChartByte: the map itself
 ;   StDanger     a quadrant's danger into RAM bank 3; StDangerGet: back
+;   GalBlind     A = x, X = y: carry set if in the blind spot; GalBlindQ: A = a quadrant
+;   ChQuad       the cursor's quadrant; ChDist: its distance from the ship
 ;   FarCall      a routine in another slice
 
 ; The chart's kernel. Entered early in the blank line before the picture.
@@ -81,13 +83,9 @@ CkPatch lda #BANK_A
         adc #<(CkDots+2+$400)
         sta ckcdst
         lda #>(CkDots+2+$400)
+        adc #0
         sta ckcdst+1
-        bcc .d
-        inc ckcdst+1
-        sta ckcdst
-        bcc .d
-        inc ckcdst+1
-.d      ldy #0
+        ldy #0
         ldx #16
 .e      lda buf,x
         sta (ckcdst),y
@@ -172,8 +170,9 @@ StChartByte
         rts
 
 ; The dangers, RAM bank 3: 64 bytes, two bits a quadrant, as the model
-; decodes them (only charted quadrants' are kept, for the chart's text).
-; StDanger: A = the danger 0-3 of the quadrant X.
+; decodes them (galaxy.make_quadrant's danger), for the chart's text.
+; StDanger: A = the danger 0-3 of the quadrant X. Its two bits are bits
+; 2 * (X & 3) of byte X / 4. Uses mb and t0; nothing on the stack.
         SUBROUTINE
 StDanger
         sta mb
@@ -182,23 +181,24 @@ StDanger
         txa
         lsr
         lsr
-        tay
+        tay                     ; its byte
         txa
         and #3
-        tax
-        lda DShift,x
+        tax                     ; how many pairs of bits up
+        lda #$FC
+        sta t0                  ; the mask: its two bits clear
+        cpx #0
         beq .s
-        pha
 .l      asl mb
         asl mb
-        pla
         sec
-        sbc #1
-        pha
+        rol t0
+        sec
+        rol t0
+        dex
         bne .l
-        pla
-.s      lda DMask,x
-        and DANGERS+$F000,y
+.s      lda DANGERS+$F000,y
+        and t0
         ora mb
         sta DANGERS+$F400,y
         lda curslice
@@ -216,17 +216,14 @@ StDangerGet
         tay                     ; its byte
         txa
         and #3
-        tax
-        lda DShift,x            ; how far down: 0, 2, 4 or 6
-        beq .g
-        sta ga
+        tax                     ; how many pairs of bits down
         lda DANGERS+$F000,y
+        cpx #0
+        beq .m
 .l      lsr
         lsr
-        dec ga
+        dex
         bne .l
-        jmp .m
-.g      lda DANGERS+$F000,y
 .m      and #3
         pha
         ldx curslice
@@ -235,22 +232,99 @@ StDangerGet
         rts
 
 StBit   .byte $80,$40,$20,$10,$08,$04,$02,$01
-DMask   .byte $FC,$F3,$CF,$3F
-DShift  .byte 0,2,4,6
+
+; GalBlind: A = x, X = y: carry set if in the blind spot. Keeps X and Y.
+        SUBROUTINE
+GalBlind
+        sec
+        sbc #BLIND_X
+        cmp #BLIND_W
+        bcs .no
+        txa
+        sec
+        sbc #BLIND_Y
+        cmp #BLIND_H
+        bcs .no
+        sec
+        rts
+.no     clc
+        rts
+
+; GalBlindQ: A = a quadrant: carry set if it is in the blind spot. Keeps Y.
+        SUBROUTINE
+GalBlindQ
+        tax
+        lsr
+        lsr
+        lsr
+        lsr
+        sec
+        sbc #BLIND_Y
+        cmp #BLIND_H
+        bcs .no
+        txa
+        and #15
+        sec
+        sbc #BLIND_X
+        cmp #BLIND_W
+        bcs .no
+        sec
+        rts
+.no     clc
+        rts
+
+; ChQuad: the cursor's quadrant in X and in A, y * 16 + x.
+        SUBROUTINE
+ChQuad  lda cury
+        asl
+        asl
+        asl
+        asl
+        ora curx
+        tax
+        rts
+
+; ChDist: A = quadrants from the ship to the cursor. Uses t0; keeps Y.
+        SUBROUTINE
+ChDist  lda curx
+        sec
+        sbc shipx
+        bpl .x
+        eor #$FF
+        clc
+        adc #1
+.x      sta t0
+        lda cury
+        sec
+        sbc shipy
+        bpl .y
+        eor #$FF
+        clc
+        adc #1
+.y      cmp t0
+        bcs .d
+        lda t0
+.d      cmp #0                  ; the flags say whether it is nought
+        rts
 
 ; FarCall: Y = a slice, fvec = a routine in it. Runs the routine with that
 ; slice as curslice, so the kit's routines put it back after touching RAM,
-; then puts the caller's slice back. A is the routine's, in and out; X and
-; the flags too. Not from a routine already far: one fsave. The FAR macro
-; (main.asm) sets it up.
+; then puts the caller's slice back. A, X and the carry are the routine's,
+; in and out (N and Z follow A); Y is the routine's out. The caller's slice
+; waits on the stack, so a far routine may make a FarCall of its own. The
+; FAR macro (main.asm) sets it up.
         SUBROUTINE
-FarCall ldx curslice
-        stx fsave
-        sty curslice            ; the slice, without touching A
-        sty $3F
-        jsr .j
-        ldy fsave              ; the flags and A come back from the routine
+FarCall sta fsave              ; A, for a moment
+        lda curslice
+        pha                     ; the slice to go back to
         sty curslice
         sty $3F
+        lda fsave
+        jsr .j
+        sta fsave              ; the routine's A, for a moment
+        pla                     ; the caller's slice: the carry is the routine's still
+        sta curslice
+        sta $3F
+        lda fsave
         rts
 .j      jmp (fvec)

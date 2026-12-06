@@ -9,7 +9,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/q_tables.inc
+TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc
 SLICES   := 16
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -21,7 +21,9 @@ $(GEN)/font.inc: $(KIT)/tools/make_font.py
 
 $(GEN)/galaxy_const.inc: tools/galaxy.py $(MODEL)/galaxy.py $(MODEL)/game.py $(MODEL)/rng.py
 	@mkdir -p $(GEN)
-	$(PY) tools/galaxy.py $@
+	$(PY) tools/galaxy.py $@ $(GEN)/galaxy_text.inc
+
+$(GEN)/galaxy_text.inc: $(GEN)/galaxy_const.inc
 
 $(GEN)/q_tables.inc: tools/tables.py
 	@mkdir -p $(GEN)

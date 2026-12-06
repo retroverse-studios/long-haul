@@ -1,11 +1,17 @@
 """The galaxy's constants for the cartridge, written from the model.
 
-    python3 tools/galaxy.py OUT.inc
+    python3 tools/galaxy.py CONST.inc TEXT.inc
 
 Everything here is the model's (../model/galaxy.py, game.py): change the model
-and rebuild. The written worlds with their names, the syllables generated
-worlds are named from, what each kind of world is called on the screen, and
-the danger of each region.
+and rebuild. Two files, for two slices:
+
+- CONST.inc, for the galaxy's slice (SL_RULES): the constants, the danger of
+  each region, the written worlds' table, and each syllable's length (the
+  decode applies the model's eight-letter limit).
+- TEXT.inc, for the words' slice (SL_TEXT): the written worlds' names, the
+  syllables' letters and what each kind of world is called. The text
+  routines read these with their own slice in the window, so they must be
+  in it.
 """
 import os
 import sys
@@ -22,19 +28,20 @@ TIER = {"sea": 0, "port": 1, "wild": 2, "edge": 3}
 KIND_TEXT = ["FAR", "MIN", "YAR", "CAP", "OUT", "FRE", "WIL", "EDG"]
 
 
-def main(path):
-    seed = rng.START
-    home = G.written_world(seed, GM.START)
+def const(seed, home):
     out = []
     w = out.append
     w("; Made by tools/galaxy.py from the model. Do not edit.")
     w(f"SEED_LO = ${seed & 0xFF:02X}")
     w(f"SEED_HI = ${seed >> 8:02X}")
+    w(f"RNG_START_LO = ${rng.START & 0xFF:02X}      ; mix's start, and the register's if the seed is 0")
+    w(f"RNG_START_HI = ${rng.START >> 8:02X}")
     w(f"START_X = {home.pos[0]}              ; {GM.START}")
     w(f"START_Y = {home.pos[1]}")
     w(f"FUEL_MAX = {GM.FUEL_MAX}")
     w(f"JUMP_RANGE = {GM.DRIVE_RANGE[0]}")
     w(f"N_WRITTEN = {len(G.WRITTEN)}")
+    w(f"NAME_MAX = 8                    ; galaxy.name_from: letters at most")
     w(f"CONCORD_X = {G.CONCORD_CENTRE[0]}")
     w(f"CONCORD_Y = {G.CONCORD_CENTRE[1]}")
     w(f"CONCORD_REACH = {G.CONCORD_REACH}")
@@ -52,12 +59,34 @@ def main(path):
     w(f"BLIND_W = {len(bx)}")
     w(f"BLIND_H = {len(by)}")
     w("")
-    w("; The written worlds: (x | y << 4), tier, kind + 1 (0: none), tech")
+    w("; The written worlds, four bytes each: (x | y << 4), tier, kind + 1 (0: none), tech")
     w("Written")
     for c, name, tier, kind, tech, power, note in G.WRITTEN:
         x, y = G.parse(c)
-        w(f"        .byte ${x | y << 4:02X},{TIER[tier]},{kind + 1 if kind is not None else 0},{tech}")
+        w(f"        .byte ${x | y << 4:02X},{TIER[tier]},{kind + 1 if kind is not None else 0},{tech}"
+          f"      ; {c} {name}")
     w("")
+    w("; Each quadrant's written world, by y * 16 + x: 0 none, 1 a port (danger 0),")
+    w("; 2 a wild or edge world (danger 1 at least), 3 the blind spot (danger 0)")
+    w("QTier")
+    tiers = []
+    for q in range(256):
+        p = (q & 15, q >> 4)
+        wr = G.WRITTEN_AT.get(p)
+        tiers.append(3 if p in G.BLIND else 0 if wr is None else 1 if wr[2] == "port" else 2)
+    for i in range(0, 256, 16):
+        w("        .byte " + ",".join(str(t) for t in tiers[i:i + 16]) + f"      ; row {i // 16 + 1}")
+    w("")
+    w("; Each syllable's length (galaxy.SYL), for the eight-letter limit")
+    w("SylLen")
+    w("        .byte " + ",".join(str(len(s)) for s in G.SYL))
+    return out
+
+
+def text():
+    out = []
+    w = out.append
+    w("; Made by tools/galaxy.py from the model. Do not edit.")
     w("; Their names, a length byte first; then where each starts")
     w("Names")
     for c, name, tier, kind, tech, power, note in G.WRITTEN:
@@ -69,19 +98,29 @@ def main(path):
     for i, (c, name, tier, kind, tech, power, note) in enumerate(G.WRITTEN):
         w(f"Wn{i} = Names + {sum(len(n) + 1 for _, n, *_ in G.WRITTEN[:i])}")
     w("")
-    w("; Thirty-two syllables of two letters: a generated world's name")
+    w("; The thirty-two syllables of a generated world's name (galaxy.SYL), three")
+    w("; bytes each: two or three letters, then 0 if only two")
     w("Syl")
-    for i in range(0, len(G.SYL), 8):
-        w("        .byte \"" + "".join(G.SYL[i:i + 8]) + "\"")
+    assert all(2 <= len(s) <= 3 for s in G.SYL) and len(G.SYL) == 32
+    for s in G.SYL:
+        w(f"        .byte \"{s}\"" + (",0" if len(s) == 2 else ""))
     w("")
     w("; What a kind of world is called, three letters each")
     w("KindTab")
     w("        .byte \"" + "".join(KIND_TEXT) + "\"")
-    with open(path, "w") as f:
-        f.write("\n".join(out) + "\n")
-    print(f"{path}: {len(G.WRITTEN)} written worlds, seed ${seed:04X}, start {GM.START} at "
+    return out
+
+
+def main(cpath, tpath):
+    seed = rng.START
+    home = G.written_world(seed, GM.START)
+    with open(cpath, "w") as f:
+        f.write("\n".join(const(seed, home)) + "\n")
+    with open(tpath, "w") as f:
+        f.write("\n".join(text()) + "\n")
+    print(f"{cpath}, {tpath}: {len(G.WRITTEN)} written worlds, seed ${seed:04X}, start {GM.START} at "
           f"{G.code(*home.pos)}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])

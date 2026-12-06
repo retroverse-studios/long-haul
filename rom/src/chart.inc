@@ -24,8 +24,8 @@ MSG_FUEL        = S_NOFUEL+1
 MSG_SEALED      = S_CONCORD+1
 COPY_TICKS      = 38            ; 64 bytes: 35.4 measured in Collateral
 NEW_TICKS       = 36            ; a stage of a new game: a row charted, 31 measured
-SCAN_TICKS      = 31            ; two quadrants of a row: GalScan2, 27 measured at most, and its FarCall
-WRITE_TICKS     = 22            ; a row written into the kernel: 18.5 measured
+SCAN_TICKS      = 31            ; two quadrants of a row: GalScan2, 25.1 measured at most, and its FarCall
+WRITE_TICKS     = 24            ; a row written into the kernel: 21 measured
 BUILD_TICKS     = 46            ; half a line of text, built or drawn
 CK_X0           = 16            ; the chart's left edge, in colour clocks
 
@@ -55,14 +55,13 @@ ChartInit
         bne .copy
         lda #CK_READY
         sta ckstep
-        jmp .back
+        jsr CkFrame             ; the kit draws this frame's picture straight after
+        jmp .back               ; a room's start, before its work: the kernel's pointers now
 .deal   lda #0
         sta nstage
 .copy   lda #0
         sta ckstep
         sta ckok
-        lda #$FF
-        sta regq                ; the register knows no quadrant yet
         lda day
         ora day+1
         bne .back
@@ -194,13 +193,10 @@ ChNewGame
         sta ldirty
         rts
 .deal   lda #SEED_LO
-        sta reg
         sta seed
         lda #SEED_HI
-        sta reg+1
         sta seed+1
-        lda #$FF
-        sta regq
+        FAR GalSeed, SL_RULES   ; the register at quadrant 0
         lda #START_X
         sta shipx
         sta curx
@@ -390,12 +386,14 @@ ChMove  lda joyNew
 .go     lda #0
         sta msg
         sta lstate
-        lda #1
+        sta lhalf               ; both lines from their left half: the second
+        lda #3                  ; says how far the cursor is
         sta ldirty
 .x      rts
 
 ; ChFire: the cursor's quadrant is the ship's: look at it. In reach: jump, as
-; the model does. Else say why not.
+; the model does. Else say why not. ChDist, ChQuad and GalBlindQ are in the
+; fixed slice, which the text's slice uses too.
         SUBROUTINE
 ChFire  lda #1
         sta ldirty
@@ -413,7 +411,7 @@ ChFire  lda #1
 .away  jsr ChDist
         sta t0
         jsr ChQuad
-        FAR GalBlindQ, SL_RULES
+        jsr GalBlindQ
         bcc .open
         lda #MSG_SEALED
         jmp .msg

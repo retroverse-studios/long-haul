@@ -6,6 +6,23 @@
 ; A room's line is built at (tptr),y: tptr the buffer, y the column, lfrom
 ; the first column the buffer holds (0, or 12 for a right half). Every
 ; character goes through TxtPut, so one builder serves both halves.
+; SYLPUT: A = a syllable, 0-31: its two or three letters. Changes X and t0.
+; A macro, not a routine: the text is deep in the stack already.
+        MAC SYLPUT
+        sta t0
+        asl
+        adc t0                  ; times three: the carry is clear after the asl
+        tax
+        lda Syl,x
+        jsr TxtPut
+        lda Syl+1,x
+        jsr TxtPut
+        lda Syl+2,x
+        beq .sy
+        jsr TxtPut
+.sy
+        ENDM
+
         SUBROUTINE
 TxtPut  cpy lfrom
         bcc .s
@@ -62,12 +79,12 @@ TxtU8   ldx #0
         bne .tn
         bit t0
         beq .o                  ; less than ten, and nothing before it: the digit alone
-.tn     pha                     ; the ones digit, over the tens
-        txa
+.tn     sta mb                  ; the ones digit, over the tens (not on the stack:
+        txa                     ; the text is deep in it already)
         clc
         adc #'0
         jsr TxtPut
-        pla
+        lda mb
 .o      clc
         adc #'0
         jmp TxtPut
@@ -81,12 +98,12 @@ TxtU2   ldx #0
         sbc #10
         inx
         bne .t
-.d      pha
+.d      sta mb                  ; the ones digit
         txa
         clc
         adc #'0
         jsr TxtPut
-        pla
+        lda mb
         clc
         adc #'0
         jmp TxtPut
@@ -157,17 +174,19 @@ TxtKind sta t0
         lda KindTab-1,x
         jmp TxtPut
 
-; TxtName: A = a world's number: its name. A written world's from the
-; table; a generated one's from its syllables.
+; TxtName: A = a world's number: its name, as galaxy.name_from has it. A
+; written world's from the table; a generated one's from its syllables
+; (each two or three letters: Syl, three bytes a syllable). Y is the column,
+; so the tables are read through X; gx keeps the world's syllable bytes.
         SUBROUTINE
 TxtName tax
         lda qr_flags
         and #8
         beq .g
         cpx #0
-        bne .s
-        ldy qr_wi
-        lda WnOff,y
+        bne .g
+        ldx qr_wi               ; the written world: its name from the table
+        lda WnOff,x
         tax
         lda Names,x             ; its length
         sta t0
@@ -177,41 +196,28 @@ TxtName tax
         dec t0
         bne .w
         rts
-.s      dex
 .g      txa
         asl
+        sta gx                  ; its two bytes, qr_syl+2j
         tax
         lda qr_syl,x
         and #31                 ; s0
-        asl
-        tay
-        lda Syl,y
-        jsr TxtPut
-        lda Syl+1,y
-        jsr TxtPut
+        SYLPUT
+        ldx gx
         lda qr_syl+1,x
-        pha
         and #31                 ; s1
-        asl
-        tay
-        lda Syl,y
-        jsr TxtPut
-        lda Syl+1,y
-        jsr TxtPut
-        pla
-        and #$20                ; a third?
+        SYLPUT
+        ldx gx
+        lda qr_syl,x
+        and #$20                ; the third, if it fits (the decode says)
         beq .d
+        lda qr_syl+1,x
         lsr
         lsr
         lsr
         lsr
-        lsr
-        asl
-        tay
-        lda Syl,y
-        jsr TxtPut
-        lda Syl+1,y
-        jsr TxtPut
+        lsr                     ; s2
+        SYLPUT
 .d      rts
 
 ; TxtPad: A = the line's length. Spaces from y up to it.
@@ -311,8 +317,7 @@ QuBuild lda #<qbuf
         jmp .l2
 .x      rts
 
-.l1     lda #ST_ROW
-        lda qr_flags
+.l1     lda qr_flags
         and #4
         beq .n
         jmp .static
@@ -346,13 +351,14 @@ QuBuild lda #<qbuf
         jsr TxtStr
         jmp .pad
 
-.l2     lda #KN_ROW
-        lda qr_flags
+.l2     lda qr_flags
         and #4
         beq .m
-        rts                     ; static: nothing to say of it
+        jmp .pad                ; static: nothing to say of it, a blank line
 .m      lda #0
         sta qj
+        lda qr_n
+        beq .dng                ; no worlds: straight to the danger
 .kinds          jsr QuKind              ; a world: its kind, and its tech if it has one
         cmp #0
         beq .nextw
@@ -372,7 +378,7 @@ QuBuild lda #<qbuf
         lda qj
         cmp qr_n
         bne .kinds
-        lda #S_D               ; the danger, a station, a nebula
+.dng    lda #S_D               ; the danger, a station, a nebula
         jsr TxtStr
         lda qr_danger
         jsr TxtU8
@@ -459,6 +465,7 @@ QuLine  lda qlstate
 .r      sta trow
         jsr DrawStr
         lda qlstate
+        and #2                  ; drawn: the next half, to build
         clc
         adc #2                  ; past the right half: the line is whole
         sta qlstate
@@ -547,9 +554,7 @@ ChBuild lda #<buf
         jmp .pad
 .charted
         jsr ChQuad
-        sty gx                  ; the column: these use Y, and a FarCall hands Y on
-        FAR GalBlindQ, SL_RULES
-        ldy gx
+        jsr GalBlindQ           ; in the fixed slice: it keeps Y
         bcc .open
         lda #S_SEALED
         jsr TxtStr
@@ -606,16 +611,15 @@ ChBuild lda #<buf
         jsr ChDist
         sta ga                  ; the distance: the text routines use t0
         beq .there
-        sty gx                  ; the column: a FarCall hands Y on, as the slice
         jsr ChQuad
-        FAR GalBlindQ, SL_RULES
-        ldy gx
+        jsr GalBlindQ           ; in the fixed slice: it keeps Y
         bcs .no
         lda ga
         cmp #JUMP_RANGE+1
         bcs .no
-        cmp fuel+1
-        bcs .no
+        lda fuel                ; in reach if the fuel is at least the distance
+        cmp ga
+        bcc .no
         lda #S_J               ; in reach: J and the quadrants
         jsr TxtStr
         lda ga
@@ -634,39 +638,7 @@ ChBuild lda #<buf
         sta lstate
         rts
 
-; ChQuad: the cursor's quadrant in X and in A, y * 16 + x.
-        SUBROUTINE
-ChQuad  lda cury
-        asl
-        asl
-        asl
-        asl
-        ora curx
-        tax
-        rts
-
-; ChDist: A = quadrants from the ship to the cursor.
-        SUBROUTINE
-ChDist  lda curx
-        sec
-        sbc shipx
-        bpl .x
-        eor #$FF
-        clc
-        adc #1
-.x      sta t0
-        lda cury
-        sec
-        sbc shipy
-        bpl .y
-        eor #$FF
-        clc
-        adc #1
-.y      cmp t0
-        bcs .d
-        lda t0
-.d      cmp #0                  ; the flags say whether it is nought
-        rts
+; ChQuad and ChDist are in the fixed slice (cart_fixed.inc): the chart's slice uses them too.
 
 ; ChLine: the half line built in buf.
         SUBROUTINE
