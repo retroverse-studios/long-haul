@@ -309,10 +309,12 @@ ChWriteRow
         rts
 
 ; Where a quadrant's dot goes: 4 clocks wide, in the middle of its 9, so at
-; the pixel holding its fourth clock. The six bytes are PF1, PF2, PF0, PF1,
-; PF2 (the right half's last three) and a spare.
+; the pixels 5, 7, 9, 11, 14, 16, 18, 20, 23, 25, 27, 29, 32, 34, 36 and 38 of
+; the playfield's 40. The six bytes are PF1, PF2, PF0, PF1, PF2 (the right
+; half's last three) and a spare. PF1's bit 7 is its left pixel; PF2's bit 0
+; and PF0's bit 4 are theirs.
 CellByte .byte 0,0,0,0,1,1,1,2,2,3,3,3,4,4,4,4
-CellBit  .byte $40,$10,$04,$01,$20,$08,$02,$80,$10,$40,$10,$04,$80,$20,$08,$02
+CellBit  .byte $40,$10,$04,$01,$04,$10,$40,$10,$80,$40,$10,$04,$01,$04,$10,$40
 
 ; ------------------------------------------------------------------ input
         SUBROUTINE

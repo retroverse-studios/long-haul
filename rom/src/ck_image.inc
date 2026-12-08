@@ -54,16 +54,16 @@ CkR4    sta WSYNC
         sta $0E                ; PF1, the left half
         lda CkDots+3,x
         sta $0F                ; PF2
+        ldy ckrow              ; the next row, while the left half's PF0 passes
+        iny
+        sty ckrow
         lda CkDots+4,x
-        sta $0D                ; PF0, the right half
+        sta $0D                ; PF0, the right half: cycle 37, after the left's (28)
         lda CkDots+5,x
-        sta $0E                ; PF1
+        sta $0E                ; PF1: 44, after the left's is drawn (39)
         lda CkDots+6,x
-        sta $0F                ; PF2
-        ldx ckrow              ; the next row
-        inx
-        stx ckrow
-        txa
+        sta $0F                ; PF2: 51, after the left's is drawn (50)
+        tya
         and #7                 ; its block: rows 8-15 use bank 2's first eight
         tax
         lda CkBlkLo,x

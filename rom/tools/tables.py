@@ -9,11 +9,14 @@ the kernel has one to spare before each of its objects.
   double or quad size (13, 26, 51 lines tall), centred on line 60; and none.
 - Lum: a brightness a line: a gradient across the star, bright elsewhere (the
   background stars share the star's colour register).
-- WorldRow: a small disc on lines 96-103, where the worlds are.
+- WorldRow: a small disc on lines 100-107, where the worlds are. It starts on
+  a band's line 4, so the next band's two set-up lines, which hold the line
+  before them, fall on its middle rows, which are the same.
 - StRow: the station, on lines 14-17.
 - NebL, NebR: the nebula's playfield (PF1, PF2, reflected) for each of the 15
   bands: none, and two shapes.
-- StarRow: which line of its band (2-6) each band's background star is on.
+- StarRow: which line of its band (2-6) each band's background star is on,
+  as an offset from the band's line 1 (1-5).
 
 As m0/galaxy's tools/tables.py, which this grows from.
 """
@@ -89,11 +92,14 @@ def main(path):
     lum = [0x0C] * LINES
     for y in range(MID - 26, MID + 26):
         lum[y] = max(2, min(14, int(14 - abs(y - MID) / 26 * 12))) & 0xE
+    world = disc(8, 6)
+    assert world[3] == world[4] == world[5]     # the rows the set-up lines hold
+    rows = random.Random(11)
     big = [("Star0", star(13)), ("Star1", star(26)), ("Star2", star(51)), ("Star3", [0] * LINES),
-           ("Lum", lum), ("WorldRow", lines_with(disc(8, 6), 96)),
+           ("Lum", lum), ("WorldRow", lines_with(world, 100)),
            ("StRow", lines_with([2, 2, 2, 2], 14))]
     shapes = [[(0, 0)] * BANDS, nebula(3), nebula(8)]
-    small = [("StarRow", [random.Random(11).randrange(1, 6) for _ in range(BANDS)]),
+    small = [("StarRow", [rows.randrange(1, 6) for _ in range(BANDS)]),
              ("NebL", [p1 for s in shapes for p1, _ in s]),
              ("NebR", [p2 for s in shapes for _, p2 in s])]
     with open(path, "w") as f:

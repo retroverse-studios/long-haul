@@ -23,6 +23,9 @@ BUILD_TICKS = 46               ; half a line of text
 SEEK_TICKS = 36                ; 48 steps of the register (2,700 cycles measured for 64), and its FarCall
 DECODE_TICKS = 16              ; the quadrant's record, its written world looked for
 WORLD_TICKS = 26               ; a world's mix and name: 1,400 cycles measured, and its FarCall
+WORLD_COL = $0A                ; the worlds: grey
+NEB_COL  = $62                 ; the nebula: a dim violet
+STATION_COL = $0E              ; the station: white
 XFIX     = 8                   ; the kernel's positioning loop lands 8 dots left
 
         SUBROUTINE
@@ -207,7 +210,8 @@ QuPhase inc ptime
         sta ptime
 .x      rts
 
-; QuShow: the record into the picture's own variables.
+; QuShow: the record into the picture's own variables. The worlds, the
+; station and the nebula are QuPlace's, every frame.
         SUBROUTINE
 QuShow  ldx qr_star
         lda StarHue,x
@@ -217,26 +221,6 @@ QuShow  ldx qr_star
         ldx qr_n
         lda WorldN,x
         sta wnusiz
-        lda #0
-        ldx qr_n
-        cpx #0
-        beq .w
-        lda #$FF
-.w      sta wmask
-        lda qr_flags
-        and #1                  ; a station
-        beq .s
-        lda #2
-.s      sta smask
-        ldx #0                  ; a nebula, of one shape or the other
-        lda qr_flags
-        and #2
-        beq .n
-        ldx #Q_BANDS
-        bit reg+1
-        bpl .n
-        ldx #Q_BANDS*2
-.n      stx nbase
         lda phase               ; looking, not arriving: the star is simply there
         cmp #P_CRUISE
         bne .x
@@ -249,13 +233,31 @@ QuShow  ldx qr_star
 ; are cleared after the HMOVE, so the kernel's, a band at a time for the
 ; background stars, move nothing else.
         SUBROUTINE
-QuPlace lda #0                  ; deep space: no worlds, station or nebula
-        ldx phase
-        cpx #P_DEEP
-        bne .on
-        sta wmask
+QuPlace lda #0                  ; deep space, or the record not yet decoded:
+        sta wmask               ; no worlds, station or nebula
         sta smask
         sta nbase
+        ldx phase
+        cpx #P_DEEP
+        beq .on
+        ldx qstep
+        bne .on
+        ldx qr_n                ; worlds
+        beq .w
+        dec wmask               ; $FF
+.w      lda qr_flags
+        and #1                  ; a station
+        beq .s
+        lda #2
+        sta smask
+.s      lda qr_flags            ; a nebula, of one shape or the other
+        and #2
+        beq .on
+        ldx #Q_BANDS
+        bit reg+1
+        bpl .n
+        ldx #Q_BANDS*2
+.n      stx nbase
 .on     ldx psize
         lda PGfxLo,x
         sta pgfx
@@ -388,7 +390,18 @@ QuadKern sta WSYNC              ; the end of the blank line before the picture
         jmp HiTail
 
         ALIGN 64                ; the positioning loop below must not cross a page
-Quad    ldy #0
+Quad    lda wnusiz              ; how many worlds, and their colour
+        sta NUSIZ1
+        lda #WORLD_COL
+        sta COLUP1
+        lda #NEB_COL            ; the nebula, or the station's colour without one
+        ldx nbase
+        bne .c
+        lda #STATION_COL
+.c      sta COLUPF
+        lda #$21                ; the ball 4 wide, the nebula reflected
+        sta CTRLPF
+        ldy #0
         sty sidx
         lda sx
         clc

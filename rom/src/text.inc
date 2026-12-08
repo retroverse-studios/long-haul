@@ -108,20 +108,58 @@ TxtU2   ldx #0
         adc #'0
         jmp TxtPut
 
-; TxtDay: the day, in decimal, 999 at the most.
+; TxtDay: the day, in decimal, 9,999 at the most.
         SUBROUTINE
 TxtDay  lda day
         sta mw
         lda day+1
         sta mw+1
-        ldx #0
-.h      cpx #9
-        beq .hd
+        ldx #0                  ; the thousands
+.k      lda mw+1
+        cmp #>1000
+        bcc .kd
+        bne .ks
+        lda mw
+        cmp #<1000
+        bcc .kd
+.ks     cpx #9
+        beq .kd
+        lda mw
+        sec
+        sbc #<1000
+        sta mw
+        lda mw+1
+        sbc #>1000
+        sta mw+1
+        inx
+        bne .k
+.kd     txa
+        beq .h
+        clc
+        adc #'0
+        jsr TxtPut
+        jsr .hund
+        jmp .pd                 ; after a thousand, the hundreds even when 0
+.h      jsr .hund
+        cpx #0
+        beq .t
+.pd     txa
+        clc
+        adc #'0
+        jsr TxtPut
+        lda mw
+        jmp TxtU2
+.t      lda mw
+        jmp TxtU8
+
+.hund   ldx #0                  ; X = the hundreds, mw the rest
+.hl     cpx #9
+        beq .hx
         lda mw+1
         bne .sub
         lda mw
         cmp #100
-        bcc .hd
+        bcc .hx
 .sub    lda mw
         sec
         sbc #100
@@ -130,17 +168,8 @@ TxtDay  lda day
         sbc #0
         sta mw+1
         inx
-        jmp .h
-.hd     cpx #0
-        beq .t
-        txa
-        clc
-        adc #'0
-        jsr TxtPut
-        lda mw
-        jmp TxtU2
-.t      lda mw
-        jmp TxtU8
+        bne .hl
+.hx     rts
 
 ; TxtCode: A = a quadrant, as its code: A-1 to P-16: the letter is its
 ; column (galaxy.code) and the number its row, from one.
@@ -250,7 +279,7 @@ Str7    .byte 6
         .byte "SEALED"
 Str8    .byte 12
         .byte "OUT OF RANGE"
-Str9    .byte 14
+Str9    .byte 15
         .byte "NOT ENOUGH FUEL"
 Str10    .byte 21
         .byte "SEALED BY THE CONCORD"
