@@ -51,5 +51,70 @@ The early open questions (turns, how many worlds, fighting, setting, keypad) are
 
 - **Two layers of universe.** 256 quadrants made by the register: stars, worlds, stations, danger, all generated. Over them, a few dozen worlds written by hand and placed at fixed codes, where the quests and stories are. The generated ones are the sea; the written ones are the islands.
 - **Quests as cards.** Collateral's deck compiler already proves every card can show and every story can end. Quest givers sit in bars.
-- **The log keeps quests as flags.** The galaxy is remade from the seed, so only the ship and the flags need saving. 20 letters hold about 100 bits.
+- **The log keeps quests as flags.** The galaxy is remade from the seed, so only the ship and the flags need saving. It came to 28 characters (`SPEC.md`, "The ship's log").
 - **Animation budget.** Keep the jump, the arrival and docking. Make port, store and bar still pictures, with one thing that moves (a sign, a light). Drop walking about inside the ship.
+
+## Working on it
+
+Notes for whoever picks Long Haul up next, person or agent. Brought up to date on 2026-12-08.
+
+### Where it stands
+
+- **M0, the three test ROMs** (`m0/`): done, judged by Michael.
+- **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 500 seeds of 500, median 106 days.
+- **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 32K 3E cartridge on the lab kit with two rooms:
+  - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger), fire jumps;
+  - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text.
+- **M3 to M7:** not started (`SPEC.md`, "Milestones").
+
+Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the second (2026-12-08) found six in its picture, which the tests of the record and the text could not see. All are fixed, and `rom/tests/test_picture.py` now checks the picture's variables and the chart's dots. The ship's log became 28 characters on 2026-12-08 (`SPEC.md`, "The ship's log").
+
+### Running it
+
+| What | Command | From |
+| --- | --- | --- |
+| Model tests (15) | `python3 -m pytest model` | the root |
+| 500 story games, 100 trader games | `python3 -m model.sim` | the root |
+| One game, step by step | `python3 -m model.sim --trace 42` | the root |
+| Build the cartridge | `make` (or `make -B`) | `rom/` |
+| ROM against the model (three files) | `make test` | `rom/` |
+| Frame timing and screenshots | `make check` | `rom/` |
+| Play it | `stella build/longhaul.bin` | `rom/` |
+| The atlas of a seed (`docs/atlas.html`) | `python3 tools/atlas.py --seed N --out FILE` | the root |
+
+In Stella the arrows move, space is fire, F1 is SELECT and F2 is RESET.
+
+Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` ALL PASS, and `make check` TIMING OK with one odd frame (frame 51 is 260 lines, at start-up).
+
+`make check` runs `node ~/.claude/skills/atari-2600/scripts/check.mjs`, which is outside the repo; if it moves, set `CHECK` in `rom/Makefile`. Its emulator is 6502.ts, not Stella. `make test` needs nothing outside the repo: `rom/tests/` drives the cartridge in the kit's own 6507 (`kit/tools/labtest.py`) beside `model/`.
+
+### Rules the work keeps
+
+- **The model is the reference.** When the ROM and `model/` disagree, one has a bug, and the model wins unless it is shown wrong. New rules go into the model first, then the ROM, then a test that compares them.
+- **Every frame is 262 lines.** Work runs in units that finish, each started only if the timer has room (`kit/KIT.md`, "Work in units"). Each unit's budget sits beside its measured worst case in the source (`*_TICKS`).
+- **The ROM draws coins in the model's order** (`model/README.md`, "The order of a turn").
+- **Michael decides.** Design choices are his; the spec marks them settled with a date and his words where he gave them. Recommend, then ask. Commit and push only when he asks.
+- **The writing is plain:** short sentences, no sales words, no inflated claims. Commits end with a co-author line for the assistant.
+- **The drive is exFAT,** so macOS litters `._*` files everywhere. Git ignores them; ignore them in listings too.
+
+### Things that look wrong and are not
+
+- **Screenshots of the chart show half its text.** The kit's 24-column text shows alternate pairs of letters on alternate frames. Two frames together read whole.
+- **The ROM tests poke the ship's position** into zero page to reach far quadrants. The ROM still walks its register there and decodes the quadrant itself.
+- **`docs/atlas.html` and `site/atlas.html`** are both the atlas; `site/` is what GitHub Pages publishes.
+- **The station is violet beside a nebula.** The ball and the playfield share a colour register.
+
+### Known and not yet fixed
+
+- **The 260-line frame at start-up.** The checker sees it at frame 51; the kit's own emulator sees 262 on every frame, so `make test` cannot. The cause is not found.
+- **Names cut at 24 columns.** In 38 of the 196 quadrants with worlds the names run past the line (H-1 needs 35).
+- **The stack has no room to spare.** Its lowest byte in the tests is `$F4`, the last it owns. A deeper call in M3 would write over a room's variables.
+- **3E on real cartridges is untested.** `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
+- **In the model:** a trade can never lose (the dearest buying price of each good is under its least selling price), which is why the trader gets too rich; shortages are cut off at the 12-day boundary; the log accepts states the game cannot reach; the coin restarts when a log is read back.
+
+### Next
+
+1. **Michael judges M2 in Stella.** Move the cursor, step the overlays, jump near and far, look at a written world (Tollgate is home, H-9). Anything he wants changed is M2 work.
+2. **M3, worlds and ports:** orbit (the M0 orbit kernel, with each world's motion by its kind; the moon needs a test, since the text holds both players and their missiles), docking, the market, the yard. Tune the spreads here and watch `python3 -m model.sim`.
+3. **Before M5:** each Concord gate on the story (the scholar at Meridian, the drive at Halcyon Yard) needs a Drift route, or a player who sides with the Drift can be locked out of the search once cards move reputation.
+4. **M4:** relit Lantern Reach brings news a day ahead to the quadrants round it, capped to its reach and one day. It is in the spec, not yet in the model.
