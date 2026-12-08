@@ -23,20 +23,6 @@
 .sy
         ENDM
 
-        SUBROUTINE
-TxtPut  cpy lfrom
-        bcc .s
-        pha                     ; only the twelve columns the buffer holds
-        tya
-        sec
-        sbc lfrom
-        cmp #12
-        pla
-        bcs .s
-        sta (tptr),y
-.s      iny
-        rts
-
 ; TxtStr: A = a string's number (text_const.inc).
         SUBROUTINE
 TxtStr  tax
@@ -50,126 +36,6 @@ TxtStr  tax
         dec t0
         bne .l
         rts
-
-; TxtU8: A = 0-255 in decimal, no leading zeros.
-        SUBROUTINE
-TxtU8   ldx #0
-        stx t0                  ; the hundreds, and so whether a digit is down already
-.h      cmp #100
-        bcc .hd
-        sec
-        sbc #100
-        inx
-        bne .h
-.hd     cpx #0
-        beq .t
-        stx t0
-        txa
-        clc
-        adc #'0
-        jsr TxtPut
-.t      ldx #0
-.t0     cmp #10
-        bcc .td
-        sec
-        sbc #10
-        inx
-        bne .t0
-.td     cpx #0
-        bne .tn
-        bit t0
-        beq .o                  ; less than ten, and nothing before it: the digit alone
-.tn     sta mb                  ; the ones digit, over the tens (not on the stack:
-        txa                     ; the text is deep in it already)
-        clc
-        adc #'0
-        jsr TxtPut
-        lda mb
-.o      clc
-        adc #'0
-        jmp TxtPut
-
-; TxtU2: A = 0-99 as two digits.
-        SUBROUTINE
-TxtU2   ldx #0
-.t      cmp #10
-        bcc .d
-        sec
-        sbc #10
-        inx
-        bne .t
-.d      sta mb                  ; the ones digit
-        txa
-        clc
-        adc #'0
-        jsr TxtPut
-        lda mb
-        clc
-        adc #'0
-        jmp TxtPut
-
-; TxtDay: the day, in decimal, 9,999 at the most.
-        SUBROUTINE
-TxtDay  lda day
-        sta mw
-        lda day+1
-        sta mw+1
-        ldx #0                  ; the thousands
-.k      lda mw+1
-        cmp #>1000
-        bcc .kd
-        bne .ks
-        lda mw
-        cmp #<1000
-        bcc .kd
-.ks     cpx #9
-        beq .kd
-        lda mw
-        sec
-        sbc #<1000
-        sta mw
-        lda mw+1
-        sbc #>1000
-        sta mw+1
-        inx
-        bne .k
-.kd     txa
-        beq .h
-        clc
-        adc #'0
-        jsr TxtPut
-        jsr .hund
-        jmp .pd                 ; after a thousand, the hundreds even when 0
-.h      jsr .hund
-        cpx #0
-        beq .t
-.pd     txa
-        clc
-        adc #'0
-        jsr TxtPut
-        lda mw
-        jmp TxtU2
-.t      lda mw
-        jmp TxtU8
-
-.hund   ldx #0                  ; X = the hundreds, mw the rest
-.hl     cpx #9
-        beq .hx
-        lda mw+1
-        bne .sub
-        lda mw
-        cmp #100
-        bcc .hx
-.sub    lda mw
-        sec
-        sbc #100
-        sta mw
-        lda mw+1
-        sbc #0
-        sta mw+1
-        inx
-        bne .hl
-.hx     rts
 
 ; TxtCode: A = a quadrant, as its code: A-1 to P-16: the letter is its
 ; column (galaxy.code) and the number its row, from one.
@@ -247,16 +113,6 @@ TxtName tax
         lsr
         lsr                     ; s2
         SYLPUT
-.d      rts
-
-; TxtPad: A = the line's length. Spaces from y up to it.
-        SUBROUTINE
-TxtPad  sta t0
-        lda #' 
-.l      cpy t0
-        bcs .d
-        jsr TxtPut
-        jmp .l
 .d      rts
 
 ; ------------------------------------------------------------------ the words

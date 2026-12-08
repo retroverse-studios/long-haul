@@ -10,6 +10,10 @@ numbers and all.
 - MkPay: good -> what a world pays before the drift.
 - MkDrift: good * 32 + (mix & 31) -> the drift, a signed byte.
 - MkShort: good * 10 + age -> what a shortage adds on its age-th day.
+- MkBase: good -> its base price; MkUnit: good -> the step a trade moves it
+  every IMPACT_STEP units (base // 20).
+- MkImp0-4: for each good, k (0-56, steps times fade) -> k * base >> 7: what
+  an impact of `steps` steps `fade` days from fading moves the price.
 - MkStepLo, MkStepHi: the shift register's eight steps at once. Eight steps
   shift the low byte out; what they put back depends on it alone, so the
   state after them is (high byte) ^ MkStep[low byte]. A page each.
@@ -58,6 +62,12 @@ def main(path):
         for name, vals in [("MkSells", sells), ("MkBuys", buys), ("MkAsk", ask), ("MkPay", pay),
                            ("MkDrift", drift), ("MkShort", short)]:
             row(f, name, vals)
+        row(f, "MkBase", M.BASE)
+        row(f, "MkUnit", [b // 20 for b in M.BASE])
+        for g, b in enumerate(M.BASE):
+            row(f, f"MkImp{g}", [k * b >> 7 for k in range(57)])
+        f.write("MkImpLo .byte " + ",".join(f"<MkImp{g}" for g in range(M.N_GOODS)) + "\n")
+        f.write("MkImpHi .byte " + ",".join(f">MkImp{g}" for g in range(M.N_GOODS)) + "\n")
         f.write("        ALIGN 256\n")
         row(f, "MkStepLo", [s & 0xFF for s in eight])
         row(f, "MkStepHi", [s >> 8 for s in eight])

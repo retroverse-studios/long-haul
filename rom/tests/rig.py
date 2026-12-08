@@ -179,7 +179,7 @@ def as_seen(s):
     return "".join(_KEY.get(_glyph(FONT[c]), "?") if c in FONT else "?" for c in s)
 
 
-def call(lab, label, slice_, most=200000):
+def call(lab, label, slice_, most=200000, a=None, x=None):
     """Run the routine `label` in ROM slice `slice_` straight from the test,
     as a FarCall would, and come back: the cycles it took. The frame it
     interrupts is not run on, so call it between frames."""
@@ -190,7 +190,13 @@ def call(lab, label, slice_, most=200000):
     m.push((ret - 1) & 0xFF)
     sp = m.sp + 2
     m.e3slice, m.e3bank = slice_, None
+    cur = lab.z("curslice")              # as FarCall leaves it: the fixed slice's
+    lab.poke("curslice", slice_)         # helpers come back to this slice
     m.pc = lab.sym[label]
+    if a is not None:
+        m.a = a
+    if x is not None:
+        m.x = x
     start = m.clk
     for _ in range(most):
         m.step()
@@ -199,6 +205,7 @@ def call(lab, label, slice_, most=200000):
     else:
         raise AssertionError(f"{label} did not return")
     took = m.clk - start
+    lab.poke("curslice", cur)
     m.pc, m.sp, m.e3slice, m.e3bank, m.a, m.x, m.y = keep
     return took
 

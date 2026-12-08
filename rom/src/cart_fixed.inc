@@ -162,6 +162,71 @@ StLoad  sty t0
         sty $3F
         rts
 
+; MkMatch (market.inc's MkImpacts): the ship's trades (IMPACTS, RAM bank 3)
+; of the good mk_g at the world mk_wid in the 8 days to mk_day, each as
+; k = (|units| / 4) * (8 - age), $80 set if it was a purchase, in a list at
+; mk_e; how many in mk_buys. Here because the bank is read in the window
+; where the market's slice sits. Uses mk_h+1.
+        SUBROUTINE
+MkMatch lda #STATE
+        sta $3E
+        ldx #0
+        ldy #IMPACTS
+.l      lda $F003,y             ; an empty entry: no units
+        beq .n
+        lda $F000,y
+        cmp mk_wid
+        bne .n
+        lda $F001,y
+        cmp mk_wid+1
+        bne .n
+        lda $F002,y
+        cmp mk_g
+        bne .n
+        lda mk_day              ; its age
+        sec
+        sbc $F004,y
+        sta mk_h+1
+        lda mk_day+1
+        sbc $F005,y
+        bne .n                  ; after today (a borrow), or long ago
+        lda mk_h+1
+        cmp #8
+        bcs .n
+        eor #7                  ; 7 - age: the loop below adds 8 - age times
+        sta mk_h+1
+        lda $F003,y             ; the steps: |units| / 4
+        bpl .p
+        eor #$FF
+        clc
+        adc #1
+.p      lsr
+        lsr
+        sta mk_e,x
+        lda #0
+        clc
+.k      adc mk_e,x
+        dec mk_h+1
+        bpl .k
+        pha
+        lda $F003,y
+        and #$80
+        sta mk_h+1
+        pla
+        ora mk_h+1
+        sta mk_e,x
+        inx
+.n      tya
+        clc
+        adc #6
+        tay
+        cpy #IMPACTS+48
+        bne .l
+        stx mk_buys
+        lda curslice
+        sta $3F
+        rts
+
 ; StGet: Y = an offset in the ship's block: A = that byte. Keeps X and Y.
         SUBROUTINE
 StGet   lda #STATE
@@ -218,7 +283,7 @@ Line2Again
         sta qldirty
         rts
 
-; StClear: no quadrant charted: a new game.
+; StClear: no quadrant charted and no trades made: a new game.
         SUBROUTINE
 StClear ldx #STATE
         stx $3E
@@ -227,6 +292,10 @@ StClear ldx #STATE
 .l      sta CHARTED+$F400,y
         dey
         bpl .l
+        ldy #IMP_N-1
+.m      sta IMPACTS+$F400,y     ; an empty entry is one of no units
+        dey
+        bpl .m
         ldx curslice
         stx $3F
         rts
@@ -403,3 +472,151 @@ FarCall sta fsave              ; A, for a moment
         lda fsave
         rts
 .j      jmp (fvec)
+
+; ------------------------------------------------------------------ text helpers
+; Here so every slice's text can use them: a line is built at (tptr),y, y the
+; column, lfrom the first column the buffer holds (text.inc).
+        SUBROUTINE
+TxtPut  cpy lfrom
+        bcc .s
+        pha                     ; only the twelve columns the buffer holds
+        tya
+        sec
+        sbc lfrom
+        cmp #12
+        pla
+        bcs .s
+        sta (tptr),y
+.s      iny
+        rts
+
+; TxtU8: A = 0-255 in decimal, no leading zeros.
+        SUBROUTINE
+TxtU8   ldx #0
+        stx t0                  ; the hundreds, and so whether a digit is down already
+.h      cmp #100
+        bcc .hd
+        sec
+        sbc #100
+        inx
+        bne .h
+.hd     cpx #0
+        beq .t
+        stx t0
+        txa
+        clc
+        adc #'0
+        jsr TxtPut
+.t      ldx #0
+.t0     cmp #10
+        bcc .td
+        sec
+        sbc #10
+        inx
+        bne .t0
+.td     cpx #0
+        bne .tn
+        bit t0
+        beq .o                  ; less than ten, and nothing before it: the digit alone
+.tn     sta mb                  ; the ones digit, over the tens (not on the stack:
+        txa                     ; the text is deep in it already)
+        clc
+        adc #'0
+        jsr TxtPut
+        lda mb
+.o      clc
+        adc #'0
+        jmp TxtPut
+
+; TxtU2: A = 0-99 as two digits.
+        SUBROUTINE
+TxtU2   ldx #0
+.t      cmp #10
+        bcc .d
+        sec
+        sbc #10
+        inx
+        bne .t
+.d      sta mb                  ; the ones digit
+        txa
+        clc
+        adc #'0
+        jsr TxtPut
+        lda mb
+        clc
+        adc #'0
+        jmp TxtPut
+
+; TxtDay: the day, in decimal, 9,999 at the most.
+        SUBROUTINE
+TxtDay  lda day
+        sta mw
+        lda day+1
+        sta mw+1
+        ldx #0                  ; the thousands
+.k      lda mw+1
+        cmp #>1000
+        bcc .kd
+        bne .ks
+        lda mw
+        cmp #<1000
+        bcc .kd
+.ks     cpx #9
+        beq .kd
+        lda mw
+        sec
+        sbc #<1000
+        sta mw
+        lda mw+1
+        sbc #>1000
+        sta mw+1
+        inx
+        bne .k
+.kd     txa
+        beq .h
+        clc
+        adc #'0
+        jsr TxtPut
+        jsr .hund
+        jmp .pd                 ; after a thousand, the hundreds even when 0
+.h      jsr .hund
+        cpx #0
+        beq .t
+.pd     txa
+        clc
+        adc #'0
+        jsr TxtPut
+        lda mw
+        jmp TxtU2
+.t      lda mw
+        jmp TxtU8
+
+.hund   ldx #0                  ; X = the hundreds, mw the rest
+.hl     cpx #9
+        beq .hx
+        lda mw+1
+        bne .sub
+        lda mw
+        cmp #100
+        bcc .hx
+.sub    lda mw
+        sec
+        sbc #100
+        sta mw
+        lda mw+1
+        sbc #0
+        sta mw+1
+        inx
+        bne .hl
+.hx     rts
+
+; TxtPad: A = the line's length. Spaces from y up to it.
+        SUBROUTINE
+TxtPad  sta t0
+        lda #' 
+.l      cpy t0
+        bcs .d
+        jsr TxtPut
+        jmp .l
+.d      rts
+

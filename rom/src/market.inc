@@ -5,7 +5,9 @@
 ;
 ;   MkPrice   mk_wid, mk_kind, mk_tech, mk_g, mk_day -> A = mk_p, 0 if the
 ;             world neither makes nor buys the good. About 1,450 cycles at
-;             most (three mixes of the seed, the world and the day).
+;             most (three mixes of the seed, the world and the day), and
+;             the ship's own trades (MkImpacts): about 600 cycles more.
+;   MkTrade   what units fetch or cost, all told, as the price moves.
 
         SUBROUTINE
 MkPrice ldx mk_kind
@@ -94,8 +96,133 @@ MkPrice ldx mk_kind
         clc
         adc mk_x
         sta mk_p
-.done   lda mk_p
+.done   jmp MkImpacts
+
+; MkImpacts: the ship's own trades here in the last 8 days (RAM bank 3,
+; IMPACTS) move the price: a sale down, a purchase up, by (units / 4) steps
+; that fade over 8 days, k * base >> 7 for k = steps * fade (MkImp). The
+; price stays 1-255. MkMatch, in the fixed slice, finds them; here they are
+; summed in mk_d. Uses mk_kind and mk_tech as a pointer. A = mk_p.
+        SUBROUTINE
+MkImpacts
+        lda #0
+        sta mk_d
+        sta mk_d+1
+        jsr MkMatch
+        ldx mk_g
+        lda MkImpLo,x
+        sta mk_kind
+        lda MkImpHi,x
+        sta mk_tech
+.e      ldx mk_buys
+        beq .sum
+        dec mk_buys
+        lda mk_e-1,x            ; k, and $80 if bought
+        and #$7F
+        tay
+        lda mk_e-1,x
+        bmi .up
+        lda (mk_kind),y         ; sold here: down
+        eor #$FF
+        sec
+        adc mk_d
+        sta mk_d
+        lda mk_d+1
+        adc #$FF
+        sta mk_d+1
+        jmp .e
+.up     lda (mk_kind),y         ; bought here: up
+        clc
+        adc mk_d
+        sta mk_d
+        lda mk_d+1
+        adc #0
+        sta mk_d+1
+        jmp .e
+.sum    lda mk_p                ; the price, kept to 1-255
+        clc
+        adc mk_d
+        sta mk_p
+        lda mk_d+1
+        adc #0
+        bmi .low
+        bne .high
+        lda mk_p
+        bne .x
+.low    lda #1
+        sta mk_p
         rts
+.high   lda #255
+        sta mk_p
+.x      lda mk_p
+        rts
+
+; MkTrade: A = units, X = 0 to sell, 1 to buy, at the price mk_p of the good
+; mk_g: what they fetch or cost, all told, in mk_d (market.trade): a unit
+; at a time, the price a step (MkUnit) lower, or higher, every 4 units. A
+; purchase stops before the total would pass mk_e (the credits): mk_r is
+; the units it came to, all of them if it never did.
+        SUBROUTINE
+MkTrade sta mk_x                ; the units still to come
+        stx mk_buys
+        lda #0
+        sta mk_d
+        sta mk_d+1
+        sta mk_r                ; the units so far
+        sta mk_t                ; how far the price has moved
+        lda mk_x
+        beq .x
+.l      lda mk_buys
+        bne .buy
+        lda mk_p                ; selling: the price less the move, at least 1
+        sec
+        sbc mk_t
+        beq .one
+        bcs .add
+.one    lda #1
+.add    clc
+        adc mk_d
+        sta mk_d
+        bcc .n
+        inc mk_d+1
+        jmp .n
+.buy    lda mk_p                ; buying: the price and the move
+        clc
+        adc mk_t
+        sta mk_kind
+        lda #0
+        adc #0
+        sta mk_tech
+        lda mk_d
+        clc
+        adc mk_kind
+        sta mk_kind
+        lda mk_d+1
+        adc mk_tech
+        sta mk_tech             ; the total with this unit
+        cmp mk_e+1
+        bcc .ok
+        bne .x                  ; past the credits: stop
+        lda mk_kind
+        cmp mk_e
+        beq .ok
+        bcs .x
+.ok     lda mk_kind
+        sta mk_d
+        lda mk_tech
+        sta mk_d+1
+.n      inc mk_r
+        lda mk_r
+        and #3
+        bne .m
+        ldx mk_g                ; every 4 units, a step
+        lda mk_t
+        clc
+        adc MkUnit,x
+        sta mk_t
+.m      dec mk_x
+        bne .l
+.x      rts
 
 ; MkShortage: the shortage of the epoch mk_e, if one is on mk_r days into it:
 ; mix(seed, world, good, epoch, $51). One epoch in 16 has one, starting on

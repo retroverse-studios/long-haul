@@ -51,6 +51,10 @@ CHARTED         = $00           ; 32: a bit a quadrant, y * 16 + x
 DANGERS         = $20           ; 64: two bits a quadrant, the model's danger
 SHIP            = $60           ; 24: the ship, as below; a room copies it in (StLoad) and out (StSave)
 WREC            = $78           ; 16: the quadrant's record and the world chosen (qrec_zp.inc)
+IMPACTS         = $88           ; 48: the ship's last 8 trades (game.Game.impacts), 6 bytes each:
+                                ; the world (2), the good, the units (+ sold, - bought), the day (2)
+IMP_NEXT        = $B8           ; the entry the next trade goes into, 0-7
+IMP_N           = 49            ; the bytes above, with IMP_NEXT
 
 ; The ship's block, offsets in it: what game.Game keeps that M2's zero page does not.
 SH_CREDIT       = 0             ; 2: credits, 0-65,000
