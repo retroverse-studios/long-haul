@@ -19,6 +19,7 @@ sys.path.insert(0, ROOT)
 from labtest import Lab, report          # noqa: E402,F401
 from make_font import G as FONT          # noqa: E402
 from model import galaxy as GAL          # noqa: E402
+from model import game as GM             # noqa: E402
 from model import rng                    # noqa: E402
 
 ROM = os.path.join(ROM_DIR, "build", "longhaul.bin")
@@ -71,6 +72,9 @@ class Rom(Lab):
         self.until(self.quad_ready, 300, f"the quadrant {GAL.code(x, y)}")
 
     def back(self):
+        """From the quadrant: the stick to CHART, and fire."""
+        while self.z("qsel") < self.z("qr_n"):
+            self.press("R")
         self.press(fire=True)
         self.until(self.chart_ready, 900, "the chart again")
 
@@ -140,16 +144,24 @@ def line1(q):
     return (s + " " * 24)[:24]
 
 
-def line2(q):
-    """The second: each world's kind (and tech), the danger, S and N."""
+def kind_text(q, j):
+    w = q.worlds[j]
+    if j == 0 and q.written and w.tier in ("wild", "edge"):
+        return KIND_TEXT[6 if w.tier == "wild" else 7]
+    if w.kind is None:
+        return "ROCK"
+    return KIND_TEXT[w.kind] + " " + str(w.tech)
+
+
+def line2(q, sel=0):
+    """The second: the world chosen (sel) and its kind and tech, or CHART;
+    then the danger, S and N."""
     if q.blind:
         return " " * 24
-    s = ""
-    for j, w in enumerate(q.worlds):
-        if j == 0 and q.written and w.tier in ("wild", "edge"):
-            s += KIND_TEXT[6 if w.tier == "wild" else 7] + " "
-        elif w.kind is not None:
-            s += KIND_TEXT[w.kind] + " " + str(w.tech) + " "
+    if sel < len(q.worlds):
+        s = "> " + q.worlds[sel].name + " " + kind_text(q, sel) + " "
+    else:
+        s = "> CHART "
     s += "D" + str(q.danger) + ("S" if q.station else "") + ("N" if q.nebula else "")
     return (s + " " * 24)[:24]
 
@@ -189,3 +201,29 @@ def call(lab, label, slice_, most=200000):
     took = m.clk - start
     m.pc, m.sp, m.e3slice, m.e3bank, m.a, m.x, m.y = keep
     return took
+
+
+SHIP_FIELDS = ["credit", "credit_hi", "g0", "g1", "g2", "g3", "g4", "hull", "tank", "hold",
+               "shield", "gun", "drive", "scanner", "xp", "xp_hi", "rep_c", "rep_d",
+               "f0", "f1", "f2", "coin", "coin_hi", "dock"]
+
+
+def ship(lab):
+    """The ship's block in RAM bank 3, by field, words joined."""
+    st = lab.m.e3ram[lab.sym["STATE"]]
+    b = st[lab.sym["SHIP"]:lab.sym["SHIP"] + lab.sym["SHIP_N"]]
+    v = dict(zip(SHIP_FIELDS, b))
+    for k in ("credit", "xp", "coin"):
+        v[k] |= v.pop(k + "_hi") << 8
+    v["goods"] = [v.pop(f"g{i}") for i in range(5)]
+    v["flags"] = v.pop("f0") | v.pop("f1") << 8 | v.pop("f2") << 16
+    return v
+
+
+def ship_of(g, dock):
+    """The same fields from the model's game."""
+    return {"credit": g.credit, "goods": list(g.goods), "hull": g.hull,
+            **{k: g.up[k] for k in ("tank", "hold", "shield", "gun", "drive", "scanner")},
+            "xp": g.xp, "rep_c": g.rep["concord"], "rep_d": g.rep["drift"],
+            "flags": sum(1 << i for i, f in enumerate(GM.STORY_FLAGS) if f in g.flags),
+            "coin": g.coin.s, "dock": dock}

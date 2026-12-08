@@ -40,6 +40,11 @@ QuadInit
         sta width
         sta tsize               ; until the record is decoded
         sta hue
+        ldx arrive
+        dex
+        beq .keep               ; back from orbit: the world it was round stays chosen
+        sta qsel                ; else the first world, or the chart if there is none
+.keep
         lda #3
         sta psize               ; no star until then
         lda #1
@@ -78,12 +83,11 @@ QuadInit
         SUBROUTINE
 QuadWork
         tax                     ; the spell, for this branch only
-        bne .after
+        bne .units
         jsr QuPhase
         jsr QuInput
-        jmp .units
-.after  jsr QuPlace             ; the objects, with the picture off
-.units  lda qstep
+        jsr QuPlace             ; the objects: after the kit's Frame, which puts
+.units  lda qstep               ; the players where its text wants them
         bne .n
         jmp .text
 .n      cmp #1
@@ -218,9 +222,6 @@ QuShow  ldx qr_star
         sta hue
         lda StarSize,x
         sta tsize
-        ldx qr_n
-        lda WorldN,x
-        sta wnusiz
         lda phase               ; looking, not arriving: the star is simply there
         cmp #P_CRUISE
         bne .x
@@ -309,17 +310,49 @@ QuInput lda btnNew
         sta nextroom
         rts
 .r      lda btnNew
-        bpl .x
+        bpl .stick
         lda phase               ; fire in the jump: straight to the quadrant,
         cmp #P_CRUISE           ; as the arrival's last frame leaves it
-        beq .back
+        beq .act
         lda #P_ARRIVE
         sta phase
         lda #ARRIVE_FRAMES-1
         sta ptime
         rts
-.back   lda #ROOM_CHART         ; fire on the quadrant: back to the chart
+.act    lda qstep
+        bne .x                  ; not decoded yet: nothing to choose
+        lda qsel
+        cmp qr_n
+        bcc .orbit
+        lda #ROOM_CHART         ; fire on CHART: back to the chart
         sta nextroom
+        rts
+.orbit  ldx #qr_star            ; fire on a world: into orbit, the record with it
+        ldy #WREC
+        lda #QREC_N
+        jsr StSave
+        lda #ROOM_ORBIT
+        sta nextroom
+        rts
+.stick  lda phase               ; the stick steps the choice: the worlds, then CHART
+        cmp #P_CRUISE
+        bne .x
+        lda qstep
+        bne .x
+        lda joyNew
+        asl                     ; right
+        bcc .left
+        lda qsel
+        cmp qr_n
+        bcs .x
+        inc qsel
+        bcc .moved
+.left   asl
+        bcc .x
+        lda qsel
+        beq .x
+        dec qsel
+.moved  jmp Line2Again            ; the second line again
 .x      rts
 
 ; ------------------------------------------------------------------ the stars
@@ -398,7 +431,8 @@ QuadKern sta WSYNC              ; the end of the blank line before the picture
         jmp HiTail
 
         ALIGN 64                ; the positioning loop below must not cross a page
-Quad    lda wnusiz              ; how many worlds, and their colour
+Quad    ldx qr_n                ; how many worlds, and their colour
+        lda WorldN,x
         sta NUSIZ1
         lda #WORLD_COL
         sta COLUP1

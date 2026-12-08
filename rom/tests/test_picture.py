@@ -52,7 +52,9 @@ def dots_ok(lab):
 
 
 def masks(lab):
-    return (lab.z("wmask"), lab.z("smask"), lab.z("nbase") != 0, lab.z("wnusiz"))
+    rom = lab.rom                        # NUSIZ1, as the kernel reads it: WorldN[qr_n]
+    at = (lab.sym["SL_QUAD"] * 2048) + lab.sym["WorldN"] - 0xF000 + lab.z("qr_n")
+    return (lab.z("wmask"), lab.z("smask"), lab.z("nbase") != 0, rom[at])
 
 
 def want_masks(q):
@@ -70,6 +72,23 @@ def main():
     r.append((inside, "each dot's pixel is inside its quadrant's 9 clocks"))
     bad = dots_ok(lab)
     r.append((not bad, "the chart's dots: one in each charted quadrant" + ("; " + "; ".join(bad[:4]) if bad else "")))
+
+    lab.look(7, 8)                       # the star and the worlds where QuPlace puts them:
+    last = {}                            # the last RESP0 and RESP1 before the picture are its
+    def spy(line, land, reg, val, pc):
+        if reg == 0x05 and val != 6:     # the quadrant's kernel sets NUSIZ1: the picture starts
+            last.setdefault("seen", dict(last))
+        elif reg in (0x10, 0x11):
+            last[reg] = pc
+    lab.m.on_tia = spy
+    lab.frames(2)
+    lab.m.on_tia = None
+    seen = last.get("seen", {})
+    pos = lab.sym["PosObject"]
+    r.append((seen.get(0x10) is not None and pos <= seen[0x10] < pos + 40 and seen.get(0x11) is not None
+              and pos <= seen[0x11] < pos + 40,
+              f"the star and the worlds placed by QuPlace, not the kit's text (RESP0 at ${seen.get(0x10, 0):04X}, RESP1 at ${seen.get(0x11, 0):04X})"))
+    lab.back()
 
     lab.press("R")                       # the jump to I-9
     lab.press(fire=True)

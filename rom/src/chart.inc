@@ -44,6 +44,7 @@ ChartInit
         sta msg
         lda #3
         sta ldirty
+        jsr ChRange
         lda shipx               ; the cursor starts on the ship
         sta curx
         lda shipy
@@ -179,8 +180,9 @@ ChNewGame
         cpx #1
         bcc .deal
         cpx #17
-        bcc .chart
-        lda #0                  ; dealt: the chart can be drawn
+        bcs .dealt
+        jmp .chart
+.dealt  lda #0                  ; dealt: the chart can be drawn
         sta nstage
         sta newgame
         sta scanrow
@@ -214,8 +216,40 @@ ChNewGame
         sta lstate
         jsr ChColours
         jsr StClear
+        lda #<ShipNew           ; the ship as it sets out, from this slice
+        sta ckcsrc
+        lda #>ShipNew
+        sta ckcsrc+1
+        lda #SL_CHART
+        sta ckcs
+        lda #STATE
+        sta ckcb
+        lda #<($F400+SHIP)
+        sta ckcdst
+        lda #>($F400+SHIP)
+        sta ckcdst+1
+        lda #SHIP_N
+        sta ckcn
+        jsr CkCopy
+        jsr ChRange
         inc nstage
         rts
+
+; The ship as it sets out (game.Game.__init__): docked at home, the coin
+; started from the seed.
+ShipNew .byte <CREDIT_START, >CREDIT_START
+        .byte 0, 0, 0, 0, 0
+        .byte HULL_MAX
+        .byte 0, 0, 0, 0, 0, 0
+        .byte 0, 0
+        .byte REP_C_START, REP_D_START
+        .byte 0, 0, 0
+        .byte SEED_LO ^ $5A, SEED_HI ^ $5A
+        .byte 0                 ; docked at home, its first world
+        IF * - ShipNew != SHIP_N
+            ECHO "ShipNew is not SHIP_N bytes"
+            ERR
+        ENDIF
 .chart  dex                     ; the row
         stx ga                  ; the row: a FarCall changes X
         FAR GalChartRow, SL_RULES
@@ -418,7 +452,7 @@ ChFire  lda #1
         lda #MSG_SEALED
         jmp .msg
 .open   lda t0
-        cmp #JUMP_RANGE+1
+        cmp crange1              ; the drive's range, + 1
         bcs .far
         cmp fuel
         bcc .go
@@ -439,8 +473,25 @@ ChFire  lda #1
         sta shipy
         lda #0
         sta msg
-        jsr ChQuad
-        jsr StSet               ; charted on arrival
+        jsr ChQuad              ; charted on arrival: new, it is a point of experience
+        tax
+        jsr StCharted
+        bne .old
+        ldy #SH_XP
+        jsr StGet
+        clc
+        adc #1
+        jsr StPut
+        bcc .old
+        iny
+        jsr StGet
+        adc #0
+        jsr StPut
+.old    jsr ChQuad
+        jsr StSet
+        ldy #SH_DOCK            ; in space
+        lda #$FF
+        jsr StPut
         lda #$FF
         sta arrive
         lda #ROOM_QUAD
@@ -517,3 +568,14 @@ CkMark  sta t0
         adc t0
         adc #CK_X0+1
         jmp PosObject
+
+; ChRange: the drive's range + 1, from the ship's block.
+        SUBROUTINE
+ChRange ldy #SH_DRIVE
+        jsr StGet
+        tax
+        lda DriveRange1,x
+        sta crange1
+        rts
+
+DriveRange1 .byte DRIVE_RANGE_0+1, DRIVE_RANGE_1+1, DRIVE_RANGE_2+1

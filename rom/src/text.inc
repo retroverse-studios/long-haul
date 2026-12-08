@@ -301,10 +301,24 @@ Str18    .byte 5
         .byte "EMPTY"
 Str19    .byte 1
         .byte "D"
+Str20    .byte 4
+        .byte "ROCK"
+Str21    .byte 4
+        .byte "DOCK"
+Str22    .byte 5
+        .byte "LEAVE"
+Str23    .byte 5
+        .byte "ORBIT"
+Str24    .byte 6
+        .byte "DOCKED"
+Str25    .byte 7
+        .byte "NO PORT"
 StrOff  .byte Str0-StrTab,Str1-StrTab,Str2-StrTab,Str3-StrTab,Str4-StrTab
         .byte Str5-StrTab,Str6-StrTab,Str7-StrTab,Str8-StrTab,Str9-StrTab
         .byte Str10-StrTab,Str11-StrTab,Str12-StrTab,Str13-StrTab,Str14-StrTab
         .byte Str15-StrTab,Str16-StrTab,Str17-StrTab,Str18-StrTab,Str19-StrTab
+        .byte Str20-StrTab,Str21-StrTab,Str22-StrTab,Str23-StrTab,Str24-StrTab
+        .byte Str25-StrTab
 
 ; ------------------------------------------------------------------ the quadrant's text
 ; QuadText: a unit. Half a line of the quadrant's text, the one qldirty's
@@ -337,7 +351,11 @@ QuBuild lda #<qbuf
         sbc #12
         sta tptr
 .l      ldy #0
-        lda qldirty
+        lda room
+        cmp #ROOM_QUAD
+        beq .q
+        jmp OrBuild             ; the orbit's and the port's lines
+.q      lda qldirty
         lsr
         bcc .n1
         jmp .l1
@@ -380,33 +398,27 @@ QuBuild lda #<qbuf
         jsr TxtStr
         jmp .pad
 
-.l2     lda qr_flags
+.l2     lda qr_flags        ; the world chosen, or the chart; then the danger
         and #4
         beq .m
         jmp .pad                ; static: nothing to say of it, a blank line
-.m      lda #0
-        sta qj
-        lda qr_n
-        beq .dng                ; no worlds: straight to the danger
-.kinds          jsr QuKind              ; a world: its kind, and its tech if it has one
-        cmp #0
-        beq .nextw
-        stx gx                  ; the tech: the text routines use t0
-        jsr TxtKind
+.m      lda #'>
+        jsr TxtPut
         lda #' 
         jsr TxtPut
-        ldx gx
-        cpx #$FF
-        beq .nextw
-        inx
-        txa
-        jsr TxtU8
-        lda #' 
-        jsr TxtPut
-.nextw  inc qj
-        lda qj
+        lda qsel
         cmp qr_n
-        bne .kinds
+        bcc .wld
+        lda #S_CHART
+        jsr TxtStr
+        jmp .sp
+.wld    sta qj
+        jsr TxtName
+        lda #' 
+        jsr TxtPut
+        jsr QuKindText          ; its kind and tech, or a rock
+.sp     lda #' 
+        jsr TxtPut
 .dng    lda #S_D               ; the danger, a station, a nebula
         jsr TxtStr
         lda qr_danger
@@ -425,6 +437,102 @@ QuBuild lda #<qbuf
         jsr TxtPad
         lda qlstate
         ora #1                  ; built
+        sta qlstate
+        rts
+
+; QuKindText: the world qj's kind and tech, or ROCK.
+        SUBROUTINE
+QuKindText
+        jsr QuKind
+        cmp #0
+        bne .kd
+        lda #S_ROCK
+        jmp TxtStr
+.kd     stx gx                  ; the tech: the text routines use t0
+        sta t0                  ; the kind's three letters (TxtKind's, here
+        asl                     ; so the stack goes no deeper)
+        adc t0
+        tax
+        lda KindTab-3,x
+        jsr TxtPut
+        lda KindTab-2,x
+        jsr TxtPut
+        lda KindTab-1,x
+        jsr TxtPut
+        ldx gx
+        cpx #$FF
+        beq .x
+        lda #' 
+        jsr TxtPut
+        ldx gx
+        inx
+        txa
+        jmp TxtU8
+.x      rts
+
+; OrBuild: half a line of the orbit's or the port's text, as QuBuild's.
+; Orbit: ORBIT, the world, its kind; then DOCK and LEAVE, the choice marked.
+; Port: DOCKED, the world; then the credits and LEAVE.
+        SUBROUTINE
+OrBuild lda qldirty
+        lsr
+        bcc .l2
+        lda #S_ORBIT
+        ldx room
+        cpx #ROOM_ORBIT
+        beq .o
+        lda #S_DOCKED
+.o      jsr TxtStr
+        lda #' 
+        jsr TxtPut
+        lda qsel
+        sta qj
+        jsr TxtName
+        lda #' 
+        jsr TxtPut
+        jsr QuKindText
+        jmp .pad
+.l2     lda room
+        cmp #ROOM_ORBIT
+        bne .port
+        lda ocan
+        beq .noport
+        ldx #'>                 ; DOCK, marked if chosen
+        lda ochoice
+        beq .d
+        ldx #' 
+.d      txa
+        jsr TxtPut
+        lda #S_DOCK
+        jsr TxtStr
+        lda #' 
+        jsr TxtPut
+        jsr TxtPut
+        ldx #'>
+        lda ochoice
+        bne .lv
+        ldx #' 
+.lv     txa
+        jsr TxtPut
+        jmp .leave
+.noport lda #S_NOPORT
+        jsr TxtStr
+        lda #' 
+        jsr TxtPut
+        jsr TxtPut
+        lda #'>
+        jsr TxtPut
+.leave  lda #S_LEAVE
+        jsr TxtStr
+        jmp .pad
+.port   lda #'>
+        jsr TxtPut
+        lda #S_LEAVE
+        jsr TxtStr
+.pad    lda #24
+        jsr TxtPad
+        lda qlstate
+        ora #1
         sta qlstate
         rts
 
@@ -592,7 +700,7 @@ ChBuild lda #<buf
         bne .danger
         jsr ChDist
         beq .plain
-        cmp #JUMP_RANGE+1
+        cmp crange1              ; the drive's range, + 1
         bcs .plain
         cmp fuel
         bcc .reach
@@ -644,7 +752,7 @@ ChBuild lda #<buf
         jsr GalBlindQ           ; in the fixed slice: it keeps Y
         bcs .no
         lda ga
-        cmp #JUMP_RANGE+1
+        cmp crange1              ; the drive's range, + 1
         bcs .no
         lda fuel                ; in reach if the fuel is at least the distance
         cmp ga

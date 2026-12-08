@@ -6,6 +6,7 @@
 ;   CkPatch      a row's store opcodes and dots into its block
 ;   StCharted    is a quadrant charted; StSet charts it; StClear: a new game; StChartByte: the map itself
 ;   StDanger     a quadrant's danger into RAM bank 3; StDangerGet: back
+;   StLoad       bytes of RAM bank 3 into zero page; StSave: back. StGet, StPut: a byte of the ship's
 ;   GalBlind     A = x, X = y: carry set if in the blind spot; GalBlindQ: A = a quadrant
 ;   ChQuad       the cursor's quadrant; ChDist: its distance from the ship
 ;   FarCall      a routine in another slice
@@ -141,6 +142,80 @@ StSet   lda #STATE
         sta CHARTED+$F400,y
         lda curslice
         sta $3F
+        rts
+
+; StLoad: A bytes from RAM bank 3 at offset Y into zero page at X.
+        SUBROUTINE
+StLoad  sty t0
+        clc
+        adc t0
+        sta t0                  ; where to stop
+        lda #STATE
+        sta $3E
+.l      lda $F000,y
+        sta $00,x
+        inx
+        iny
+        cpy t0
+        bne .l
+        ldy curslice
+        sty $3F
+        rts
+
+; StGet: Y = an offset in the ship's block: A = that byte. Keeps X and Y.
+        SUBROUTINE
+StGet   lda #STATE
+        sta $3E
+        lda SHIP+$F000,y
+        pha
+        lda curslice
+        sta $3F
+        pla
+        rts
+
+; StPut: A into the ship's block at offset Y. Keeps A, X, Y and the carry.
+        SUBROUTINE
+StPut   pha
+        lda #STATE
+        sta $3E
+        pla
+        sta SHIP+$F400,y
+        pha
+        lda curslice
+        sta $3F
+        pla
+        rts
+
+; StSave: A bytes from zero page at X into RAM bank 3 at offset Y.
+        SUBROUTINE
+StSave  sty t0
+        clc
+        adc t0
+        sta t0
+        lda #STATE
+        sta $3E
+.l      lda $00,x
+        sta $F400,y
+        inx
+        iny
+        cpy t0
+        bne .l
+        ldy curslice
+        sty $3F
+        rts
+
+; Line2Again: the second of the two lines (qldirty, qlstate) to be built and
+; drawn again, from its left half; if the first is being drawn, after it.
+        SUBROUTINE
+Line2Again
+        lda qldirty
+        lsr
+        bcs .on
+        lda #0
+        sta qlstate
+.on     lda qldirty
+        ora #2
+        sta qldirty
         rts
 
 ; StClear: no quadrant charted: a new game.

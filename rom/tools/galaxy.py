@@ -28,6 +28,11 @@ TIER = {"sea": 0, "port": 1, "wild": 2, "edge": 3}
 KIND_TEXT = ["FAR", "MIN", "YAR", "CAP", "OUT", "FRE", "WIL", "EDG"]
 
 
+def Game_rep():
+    g = GM.Game(rng.START)
+    return g.rep["concord"], g.rep["drift"]
+
+
 def const(seed, home):
     out = []
     w = out.append
@@ -40,6 +45,16 @@ def const(seed, home):
     w(f"START_Y = {home.pos[1]}")
     w(f"FUEL_MAX = {GM.FUEL_MAX}")
     w(f"JUMP_RANGE = {GM.DRIVE_RANGE[0]}")
+    for i, r in enumerate(GM.DRIVE_RANGE):
+        w(f"DRIVE_RANGE_{i} = {r}")
+    w(f"CREDIT_START = {GM.CREDIT_START}")
+    w(f"CREDIT_MAX = {GM.CREDIT_MAX}")
+    w(f"HULL_MAX = {GM.HULL_MAX}")
+    w(f"HOLD_MAX = {GM.HOLD_MAX}")
+    w(f"HOLD_UP = {GM.HOLD_UP}")
+    w(f"TANK_UP = {GM.TANK_UP}")
+    w(f"REP_C_START = {Game_rep()[0]}")
+    w(f"REP_D_START = {Game_rep()[1]}")
     w(f"N_WRITTEN = {len(G.WRITTEN)}")
     w(f"NAME_MAX = 8                    ; galaxy.name_from: letters at most")
     w(f"CONCORD_X = {G.CONCORD_CENTRE[0]}")

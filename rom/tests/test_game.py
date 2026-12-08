@@ -11,7 +11,7 @@ q.danger, written worlds and the blind spot included, and each quadrant's
 colour what its overlay says by the model; the shift register must be where
 it says. Every frame 262 lines throughout.
 """
-from rig import GAL, SEED, Rom, as_seen, compare, line1, report, rng
+from rig import GAL, GM, SEED, Rom, as_seen, compare, line1, report, rng, ship, ship_of
 
 
 def chart_ok(lab, gal):
@@ -50,6 +50,8 @@ def main():
     gal = GAL.galaxy(SEED)
     r = []
     lab.boot()
+    got, want = ship(lab), ship_of(GM.Game(SEED), 0)
+    r.append((got == want, f"the ship as it sets out: {got}" + ("" if got == want else f"; the model {want}")))
     bad = chart_ok(lab, gal)
     r.append((not bad, "after the deal: all 256 quadrants' danger and colour the model's" + ("; " + "; ".join(bad[:6]) if bad else "")))
     r.append((lab.z("regq") == 255 and lab.reg() == rng.quadrant_state(SEED, 255),

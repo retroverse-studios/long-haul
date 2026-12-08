@@ -29,3 +29,4 @@ lline   ds 1                    ; the line being drawn: its picture row
 cblink  ds 1                    ; 2 when the cursor shows this frame, else 0: the kernel's
 msg     ds 1                    ; line 1 shows this message, or 0: the quadrant
 ckspell ds 1                    ; this spell: 0 before the picture, 1 after
+crange1 ds 1                    ; the drive's range + 1 (game.DRIVE_RANGE)

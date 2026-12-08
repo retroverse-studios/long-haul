@@ -20,6 +20,8 @@ SL_QUAD         = 3             ; the quadrant room
 SL_RULES        = 4             ; the galaxy: the register, the mix, the decode, the chart's scan
 SL_TEXT         = 5             ; the words, and the quadrant's two lines
 SL_MARKET       = 6             ; the market: prices, as model/market.py
+SL_ORBIT        = 7             ; the orbit room
+SL_PORT         = 8             ; the port room
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
 ROOMTAB_SLICE   = SL_CHART
@@ -38,6 +40,8 @@ KIT_KEEP_SELECT = 1
 
 ROOM_CHART      = 0
 ROOM_QUAD       = 1
+ROOM_ORBIT      = 2
+ROOM_PORT       = 3
 BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
 BANK_B          = 2             ; 1 and 2 the chart's kernel,
 STATE           = 3             ; 3 the charted quadrants (32 bytes) and their danger (64)
@@ -45,6 +49,26 @@ STATE           = 3             ; 3 the charted quadrants (32 bytes) and their d
 ; RAM bank 3, offsets from $F000 (read) and $F400 (write).
 CHARTED         = $00           ; 32: a bit a quadrant, y * 16 + x
 DANGERS         = $20           ; 64: two bits a quadrant, the model's danger
+SHIP            = $60           ; 24: the ship, as below; a room copies it in (StLoad) and out (StSave)
+WREC            = $78           ; 16: the quadrant's record and the world chosen (qrec_zp.inc)
+
+; The ship's block, offsets in it: what game.Game keeps that M2's zero page does not.
+SH_CREDIT       = 0             ; 2: credits, 0-65,000
+SH_GOODS        = 2             ; 5: units of each good
+SH_HULL         = 7
+SH_TANK         = 8             ; the upgrades: 0 or 1, 0-3, 0-3, 0-2, 0 or 1
+SH_HOLD         = 9
+SH_SHIELD       = 10
+SH_GUN          = 11
+SH_DRIVE        = 12
+SH_SCANNER      = 13
+SH_XP           = 14            ; 2
+SH_REPC         = 16            ; reputation with the Concord and the Drift, 0-3
+SH_REPD         = 17
+SH_FLAGS        = 18            ; 3: the story's flags
+SH_COIN         = 21            ; 2: the coin (rng.Coin)
+SH_DOCK         = 23            ; the world docked at, its index in the quadrant; $FF in space
+SHIP_N          = 24
 
 ; ------------------------------------------------------------------ zero page
         org ROOMZP
@@ -73,13 +97,19 @@ GAMEZP_END
         org GAMEZP_END
         include "chart_zp.inc"
 CHARTZP_END
-        org GAMEZP_END
+        org GAMEZP_END          ; the record the quadrant, the orbit and the port share
+        include "qrec_zp.inc"
+QRECZP_END
         include "quad_zp.inc"
 QUADZP_END
-        org GAMEZP_END          ; the port, to come: the market's variables first
+        org QRECZP_END
+        include "orbit_zp.inc"
+ORBITZP_END
+        org QRECZP_END          ; the port: the market's variables first
         include "market_zp.inc"
+        include "port_zp.inc"
 PORTZP_END
-        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4
+        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4
             ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
             ERR
         ENDIF
@@ -87,7 +117,13 @@ ZPEND   SET CHARTZP_END
         IF QUADZP_END > ZPEND
 ZPEND   SET QUADZP_END
         ENDIF
-        ECHO "zero page left: chart", [$F4 - CHARTZP_END]d, "quadrant", [$F4 - QUADZP_END]d
+        IF ORBITZP_END > ZPEND
+ZPEND   SET ORBITZP_END
+        ENDIF
+        IF PORTZP_END > ZPEND
+ZPEND   SET PORTZP_END
+        ENDIF
+        ECHO "zero page left: chart", [$F4 - CHARTZP_END]d, "quadrant", [$F4 - QUADZP_END]d, "orbit", [$F4 - ORBITZP_END]d, "port", [$F4 - PORTZP_END]d
 
 ; FAR Label, Slice: jsr to Label in another slice, through the fixed slice,
 ; with A kept for it and the slice in Y.
@@ -139,9 +175,20 @@ ZPEND   SET QUADZP_END
         include "market.inc"
         ECHO "slice 6, the market:", [$F800 - *]d, "bytes free"
 
-        org (SL_MARKET + 1) * $800
+        org SL_ORBIT * $800
         rorg $F000
-        ds (SLICES - 2 - SL_MARKET) * $800, $FF
+        include "orbit_tables.inc"
+        include "orbit.inc"
+        ECHO "slice 7, the orbit:", [$F800 - *]d, "bytes free"
+
+        org SL_PORT * $800
+        rorg $F000
+        include "port.inc"
+        ECHO "slice 8, the port:", [$F800 - *]d, "bytes free"
+
+        org (SL_PORT + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_PORT) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

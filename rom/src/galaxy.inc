@@ -482,7 +482,7 @@ GalScan2
         bcs .one
         jsr GalXYDist
         beq .one                ; the ship's own quadrant
-        cmp #JUMP_RANGE+1
+        cmp crange1              ; the drive's range, + 1
         bcs .one
         cmp fuel
         beq .two
