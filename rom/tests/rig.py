@@ -34,6 +34,27 @@ class Rom(Lab):
     def __init__(self):
         super().__init__(ROM, SYM)
 
+    ROOM_ENDS = ("CHARTZP_END", "QUADZP_END", "ORBITZP_END", "PORTZP_END")
+
+    def frame(self, *a, **k):
+        """A frame, and how deep the stack went in it, for the room it was in:
+        each room's variables end at their own place, the stack must not
+        reach them (the kit's check takes the lowest of all)."""
+        room = self.z("room")
+        self.m.sp_low = 0xFF
+        got = super().frame(*a, **k)
+        end = max(self.sym[self.ROOM_ENDS[r]] for r in {room, self.z("room")} if r < 4)
+        if self.m.sp_low + 1 < end and not getattr(self, "stack_bad", None):
+            self.stack_bad = (self.n, room, self.m.sp_low + 1, end)
+        self.deepest = min(getattr(self, "deepest", 0x100), self.m.sp_low + 1)
+        return got
+
+    def finish(self, results):
+        super().finish(results)
+        bad = getattr(self, "stack_bad", None)
+        results[-1] = (bad is None, f"the stack's lowest byte ${self.deepest:02X}, never into the room's variables"
+                       + ("" if bad is None else f"; NOT frame {bad[0]}, room {bad[1]}: ${bad[2]:02X}, below ${bad[3]:02X}"))
+
     def poke(self, name, v, i=0):
         self.m.ram[((self.sym[name] & 0x7F) + i) & 0x7F] = v & 0xFF
 

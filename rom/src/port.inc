@@ -22,8 +22,11 @@ PI_SHIELD       = 9
 PI_GUN          = 10
 PI_DRIVE        = 11            ; Halcyon Yard's
 PI_SCANNER      = 12
-PI_LEAVE        = 13
-PI_N            = 14
+PI_JOB          = 13            ; the board's job (jobs.inc)
+PI_HELD         = 14            ; the jobs held, three
+PI_LEAVE        = 17
+PI_N            = 18
+P_LEAVE         = 13            ; LEAVE's word
 PO_PRICES       = PRICES - SHIP ; offsets for StGet and StPut
 PO_IMP          = IMPACTS - SHIP
 PO_NEXT         = IMP_NEXT - SHIP
@@ -85,27 +88,45 @@ PortInit
 PortWork
         tax
         bne .spell2
-        lda pstep
-        cmp #5
+        lda pmode
+        cmp #2
+        bne .in
+        FAR JbTake, SL_JOBS     ; a job taken, here where the stack is shallow
+        lda #0
+        sta pmode
+        jsr PoRight
+        jmp PoRedraw
+.in     lda pstep
+        cmp #6
         bcc .units
         jsr PoInput
         jmp .units
 .spell2 lda ppic
         cmp #12
         bcc .units
-        jsr PoLight
+        FAR PoLight, SL_JOBS
 .units  lda ppic
         cmp #12
         bcs .prices
         TIME_LEFT PIC_TICKS
-        bcc .x
-        jmp PoPic
+        bcc .y
+        FAR PoPic, SL_JOBS
+.y      rts
 .prices lda pstep
         cmp #5
+        beq .board
         bcs .text
         TIME_LEFT PRICE_TICKS
-        bcc .x
+        bcc .y
         jmp PoPrice
+.board  TIME_LEFT PRICE_TICKS    ; the board, made while docking: the item chosen
+        bcc .y
+        inc pstep               ; ready: the item chosen, if it is still offered
+        lda pitem
+        jsr PoAvail
+        bcs .r
+        jsr PoRight
+.r      jmp PoRedraw
 .text   lda qldirty
         beq .x
         TIME_LEFT BUILD_TICKS
@@ -117,46 +138,13 @@ PortWork
 .draw   FAR QuadText, SL_TEXT   ; half a line drawn
 .x      rts
 
-; PoPic: column ppic of the picture into the picture's RAM.
-        SUBROUTINE
-PoPic   ldx ppic
-        lda PoColLo,x
-        sta wp
-        lda PoColHi,x
-        sta wp+1
-        lda PoSrcLo,x
-        sta tptr
-        lda PoSrcHi,x
-        sta tptr+1
-        ldx #SL_ORBIT
-        jsr PicCol
-        inc ppic
-        rts
-
-; PoLight: the beacon, lit or out by the frame.
-        SUBROUTINE
-PoLight lda #<(COL0+WOFF+LIGHT_COL/3*$100+LIGHT_COL%3*81)
-        sta wp
-        lda #>(COL0+WOFF+LIGHT_COL/3*$100+LIGHT_COL%3*81)
-        sta wp+1
-        lda frame
-        and #BLINK
-        beq .out
-        lda #LIGHT_BITS
-.out    ldy #79-LIGHT_TOP
-.l      jsr PicPut
-        dey
-        cpy #79-LIGHT_TOP-LIGHT_ROWS
-        bne .l
-        rts
-
 ; PoPrice: the price of good pstep today, into PRICES; when all five are in,
 ; the lines.
         SUBROUTINE
 PoPrice lda pstep
         bne .p
         sta psells
-.p      jsr PoWorld
+.p      FAR PoWorld, SL_JOBS
         lda pstep
         sta mk_g
         FAR MkPrice, SL_MARKET
@@ -176,62 +164,6 @@ PoPrice lda pstep
         ora psells
         sta psells
 .n      inc pstep
-        lda pstep
-        cmp #5
-        bne .x
-        lda pitem               ; the item chosen, if it is still offered
-        jsr PoAvail
-        bcs .r
-        jsr PoRight
-.r      jmp PoRedraw
-.x      rts
-
-; PoWorld: the market's inputs for the world docked at: mk_wid, mk_kind,
-; mk_tech and mk_day (today). Uses A, X and pt.
-        SUBROUTINE
-PoWorld lda shipy               ; the world: the quadrant * 4 + its index
-        asl
-        asl
-        asl
-        asl
-        ora shipx
-        sta pt
-        lda #0
-        sta mk_wid+1
-        lda pt
-        asl
-        rol mk_wid+1
-        asl
-        rol mk_wid+1
-        sta mk_wid
-        ldx qsel
-        lda qr_flags
-        and #8
-        beq .g
-        dex                     ; a written world is first, and its index 3
-        bpl .g
-        ldx #3
-.g      txa
-        ora mk_wid
-        sta mk_wid
-        ldx qsel
-        lda qr_kt,x
-        and #7
-        sec
-        sbc #1
-        sta mk_kind
-        lda qr_kt,x
-        lsr
-        lsr
-        lsr
-        and #7
-        clc
-        adc #1
-        sta mk_tech
-        lda day
-        sta mk_day
-        lda day+1
-        sta mk_day+1
         rts
 
 ; PoAvail: A = an item: the carry set if the port offers it. Uses Y.
@@ -247,7 +179,21 @@ PoAvail cmp #PI_FUEL
         bcc .yes
         cmp #PI_LEAVE
         bcs .yes
-        cmp #PI_DRIVE           ; the upgrades: at a yard, or at Halcyon Yard
+        cmp #PI_JOB
+        bcc .up
+        bne .held
+        ldy #JO_BOARD           ; the board's job: bit 7, there and not taken
+        jsr StGet
+        asl
+        rts
+.held   sbc #PI_HELD            ; a job held: its bit
+        tax
+        ldy #JO_AVAIL
+        jsr StGet
+        and PoBit,x
+        cmp #1
+        rts
+.up     cmp #PI_DRIVE           ; the upgrades: at a yard, or at Halcyon Yard
         lda pyard
         bcs .hal
         and #1
@@ -425,6 +371,10 @@ PoUsed  lda #0
         iny
         cpy #SH_GOODS+5
         bne .l
+        ldy #JO_UNITS           ; and the jobs'
+        jsr StGet
+        clc
+        adc mk_x
         rts
 
 ; PoCredit: the credits into pt. PoSetCredit: pt back.
@@ -494,7 +444,35 @@ PoOpen  lda pitem
         lda #ROOM_QUAD
         sta nextroom
         rts
-.o      lda #1
+.o      cmp #PI_JOB
+        bcc .trade
+        bne .x                  ; a job held: nothing to do
+        jsr PoUsed              ; the board's job: can it be taken? Room for it,
+        sta mk_t                ; and fewer than three held
+        jsr PoHoldMax
+        sec
+        sbc mk_t
+        sta mk_t
+        lda #0
+        sta pmax
+        ldy #JO_AVAIL
+        jsr StGet
+        and #7
+        cmp #7
+        beq .open
+        ldy #JO_BOARD+1
+        jsr StGet
+        cmp mk_t
+        beq .fit
+        bcs .open
+.fit    inc pmax
+.open   lda pmax
+        sta pn
+        lda #1
+        sta pmode
+        jmp PoRedraw
+.x      rts
+.trade  lda #1
         sta pmode
         jsr PoCredit
         lda pitem
@@ -615,7 +593,13 @@ PoDo    lda #0
         lda pn
         bne .do
         jmp PoRedraw
-.do     jsr PoCredit
+.do     lda pitem
+        cmp #PI_JOB
+        bne .notjob
+        lda #2                  ; taken next frame (PortWork)
+        sta pmode
+        rts
+.notjob jsr PoCredit
         lda pitem
         cmp #PI_FUEL
         bcc .good
@@ -662,7 +646,7 @@ PoDo    lda #0
         sbc pn
         jsr StPut
         lda pn
-.imp    jsr PoImpact
+.imp    FAR PoImpact, SL_JOBS
         lda #0                  ; the prices again: the trade moved one
         sta pstep
         jmp PoRedraw
@@ -703,44 +687,6 @@ PoPay   lda pt
         sta pt+1
         jmp PoSetCredit
 
-; PoImpact: A = the units (+ sold, - bought) of good pitem, today, here: into
-; the next of the 8 entries (game.Game._impact).
-        SUBROUTINE
-PoImpact
-        sta mk_x
-        jsr PoWorld
-        ldy #PO_NEXT
-        jsr StGet
-        sta mk_t
-        asl
-        adc mk_t
-        asl                     ; * 6
-        adc #PO_IMP
-        tay
-        lda mk_wid
-        jsr StPut
-        iny
-        lda mk_wid+1
-        jsr StPut
-        iny
-        lda pitem
-        jsr StPut
-        iny
-        lda mk_x
-        jsr StPut
-        iny
-        lda mk_day
-        jsr StPut
-        iny
-        lda mk_day+1
-        jsr StPut
-        lda mk_t
-        clc
-        adc #1
-        and #7
-        ldy #PO_NEXT
-        jmp StPut
-
 ; ------------------------------------------------------------------ the port's text
 ; PoBuild: half a line into qbuf, as QuBuild does: the line qldirty's lowest
 ; set bit asks for, the half qlstate's bit 1 names. Y is the column.
@@ -780,14 +726,21 @@ PoBuild lda #<qbuf
         ldx #SH_CREDIT+1
         jsr PoGet
         sta mw+1
-        jsr PoU16
+        jsr TxtU16
         lda #P_H
         jsr PoStr
         sty pt+1
         jsr PoUsed
         ldy pt+1
         jsr TxtU8
-        lda #P_SLASH
+        tya                     ; the left half full: the rest is not needed
+        sec
+        sbc lfrom
+        bcc .more
+        cmp #12
+        bcc .more
+        jmp .pad
+.more   lda #P_SLASH
         jsr PoStr
         sty pt+1
         jsr PoHoldMax
@@ -806,7 +759,28 @@ PoBuild lda #<qbuf
         jmp .pad
 
 .amt    lda pitem               ; BUY 12 GRAIN CR 168, REPAIR 5 CR 40, BUY TANK CR 300
-        cmp #PI_REPAIR
+        cmp #PI_JOB
+        bne .amt2
+        lda #L_FULL1            ; the board's job in full
+.job    asl                     ; a job line, as made while docking: mw at it
+        asl
+        asl
+        sta t0
+        asl
+        adc t0
+        sta mw
+        lda #>[JB_LINES+$F000]
+        sta mw+1
+        ldy lfrom
+.jl     jsr StRead
+        jsr TxtPut
+        tya
+        sec
+        sbc lfrom
+        cmp #12
+        bcc .jl
+        jmp .pad
+.amt2   cmp #PI_REPAIR
         beq .rep1
         jsr PoVerb
         lda pitem
@@ -830,10 +804,24 @@ PoBuild lda #<qbuf
         sta mw
         lda pval+1
         sta mw+1
-        jsr PoU16
+        jsr TxtU16
         jmp .pad
 
-.l2     lda pmode
+.l2     lda pitem
+        cmp #PI_JOB
+        bcc .l2b
+        cmp #PI_LEAVE
+        bcs .l2b
+        ldx pmode               ; a job: its line, or the board's in full
+        beq .browse
+        lda #L_FULL2
+        ldx pmax
+        bne .job
+        lda #L_NOROOM
+        bne .job
+.browse sbc #PI_JOB-L_BOARD-1   ; the carry is clear: item - 9
+        jmp .job
+.l2b    lda pmode
         beq .item
         lda #P_HELP
         jsr PoStr
@@ -872,7 +860,7 @@ PoBuild lda #<qbuf
 .upc    sty pt+1                ; an upgrade: its price
         jsr PoUpCost
         ldy pt+1
-        jsr PoU16
+        jsr TxtU16
         jmp .pad
 .rp     jsr PoStr
         lda #P_CRS
@@ -889,10 +877,20 @@ PoBuild lda #<qbuf
         lda #HULL_MAX
         jsr TxtU8
         jmp .pad
-.lv     jsr PoStr
+.lv     lda #P_LEAVE
+        jsr PoStr
 
-.pad    lda #24
+.pad    tya                     ; spaces to the half's end, if it is not full
+        sec
+        sbc lfrom
+        bcc .sp
+        cmp #12
+        bcs .full
+.sp     clc
+        lda lfrom
+        adc #12
         jsr TxtPad
+.full
         lda qlstate
         ora #1
         sta qlstate
@@ -935,59 +933,6 @@ PoStr   tax
         bne .l
         rts
 
-; PoU16: mw, 0-65,535, in decimal with no leading zeros. Uses X, t0 and mb.
-        SUBROUTINE
-PoU16   lda #0
-        sta mb                  ; $80 once a digit is down
-        ldx #3                  ; 10,000, 1,000, 100, 10
-.d      lda #'0
-        sta t0
-.s      lda mw+1
-        cmp PoTenHi,x
-        bcc .put
-        bne .sub
-        lda mw
-        cmp PoTenLo,x
-        bcc .put
-.sub    lda mw
-        sec
-        sbc PoTenLo,x
-        sta mw
-        lda mw+1
-        sbc PoTenHi,x
-        sta mw+1
-        inc t0
-        bne .s
-.put    lda t0
-        cmp #'0
-        bne .p
-        bit mb
-        bpl .n                  ; a leading nought: none
-.p      jsr TxtPut
-        lda #$80
-        sta mb
-.n      dex
-        bpl .d
-        lda mw
-        clc
-        adc #'0
-        jmp TxtPut
-
-; The picture's columns: where each goes (rows 0-63 are indices 16-79) and
-; where it comes from.
-PoColLo .byte <(COL0+WOFF+16), <(COL1+WOFF+16), <(COL2+WOFF+16), <(COL3+WOFF+16)
-        .byte <(COL4+WOFF+16), <(COL5+WOFF+16), <(COL6+WOFF+16), <(COL7+WOFF+16)
-        .byte <(COL8+WOFF+16), <(COL9+WOFF+16), <(COL10+WOFF+16), <(COL11+WOFF+16)
-PoColHi .byte >(COL0+WOFF+16), >(COL1+WOFF+16), >(COL2+WOFF+16), >(COL3+WOFF+16)
-        .byte >(COL4+WOFF+16), >(COL5+WOFF+16), >(COL6+WOFF+16), >(COL7+WOFF+16)
-        .byte >(COL8+WOFF+16), >(COL9+WOFF+16), >(COL10+WOFF+16), >(COL11+WOFF+16)
-PoSrcLo .byte <(PortPic), <(PortPic+64), <(PortPic+128), <(PortPic+192), <(PortPic+256), <(PortPic+320)
-        .byte <(PortPic+384), <(PortPic+448), <(PortPic+512), <(PortPic+576), <(PortPic+640), <(PortPic+704)
-PoSrcHi .byte >(PortPic), >(PortPic+64), >(PortPic+128), >(PortPic+192), >(PortPic+256), >(PortPic+320)
-        .byte >(PortPic+384), >(PortPic+448), >(PortPic+512), >(PortPic+576), >(PortPic+640), >(PortPic+704)
-
-PoTenLo .byte <10, <100, <1000, <10000
-PoTenHi .byte >10, >100, >1000, >10000
 PoBit   .byte 1, 2, 4, 8, 16
 FuelPrice .byte FUEL_PRICE_1, FUEL_PRICE_2, FUEL_PRICE_3, FUEL_PRICE_4
         .byte FUEL_PRICE_5, FUEL_PRICE_6, FUEL_PRICE_7, FUEL_PRICE_8

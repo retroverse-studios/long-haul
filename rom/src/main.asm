@@ -22,6 +22,8 @@ SL_TEXT         = 5             ; the words, and the quadrant's two lines
 SL_MARKET       = 6             ; the market: prices, as model/market.py
 SL_ORBIT        = 7             ; the orbit room
 SL_PORT         = 8             ; the port room
+SL_JOBS         = 9             ; the jobs board, and the port's picture code
+SL_JOBW         = 10            ; the market worlds, for the board, and their names
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
 ROOMTAB_SLICE   = SL_CHART
@@ -56,6 +58,14 @@ IMPACTS         = $88           ; 48: the ship's last 8 trades (game.Game.impact
 IMP_NEXT        = $B8           ; the entry the next trade goes into, 0-7
 IMP_N           = 49            ; the bytes above, with IMP_NEXT
 PRICES          = $B9           ; 5: the port's prices today, each good (0: not traded here)
+JOBS            = $C0           ; 30: the jobs held, three of 10 bytes (jobs.inc)
+BOARD           = $DE           ; 10: the job on this port's board
+TAKEN_P         = $E8           ; 2: the board period of the list below
+TAKEN           = $EA           ; 16: the boards taken from in it, 8 wids
+JB_UNITS        = $FA           ; the units the jobs held take in the hold
+JB_AVAIL        = $FB           ; a bit for each job held still to do
+STATE_END       = $FC           ; StClear clears from IMPACTS to here
+JB_LINES        = $100          ; 192: the job lines, 8 of 24 letters (jobs.inc)
 
 ; The ship's block, offsets in it: what game.Game keeps that M2's zero page does not.
 SH_CREDIT       = 0             ; 2: credits, 0-65,000
@@ -192,9 +202,19 @@ ZPEND   SET PORTZP_END
         include "port.inc"
         ECHO "slice 8, the port:", [$F800 - *]d, "bytes free"
 
-        org (SL_PORT + 1) * $800
+        org SL_JOBS * $800
         rorg $F000
-        ds (SLICES - 2 - SL_PORT) * $800, $FF
+        include "jobs.inc"
+        ECHO "slice 9, the jobs:", [$F800 - *]d, "bytes free"
+
+        org SL_JOBW * $800
+        rorg $F000
+        include "jobw.inc"
+        ECHO "slice 10, the market worlds:", [$F800 - *]d, "bytes free"
+
+        org (SL_JOBW + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_JOBW) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

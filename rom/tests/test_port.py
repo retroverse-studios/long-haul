@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import port_pic as PP                    # noqa: E402
 
 ROOM_QUAD, ROOM_ORBIT, ROOM_PORT = 1, 2, 3
-PI_FUEL, PI_REPAIR, PI_SHIELD, PI_DRIVE, PI_SCANNER, PI_LEAVE = 5, 6, 9, 11, 12, 13
+PI_FUEL, PI_REPAIR, PI_SHIELD, PI_DRIVE, PI_SCANNER, PI_JOB, PI_LEAVE = 5, 6, 9, 11, 12, 13, 17
 
 
 def ready(lab, room):
@@ -67,7 +67,7 @@ def main():
     want = ship_of(g, 0)
     r.append((ship(lab) == want and lab.z("day") == g.day, f"docked at Tollgate, already there: day {lab.z('day')}, the model's {g.day}"))
 
-    lab.until(lambda: lab.z("pstep") == 5 and lab.z("qldirty") == 0, 300, "the port's prices")
+    lab.until(lambda: lab.z("pstep") == 6 and lab.z("qldirty") == 0, 300, "the port's prices")
     lab.press("L")                       # leave the port: left from the first item is LEAVE
     lab.until(lambda: lab.z("qldirty") == 0, 300, "the port")
     r.append((lab.text(lab.sym["KN_ROW"]) == as_seen("> LEAVE".ljust(24)), "left of the first item, LEAVE"))
@@ -108,10 +108,10 @@ class Port:
 
     def ready(self):
         z = self.lab.z
-        return z("room") == ROOM_PORT and z("clearing") == 0 and z("qldirty") == 0 and z("pstep") == 5
+        return z("room") == ROOM_PORT and z("clearing") == 0 and z("qldirty") == 0 and z("pstep") == 6
 
     def go(self, item):
-        for _ in range(14):
+        for _ in range(18):
             if self.lab.z("pitem") == item:
                 return
             self.lab.press("R")
@@ -194,7 +194,7 @@ def port(lab, g, r):
     lab.press(fire=True)
     lab.until(ready, 300, "the amount")
     want = f"SELL 6 GRAIN CR {M.trade(g.seed, w, M.GRAIN, 6, g.day, g.impacts)}"
-    r.append((lines()[0] == as_seen(want.ljust(24)), f"selling all: \"{lines()[0]}\""))
+    r.append((lines()[0] == as_seen(want.ljust(24)), f"selling all: \"{lines()[0]}\", want \"{want}\""))
     lab.press(fire=True)
     g.act(("sell", M.GRAIN, 6))
     lab.until(ready, 300, "the port after selling")

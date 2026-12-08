@@ -8,6 +8,8 @@
 ; world that moves"). The moon and the pulsing light are still to come.
 
 DRIFT_MASK = 15                 ; the bands move a line every 16 frames
+DOCK_TICKS = 48                 ; a unit of the board's work: 2,900 cycles at most
+LINE_TICKS = 56                 ; a unit of the job lines: 3,450 at most (the first spell only)
 
         SUBROUTINE
 OrbitInit
@@ -25,6 +27,7 @@ OrbitInit
         sta odrifts
         lda #0
         sta odrift
+        sta odock
         sta qlstate
         cpx #1                  ; a market: it can dock
         bcc .no
@@ -41,7 +44,25 @@ OrbitInit
 ; A = 0 in the frame's first spell, 1 in the second.
         SUBROUTINE
 OrbitWork
-        tax
+        ldx odock
+        beq .orbit
+.dock   ldy #JO_BOARD           ; docking: units while there is time, then the port
+        jsr StGet
+        and #JB_DONE
+        bne .lines
+        TIME_LEFT DOCK_TICKS
+        bcc .x
+        bcs .unit
+.lines  TIME_LEFT LINE_TICKS
+        bcc .x
+.unit   FAR JbDock, SL_JOBS
+        bcc .dock
+        lda #0
+        sta odock
+        lda #ROOM_PORT
+        sta nextroom
+        rts
+.orbit  tax
         bne .text
         jsr OrbInput
         lda odrifts
@@ -82,11 +103,16 @@ OrbInput
         lda qsel
         jsr StPut
         inc day
-        bne .port
+        bne .deliver
         inc day+1
-.port   lda #ROOM_PORT
-        sta nextroom
-        rts
+.deliver
+        FAR JbDeliver, SL_JOBS  ; the jobs for this world, paid
+.port   lda #1                  ; then the board and the job lines, before the port
+        sta odock
+        lda #0
+        sta jb_st
+        ldy #JO_BOARD
+        jmp StPut
 .leave  lda #1                  ; back to the quadrant, the world still chosen
         sta arrive
         lda #ROOM_QUAD

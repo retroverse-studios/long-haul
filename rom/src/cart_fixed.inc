@@ -253,6 +253,30 @@ PicPut  ldx #RAM_PIC
         stx $3F
         rts
 
+; StRead: A = RAM bank 3's byte at (mw),y. Keeps X and Y.
+        SUBROUTINE
+StRead  lda #STATE
+        sta $3E
+        lda (mw),y
+        pha
+        lda curslice
+        sta $3F
+        pla
+        rts
+
+; StCopy: Y + 1 bytes from (mw), to read, to (tptr), to write, with RAM
+; bank 3 mapped in (either may be zero page).
+        SUBROUTINE
+StCopy  lda #STATE
+        sta $3E
+.l      lda (mw),y
+        sta (tptr),y
+        dey
+        bpl .l
+        lda curslice
+        sta $3F
+        rts
+
 ; StGet: Y = an offset in the ship's block: A = that byte. Keeps X and Y.
         SUBROUTINE
 StGet   lda #STATE
@@ -318,8 +342,8 @@ StClear ldx #STATE
 .l      sta CHARTED+$F400,y
         dey
         bpl .l
-        ldy #IMP_N-1
-.m      sta IMPACTS+$F400,y     ; an empty entry is one of no units
+        ldy #STATE_END-IMPACTS-1
+.m      sta IMPACTS+$F400,y     ; no trades (no units), no jobs, no boards taken
         dey
         bpl .m
         ldx curslice
@@ -528,11 +552,13 @@ TxtU8   ldx #0
         bne .h
 .hd     cpx #0
         beq .t
-        stx t0
+        dec t0                  ; $FF: a digit is down
+        sta mb                  ; the tens and ones, kept
         txa
         clc
         adc #'0
         jsr TxtPut
+        lda mb
 .t      ldx #0
 .t0     cmp #10
         bcc .td
@@ -543,7 +569,7 @@ TxtU8   ldx #0
 .td     cpx #0
         bne .tn
         bit t0
-        beq .o                  ; less than ten, and nothing before it: the digit alone
+        bpl .o                  ; less than ten, and nothing before it: the digit alone
 .tn     sta mb                  ; the ones digit, over the tens (not on the stack:
         txa                     ; the text is deep in it already)
         clc
@@ -553,6 +579,69 @@ TxtU8   ldx #0
 .o      clc
         adc #'0
         jmp TxtPut
+
+; TxtU16: mw, 0-65,535, in decimal with no leading zeros. Shifted into
+; decimal (BCD) a bit at a time, the same 16 steps whatever the number.
+; Uses X, mw, t0, mb and ga.
+        SUBROUTINE
+TxtU16  lda mw+1                 ; under 256: TxtU8's way, quicker
+        bne .big
+        lda mw
+        jmp TxtU8
+.big    lda #0
+        sta t0                  ; tens and ones
+        sta mb                  ; thousands and hundreds
+        sta ga                  ; ten thousands, 0-6
+        ldx #16
+        sed
+.z      asl mw                  ; leading noughts add nothing: past them quickly
+        rol mw+1
+        bcs .in
+        dex
+        bne .z
+.l      asl mw
+        rol mw+1
+.in     lda t0
+        adc t0
+        sta t0
+        lda mb
+        adc mb
+        sta mb
+        rol ga
+        dex
+        bne .l
+        cld
+        lda ga                  ; X = 0 until a digit is down
+        jsr .dig
+        lda mb
+        jsr .two
+        lda t0
+        sta mw
+        lsr
+        lsr
+        lsr
+        lsr
+        jsr .dig
+        ldx #1                  ; the ones: even a nought
+        lda mw
+        and #15
+        bpl .dig
+.two    sta mw
+        lsr
+        lsr
+        lsr
+        lsr
+        jsr .dig
+        lda mw
+        and #15
+.dig    bne .p
+        cpx #0
+        beq .x
+.p      clc
+        adc #'0
+        ldx #1
+        jmp TxtPut
+.x      rts
 
 ; TxtPad: A = the line's length. Spaces from y up to it.
         SUBROUTINE
