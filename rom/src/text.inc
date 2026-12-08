@@ -115,6 +115,89 @@ TxtName tax
         SYLPUT
 .d      rts
 
+; The day and two-digit numbers: the words slice is the only one that writes them.
+; TxtU2: A = 0-99 as two digits.
+        SUBROUTINE
+TxtU2   ldx #0
+.t      cmp #10
+        bcc .d
+        sec
+        sbc #10
+        inx
+        bne .t
+.d      sta mb                  ; the ones digit
+        txa
+        clc
+        adc #'0
+        jsr TxtPut
+        lda mb
+        clc
+        adc #'0
+        jmp TxtPut
+
+; TxtDay: the day, in decimal, 9,999 at the most.
+        SUBROUTINE
+TxtDay  lda day
+        sta mw
+        lda day+1
+        sta mw+1
+        ldx #0                  ; the thousands
+.k      lda mw+1
+        cmp #>1000
+        bcc .kd
+        bne .ks
+        lda mw
+        cmp #<1000
+        bcc .kd
+.ks     cpx #9
+        beq .kd
+        lda mw
+        sec
+        sbc #<1000
+        sta mw
+        lda mw+1
+        sbc #>1000
+        sta mw+1
+        inx
+        bne .k
+.kd     txa
+        beq .h
+        clc
+        adc #'0
+        jsr TxtPut
+        jsr .hund
+        jmp .pd                 ; after a thousand, the hundreds even when 0
+.h      jsr .hund
+        cpx #0
+        beq .t
+.pd     txa
+        clc
+        adc #'0
+        jsr TxtPut
+        lda mw
+        jmp TxtU2
+.t      lda mw
+        jmp TxtU8
+
+.hund   ldx #0                  ; X = the hundreds, mw the rest
+.hl     cpx #9
+        beq .hx
+        lda mw+1
+        bne .sub
+        lda mw
+        cmp #100
+        bcc .hx
+.sub    lda mw
+        sec
+        sbc #100
+        sta mw
+        lda mw+1
+        sbc #0
+        sta mw+1
+        inx
+        bne .hl
+.hx     rts
+
 ; ------------------------------------------------------------------ the words
 StrTab
 Str0    .byte 5

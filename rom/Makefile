@@ -9,7 +9,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc
+TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic.inc
 SLICES   := 16
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -32,6 +32,10 @@ $(GEN)/q_tables.inc: tools/tables.py
 $(GEN)/market_tables.inc: tools/market.py $(MODEL)/market.py $(MODEL)/galaxy.py
 	@mkdir -p $(GEN)
 	$(PY) tools/market.py $@
+
+$(GEN)/port_pic.inc: tools/port_pic.py
+	@mkdir -p $(GEN)
+	$(PY) tools/port_pic.py $@
 
 $(GEN)/orbit_tables.inc: tools/orbit.py
 	@mkdir -p $(GEN)

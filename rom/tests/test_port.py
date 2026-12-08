@@ -12,11 +12,20 @@ Then the port by the stick, as the model's port does it: every good's price
 and whether it is bought or sold; buy medicine, two fewer than the most;
 sell grain; refuel; repair; a shield at a yard (the yard poked in, the model
 told straight); leave. The lines, the ship and the fuel after each.
+
+Last, Halcyon Yard (F-6), the ship put there: dock, a day; the drive and
+the scanner, sold only there; leave, and the chart's range is the new
+drive's.
 """
 from rig import GAL, GM, SEED, SHIP_FIELDS, Rom, as_seen, report, ship, ship_of
 from model import market as M
+import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+import port_pic as PP                    # noqa: E402
 
 ROOM_QUAD, ROOM_ORBIT, ROOM_PORT = 1, 2, 3
+PI_FUEL, PI_REPAIR, PI_SHIELD, PI_DRIVE, PI_SCANNER, PI_LEAVE = 5, 6, 9, 11, 12, 13
 
 
 def ready(lab, room):
@@ -75,40 +84,73 @@ def main():
     r.append((ship(lab) == ship_of(g, 0) and lab.z("day") == g.day,
               f"docked again: day {lab.z('day')}, the model's {g.day}"))
     port(lab, g, r)
+    halcyon(lab, g, r)
     lab.frames(30)
     lab.finish(r)
     report(r)
 
 
 VERB = {True: "BUY", False: "SELL"}
-NAMES = M.GOODS + ["FUEL", "REPAIR", "TANK", "HOLD", "SHIELD", "GUN", "LEAVE"]
 
 
 def poke_ship(lab, field, v):
     lab.m.e3ram[lab.sym["STATE"]][lab.sym["SHIP"] + SHIP_FIELDS.index(field)] = v
 
 
-def port(lab, g, r):
-    w = g.docked
-    lines = lambda: (lab.text(lab.sym["ST_ROW"]), lab.text(lab.sym["KN_ROW"]))
-    ready = lambda: lab.z("room") == ROOM_PORT and lab.z("clearing") == 0 \
-        and lab.z("qldirty") == 0 and lab.z("pstep") == 5
+class Port:
+    """The port's lines, waiting, stepping and comparing, for lab and g."""
 
-    def go(item):
-        for _ in range(12):
-            if lab.z("pitem") == item:
+    def __init__(self, lab, g, r):
+        self.lab, self.g, self.r = lab, g, r
+
+    def lines(self):
+        return self.lab.text(self.lab.sym["ST_ROW"]), self.lab.text(self.lab.sym["KN_ROW"])
+
+    def ready(self):
+        z = self.lab.z
+        return z("room") == ROOM_PORT and z("clearing") == 0 and z("qldirty") == 0 and z("pstep") == 5
+
+    def go(self, item):
+        for _ in range(14):
+            if self.lab.z("pitem") == item:
                 return
-            lab.press("R")
-            lab.until(ready, 300, "the port")
+            self.lab.press("R")
+            self.lab.until(self.ready, 300, "the port")
         raise AssertionError(f"no item {item}")
 
-    def state():
-        return f"CR {g.credit} H {g.hold_used()}/{g.hold_max()} F {g.fuel}/{g.fuel_max()}"
+    def do(self):
+        """Fire on the item, and fire on the amount as it starts."""
+        self.lab.press(fire=True)
+        self.lab.until(self.ready, 300, "the amount")
+        self.lab.press(fire=True)
+        self.lab.until(self.ready, 300, "the port")
 
-    def same(what):
+    def same(self, what):
+        g, lab = self.g, self.lab
         got = ship(lab)
-        ok = got == ship_of(g, 0) and lab.z("fuel") == g.fuel and lines()[0] == as_seen(state().ljust(24))
-        r.append((ok, f"{what}: \"{lines()[0]}\"" + ("" if ok else f", ship {got}, the model's {ship_of(g, 0)}")))
+        state = f"CR {g.credit} H {g.hold_used()}/{g.hold_max()} F {g.fuel}/{g.fuel_max()}"
+        ok = got == ship_of(g, 0) and lab.z("fuel") == g.fuel and self.lines()[0] == as_seen(state.ljust(24))
+        self.r.append((ok, f"{what}: \"{self.lines()[0]}\"" + ("" if ok else f", ship {got}, the model's {ship_of(g, 0)}")))
+
+
+def port(lab, g, r):
+    w = g.docked
+    p = Port(lab, g, r)
+    lines, ready, go, same = p.lines, p.ready, p.go, p.same
+
+    lab.until(ready, 300, "the port's prices")    # the picture, every dot, and the beacon
+    seen = set()
+    for _ in range(70):
+        got = {(x, y) for x, y in lab.picture() if y < 64}
+        on = bool(lab.z("frame") & 32)
+        want = PP.picture() | (PP.light() if on else set())
+        if got != want:
+            r.append((False, f"the port's picture: {len(got ^ want)} dots wrong, the beacon {'lit' if on else 'out'}"))
+            break
+        seen.add(on)
+        lab.frames(1)
+    else:
+        r.append((seen == {True, False}, "the port's picture, every dot, and its beacon lit and out"))
 
     g.credit = 3000                      # enough for everything below, in both
     poke_ship(lab, "credit", 3000 & 0xFF)
@@ -160,7 +202,7 @@ def port(lab, g, r):
 
     lab.poke("fuel", 12)                 # refuel
     g.fuel = 12
-    go(5)
+    go(PI_FUEL)
     lab.press(fire=True)
     lab.until(ready, 300, "the amount")
     n = [a for a in g.port_actions() if a[0] == "refuel"][0][1]
@@ -171,7 +213,7 @@ def port(lab, g, r):
 
     poke_ship(lab, "hull", 15)           # repair
     g.hull = 15
-    go(6)
+    go(PI_REPAIR)
     lab.press(fire=True)
     lab.until(ready, 300, "the amount")
     lab.press(fire=True)
@@ -180,7 +222,7 @@ def port(lab, g, r):
     same("repaired 5")
 
     lab.poke("pyard", 1)                 # a shield, as at a yard
-    go(9)
+    go(PI_SHIELD)
     want = f"> BUY SHIELD CR {g.upgrade_cost('shield')}"
     r.append((lines()[1] == as_seen(want.ljust(24)), f"at a yard: \"{lines()[1]}\""))
     lab.press(fire=True)
@@ -202,11 +244,39 @@ def port(lab, g, r):
     same("sold 30 luxuries")
 
     lab.press("L")                       # leave: from the first item, back round
-    go(11)
+    go(PI_LEAVE)
     lab.press(fire=True)
     g.act(("leave",))
     lab.until(lambda: lab.z("room") == ROOM_QUAD and lab.z("clearing") == 0, 300, "the quadrant")
     r.append((ship(lab) == ship_of(g, 0xFF), "left the port, the ship the model's"))
+
+
+def halcyon(lab, g, r):
+    lab.back()
+    r.append((lab.z("crange1") == GM.DRIVE_RANGE[0] + 1, f"the chart's range, the first drive's: {lab.z('crange1') - 1}"))
+    w = GAL.written_world(SEED, "HALCYON YARD")
+    lab.look(*w.pos)                     # the ship put at F-6, as the model's
+    g.pos = w.pos
+    lab.press(fire=True)                 # orbit Halcyon Yard, and dock: a day
+    lab.until(lambda: ready(lab, ROOM_ORBIT), 300, "orbit")
+    lab.press(fire=True)
+    g.act(("dock", w))
+    p = Port(lab, g, r)
+    lab.until(p.ready, 300, "Halcyon Yard's port")
+    r.append((lab.z("day") == g.day, f"docked at Halcyon Yard: day {lab.z('day')}, the model's {g.day}"))
+    for item, what in ((PI_DRIVE, "drive"), (PI_SCANNER, "scanner")):
+        p.go(item)
+        want = f"> BUY {what.upper()} CR {g.upgrade_cost(what)}"
+        r.append((p.lines()[1] == as_seen(want.ljust(24)), f"Halcyon Yard sells the {what}: \"{p.lines()[1]}\""))
+        p.do()
+        g.act(("upgrade", what))
+        p.same(f"the {what} fitted")
+    p.go(PI_LEAVE)
+    lab.press(fire=True)
+    g.act(("leave",))
+    lab.until(lambda: ready(lab, ROOM_QUAD), 300, "the quadrant")
+    lab.back()
+    r.append((lab.z("crange1") == GM.DRIVE_RANGE[1] + 1, f"the chart's range, the new drive's: {lab.z('crange1') - 1}"))
 
 
 if __name__ == "__main__":

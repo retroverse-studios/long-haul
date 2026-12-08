@@ -57,7 +57,7 @@ def const(seed, home):
     w(f"REPAIR_PRICE = {GM.REPAIR_PRICE}")
     for i, p in enumerate(M.FUEL_PRICE):
         w(f"FUEL_PRICE_{i + 1} = {p}")
-    for what in ("tank", "hold", "shield", "gun"):
+    for what in ("tank", "hold", "shield", "gun", "drive", "scanner"):
         w(f"UP_{what.upper()}_COST = {GM.UPGRADES[what][0]}")
         w(f"UP_{what.upper()}_MAX = {GM.UPGRADE_MAX[what]}")
     w(f"REP_C_START = {Game_rep()[0]}")
@@ -69,6 +69,7 @@ def const(seed, home):
                 if any(w.market for w in gal[y][half * 8 + k].worlds))
         w(f"PORTMAP_{i} = ${b:02X}")
     w(f"N_WRITTEN = {len(G.WRITTEN)}")
+    w(f"WRITTEN_HALCYON = {[e[1] for e in G.WRITTEN].index(GM.UPGRADES['drive'][1])}   ; the drive's and the scanner's yard")
     w(f"NAME_MAX = 8                    ; galaxy.name_from: letters at most")
     w(f"CONCORD_X = {G.CONCORD_CENTRE[0]}")
     w(f"CONCORD_Y = {G.CONCORD_CENTRE[1]}")

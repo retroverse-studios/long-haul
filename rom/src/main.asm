@@ -184,6 +184,7 @@ ZPEND   SET PORTZP_END
         rorg $F000
         include "orbit_tables.inc"
         include "orbit.inc"
+        include "port_pic.inc"          ; the port's picture: PicCol reads it here
         ECHO "slice 7, the orbit:", [$F800 - *]d, "bytes free"
 
         org SL_PORT * $800

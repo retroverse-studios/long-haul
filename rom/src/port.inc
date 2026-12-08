@@ -5,10 +5,14 @@
 ; amount starts at the most that can be done, the stick up and down changes
 ; it, fire does it and left backs out (SPEC, "Trade"). As model/game.py's
 ; port: buy, sell, refuel, repair, upgrade and leave. The drive and the
-; scanner, sold only at Halcyon Yard, are not here yet.
+; scanner are sold only at Halcyon Yard.
 ;
 ; Line 1: the credits, the hold and the fuel; or, choosing an amount, what it
 ; comes to. Line 2: the item chosen; or how to choose the amount.
+;
+; Above them, the port's picture (tools/port_pic.py, kept in the orbit's
+; slice), copied in a column a unit before the prices are worked out, and its
+; beacon, which blinks.
 
 PI_FUEL         = 5             ; the items: 0-4 the goods, then these
 PI_REPAIR       = 6
@@ -16,24 +20,28 @@ PI_TANK         = 7             ; the upgrades, in the ship's order from SH_TANK
 PI_HOLD         = 8
 PI_SHIELD       = 9
 PI_GUN          = 10
-PI_LEAVE        = 11
-PI_N            = 12
+PI_DRIVE        = 11            ; Halcyon Yard's
+PI_SCANNER      = 12
+PI_LEAVE        = 13
+PI_N            = 14
 PO_PRICES       = PRICES - SHIP ; offsets for StGet and StPut
 PO_IMP          = IMPACTS - SHIP
 PO_NEXT         = IMP_NEXT - SHIP
 PRICE_TICKS     = 40            ; a price, with the ship's trades in it (test_market)
+PIC_TICKS       = 36            ; a column of the picture, 64 bytes (about 2,100 cycles)
+BLINK           = 32            ; the beacon is lit half of every 64 frames
 YARD_KT         = 3             ; a yard's kind in qr_kt (the kind + 1)
 
-P_BUY   = 12
-P_SELL  = 13
-P_CRS   = 14
-P_EACH  = 15
-P_HULL  = 16
-P_CR    = 17
-P_H     = 18
-P_F     = 19
-P_HELP  = 20
-P_SLASH = 21
+P_BUY   = 14
+P_SELL  = 15
+P_CRS   = 16
+P_EACH  = 17
+P_HULL  = 18
+P_CR    = 19
+P_H     = 20
+P_F     = 21
+P_HELP  = 22
+P_SLASH = 23
 
         SUBROUTINE
 PortInit
@@ -42,7 +50,8 @@ PortInit
         lda #QREC_N
         jsr StLoad
         lda #0
-        sta pstep               ; the prices first, a unit each
+        sta ppic                ; the picture first, then the prices, a unit each
+        sta pstep
         sta pitem
         sta pmode
         sta qlstate
@@ -58,18 +67,40 @@ PortInit
         cmp #4 << 3             ; tech - 1 at least 4
         bcc .x
         inc pyard
-.x      rts
+.x      lda qr_flags            ; Halcyon Yard: the written world, chosen
+        and #8
+        beq .h
+        lda qsel
+        bne .h
+        lda qr_wi
+        cmp #WRITTEN_HALCYON
+        bne .h
+        lda pyard
+        ora #2
+        sta pyard
+.h      rts
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
         SUBROUTINE
 PortWork
         tax
-        bne .units
+        bne .spell2
         lda pstep
         cmp #5
         bcc .units
         jsr PoInput
-.units  lda pstep
+        jmp .units
+.spell2 lda ppic
+        cmp #12
+        bcc .units
+        jsr PoLight
+.units  lda ppic
+        cmp #12
+        bcs .prices
+        TIME_LEFT PIC_TICKS
+        bcc .x
+        jmp PoPic
+.prices lda pstep
         cmp #5
         bcs .text
         TIME_LEFT PRICE_TICKS
@@ -85,6 +116,39 @@ PortWork
         jmp PoBuild
 .draw   FAR QuadText, SL_TEXT   ; half a line drawn
 .x      rts
+
+; PoPic: column ppic of the picture into the picture's RAM.
+        SUBROUTINE
+PoPic   ldx ppic
+        lda PoColLo,x
+        sta wp
+        lda PoColHi,x
+        sta wp+1
+        lda PoSrcLo,x
+        sta tptr
+        lda PoSrcHi,x
+        sta tptr+1
+        ldx #SL_ORBIT
+        jsr PicCol
+        inc ppic
+        rts
+
+; PoLight: the beacon, lit or out by the frame.
+        SUBROUTINE
+PoLight lda #<(COL0+WOFF+LIGHT_COL/3*$100+LIGHT_COL%3*81)
+        sta wp
+        lda #>(COL0+WOFF+LIGHT_COL/3*$100+LIGHT_COL%3*81)
+        sta wp+1
+        lda frame
+        and #BLINK
+        beq .out
+        lda #LIGHT_BITS
+.out    ldy #79-LIGHT_TOP
+.l      jsr PicPut
+        dey
+        cpy #79-LIGHT_TOP-LIGHT_ROWS
+        bne .l
+        rts
 
 ; PoPrice: the price of good pstep today, into PRICES; when all five are in,
 ; the lines.
@@ -183,8 +247,14 @@ PoAvail cmp #PI_FUEL
         bcc .yes
         cmp #PI_LEAVE
         bcs .yes
-        lda pyard               ; the upgrades: at a yard
+        cmp #PI_DRIVE           ; the upgrades: at a yard, or at Halcyon Yard
+        lda pyard
+        bcs .hal
+        and #1
         cmp #1
+        rts
+.hal    and #2
+        cmp #2
         rts
 .yes    sec
         rts
@@ -375,8 +445,8 @@ PoSetCredit
         lda pt+1
         jmp StPut
 
-; PoUpCost: the upgrade pitem's price into mw (the shield's and the gun's go
-; up with each), its level into mk_x. Uses X, Y and mk_t.
+; PoUpCost: the upgrade pitem's price into mw (the shield's, the gun's and
+; the drive's go up with each), its level into mk_x. Uses X, Y and mk_t.
         SUBROUTINE
 PoUpCost
         lda pitem
@@ -395,6 +465,8 @@ PoUpCost
         ldy #1
         cpx #PI_SHIELD-PI_TANK
         bcc .t
+        cpx #PI_SCANNER-PI_TANK
+        beq .t
         ldy mk_x
         iny
 .t      lda mw
@@ -901,14 +973,27 @@ PoU16   lda #0
         adc #'0
         jmp TxtPut
 
+; The picture's columns: where each goes (rows 0-63 are indices 16-79) and
+; where it comes from.
+PoColLo .byte <(COL0+WOFF+16), <(COL1+WOFF+16), <(COL2+WOFF+16), <(COL3+WOFF+16)
+        .byte <(COL4+WOFF+16), <(COL5+WOFF+16), <(COL6+WOFF+16), <(COL7+WOFF+16)
+        .byte <(COL8+WOFF+16), <(COL9+WOFF+16), <(COL10+WOFF+16), <(COL11+WOFF+16)
+PoColHi .byte >(COL0+WOFF+16), >(COL1+WOFF+16), >(COL2+WOFF+16), >(COL3+WOFF+16)
+        .byte >(COL4+WOFF+16), >(COL5+WOFF+16), >(COL6+WOFF+16), >(COL7+WOFF+16)
+        .byte >(COL8+WOFF+16), >(COL9+WOFF+16), >(COL10+WOFF+16), >(COL11+WOFF+16)
+PoSrcLo .byte <(PortPic), <(PortPic+64), <(PortPic+128), <(PortPic+192), <(PortPic+256), <(PortPic+320)
+        .byte <(PortPic+384), <(PortPic+448), <(PortPic+512), <(PortPic+576), <(PortPic+640), <(PortPic+704)
+PoSrcHi .byte >(PortPic), >(PortPic+64), >(PortPic+128), >(PortPic+192), >(PortPic+256), >(PortPic+320)
+        .byte >(PortPic+384), >(PortPic+448), >(PortPic+512), >(PortPic+576), >(PortPic+640), >(PortPic+704)
+
 PoTenLo .byte <10, <100, <1000, <10000
 PoTenHi .byte >10, >100, >1000, >10000
 PoBit   .byte 1, 2, 4, 8, 16
 FuelPrice .byte FUEL_PRICE_1, FUEL_PRICE_2, FUEL_PRICE_3, FUEL_PRICE_4
         .byte FUEL_PRICE_5, FUEL_PRICE_6, FUEL_PRICE_7, FUEL_PRICE_8
-UpCostLo .byte <UP_TANK_COST, <UP_HOLD_COST, <UP_SHIELD_COST, <UP_GUN_COST
-UpCostHi .byte >UP_TANK_COST, >UP_HOLD_COST, >UP_SHIELD_COST, >UP_GUN_COST
-UpMax   .byte UP_TANK_MAX, UP_HOLD_MAX, UP_SHIELD_MAX, UP_GUN_MAX
+UpCostLo .byte <UP_TANK_COST, <UP_HOLD_COST, <UP_SHIELD_COST, <UP_GUN_COST, <UP_DRIVE_COST, <UP_SCANNER_COST
+UpCostHi .byte >UP_TANK_COST, >UP_HOLD_COST, >UP_SHIELD_COST, >UP_GUN_COST, >UP_DRIVE_COST, >UP_SCANNER_COST
+UpMax   .byte UP_TANK_MAX, UP_HOLD_MAX, UP_SHIELD_MAX, UP_GUN_MAX, UP_DRIVE_MAX, UP_SCANNER_MAX
 
 PStrTab
 PStr0 .byte 5
@@ -934,26 +1019,30 @@ PStr9 .byte 6
 PStr10 .byte 3
         .byte "GUN"
 PStr11 .byte 5
-        .byte "LEAVE"
-PStr12 .byte 4
-        .byte "BUY "
+        .byte "DRIVE"
+PStr12 .byte 7
+        .byte "SCANNER"
 PStr13 .byte 5
-        .byte "SELL "
+        .byte "LEAVE"
 PStr14 .byte 4
-        .byte " CR "
+        .byte "BUY "
 PStr15 .byte 5
+        .byte "SELL "
+PStr16 .byte 4
+        .byte " CR "
+PStr17 .byte 5
         .byte " EACH"
-PStr16 .byte 6
+PStr18 .byte 6
         .byte " HULL "
-PStr17 .byte 3
-        .byte "CR "
-PStr18 .byte 3
-        .byte " H "
 PStr19 .byte 3
+        .byte "CR "
+PStr20 .byte 3
+        .byte " H "
+PStr21 .byte 3
         .byte " F "
-PStr20 .byte 23
+PStr22 .byte 23
         .byte "UP/DOWN FIRE OK LEFT NO"
-PStr21 .byte 1
+PStr23 .byte 1
         .byte "/"
 PStrOff
         .byte PStr0-PStrTab
@@ -978,3 +1067,5 @@ PStrOff
         .byte PStr19-PStrTab
         .byte PStr20-PStrTab
         .byte PStr21-PStrTab
+        .byte PStr22-PStrTab
+        .byte PStr23-PStrTab

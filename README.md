@@ -69,7 +69,10 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
   - on the quadrant screen the stick steps through the worlds and CHART, and fire acts;
   - orbit: the world large in its kind's colour, farms' and capitals' bands drifting, DOCK and LEAVE; docking costs a day unless the ship is docked there already;
   - the port: the stick steps through the goods traded there, fuel, repairs, a yard's upgrades and LEAVE; fire asks how many, from the most, the stick up and down changes it, fire does it, left backs out. Prices move with the ship's own trades, as in the model.
-  Still to do in M3: the port's picture (blank for now), the moon and the pulsing light in orbit, the drive and scanner at Halcyon Yard, and the jobs board. The chart's dot now marks a port.
+  - the port's picture: a dock with the freighter on its pad and a beacon that blinks (`rom/tools/port_pic.py`, one picture for every port for now);
+  - the drive and the scanner at Halcyon Yard (F-6), and the chart's range following the drive;
+  - the chart's dot marks a charted quadrant with a port.
+  Still to do in M3: the moon and the pulsing light in orbit, and the jobs board.
 - **M4 to M7:** not started (`SPEC.md`, "Milestones").
 
 Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the second (2026-12-08) found six in its picture, which the tests of the record and the text could not see. All are fixed, and `rom/tests/test_picture.py` now checks the picture's variables and the chart's dots. The ship's log became 28 characters on 2026-12-08 (`SPEC.md`, "The ship's log").
@@ -114,7 +117,7 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 - **The 260-line frame at start-up.** The checker sees it at frame 51; the kit's own emulator sees 262 on every frame, so `make test` cannot. The cause is not found.
 - **Names cut at 24 columns.** In 38 of the 196 quadrants with worlds the names run past the line (H-1 needs 35).
 - **The stack has no room to spare.** Its lowest byte in the tests is `$F4`, the last it owns. A deeper call would write over a room's variables. The tests check it.
-- **The port's zero page has 2 bytes left,** and the fixed slice about 40. The port keeps its prices in RAM bank 3 to save zero page.
+- **The port is nearly full:** 1 byte of zero page and 15 bytes of its slice left. Its prices sit in RAM bank 3 and its picture in the orbit's slice. The jobs board will need a slice of its own.
 - **Holding the stick does not repeat** in the port's amount. The amount starts at the most, so it is rarely far from what is wanted.
 - **3E on real cartridges is untested.** `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
 - **In the model:** a job delivered can be taken again from its board after the log is read back in the same six days (the board's memory is not in the log). Small, and left.
@@ -122,6 +125,6 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 ### Next
 
 1. **Michael judges M2 in Stella.** Move the cursor, step the overlays, jump near and far, look at a written world (Tollgate is home, H-9). Anything he wants changed is M2 work.
-2. **The rest of M3:** the port's still picture with one moving thing, the moon (it needs a test, since the text holds both players and their missiles) and the pulsing light in orbit, the jobs board, and Halcyon Yard's drive and scanner.
+2. **The rest of M3:** the moon (it needs a test, since the text holds both players and their missiles) and the pulsing light in orbit, and the jobs board. Michael to judge the port's picture.
 3. **Before M5:** each Concord gate on the story (the scholar at Meridian, the drive at Halcyon Yard) needs a Drift route, or a player who sides with the Drift can be locked out of the search once cards move reputation.
 4. **M4:** relit Lantern Reach brings news a day ahead to the quadrants round it, capped to its reach and one day. It is in the spec, not yet in the model.
