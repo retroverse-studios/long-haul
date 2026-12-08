@@ -165,7 +165,7 @@ StLoad  sty t0
 ; MkMatch (market.inc's MkImpacts): the ship's trades (IMPACTS, RAM bank 3)
 ; of the good mk_g at the world mk_wid in the 8 days to mk_day, each as
 ; k = (|units| / 4) * (8 - age), $80 set if it was a purchase, in a list at
-; mk_e; how many in mk_buys. Here because the bank is read in the window
+; mk_e; how many in mk_h+1. Here because the bank is read in the window
 ; where the market's slice sits. Uses mk_h+1.
         SUBROUTINE
 MkMatch lda #STATE
@@ -222,7 +222,7 @@ MkMatch lda #STATE
         tay
         cpy #IMPACTS+48
         bne .l
-        stx mk_buys
+        stx mk_h+1
         lda curslice
         sta $3F
         rts

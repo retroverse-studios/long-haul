@@ -55,6 +55,7 @@ IMPACTS         = $88           ; 48: the ship's last 8 trades (game.Game.impact
                                 ; the world (2), the good, the units (+ sold, - bought), the day (2)
 IMP_NEXT        = $B8           ; the entry the next trade goes into, 0-7
 IMP_N           = 49            ; the bytes above, with IMP_NEXT
+PRICES          = $B9           ; 5: the port's prices today, each good (0: not traded here)
 
 ; The ship's block, offsets in it: what game.Game keeps that M2's zero page does not.
 SH_CREDIT       = 0             ; 2: credits, 0-65,000

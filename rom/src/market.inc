@@ -114,9 +114,9 @@ MkImpacts
         sta mk_kind
         lda MkImpHi,x
         sta mk_tech
-.e      ldx mk_buys
+.e      ldx mk_h+1          ; the trades found, counted down
         beq .sum
-        dec mk_buys
+        dec mk_h+1
         lda mk_e-1,x            ; k, and $80 if bought
         and #$7F
         tay
@@ -169,57 +169,58 @@ MkTrade sta mk_x                ; the units still to come
         sta mk_d
         sta mk_d+1
         sta mk_r                ; the units so far
-        sta mk_t                ; how far the price has moved
+        sta mk_tech
+        lda mk_p                ; this unit's price, before the floor of 1: mk_kind,
+        sta mk_kind             ; mk_tech (signed: a sale can take it below nought)
         lda mk_x
         beq .x
-.l      lda mk_buys
-        bne .buy
-        lda mk_p                ; selling: the price less the move, at least 1
-        sec
-        sbc mk_t
-        beq .one
-        bcs .add
-.one    lda #1
+.l      lda mk_tech
+        bmi .one
+        bne .val
+        lda mk_kind
+        bne .val
+.one    lda #1                  ; a sale's price is at least 1
+        ldx #0
+        beq .add
+.val    lda mk_kind
+        ldx mk_tech
 .add    clc
         adc mk_d
-        sta mk_d
-        bcc .n
-        inc mk_d+1
-        jmp .n
-.buy    lda mk_p                ; buying: the price and the move
-        clc
-        adc mk_t
-        sta mk_kind
-        lda #0
-        adc #0
-        sta mk_tech
-        lda mk_d
-        clc
-        adc mk_kind
-        sta mk_kind
-        lda mk_d+1
-        adc mk_tech
-        sta mk_tech             ; the total with this unit
+        sta mk_t
+        txa
+        adc mk_d+1              ; the total with this unit: mk_t, A
+        ldx mk_buys
+        beq .ok                 ; a sale has no limit
         cmp mk_e+1
         bcc .ok
         bne .x                  ; past the credits: stop
-        lda mk_kind
-        cmp mk_e
+        ldx mk_t
+        cpx mk_e
         beq .ok
         bcs .x
-.ok     lda mk_kind
+.ok     sta mk_d+1
+        lda mk_t
         sta mk_d
-        lda mk_tech
-        sta mk_d+1
-.n      inc mk_r
+        inc mk_r
         lda mk_r
         and #3
         bne .m
-        ldx mk_g                ; every 4 units, a step
-        lda mk_t
+        ldx mk_g                ; every 4 units, a step: up buying, down selling
+        lda mk_buys
+        beq .down
+        lda mk_kind
         clc
         adc MkUnit,x
-        sta mk_t
+        sta mk_kind
+        bcc .m
+        inc mk_tech
+        bne .m
+.down   lda mk_kind
+        sec
+        sbc MkUnit,x
+        sta mk_kind
+        bcs .m
+        dec mk_tech
 .m      dec mk_x
         bne .l
 .x      rts

@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 from model import galaxy as G      # noqa: E402
 from model import game as GM       # noqa: E402
+from model import market as M      # noqa: E402
 from model import rng              # noqa: E402
 
 TIER = {"sea": 0, "port": 1, "wild": 2, "edge": 3}
@@ -53,6 +54,12 @@ def const(seed, home):
     w(f"HOLD_MAX = {GM.HOLD_MAX}")
     w(f"HOLD_UP = {GM.HOLD_UP}")
     w(f"TANK_UP = {GM.TANK_UP}")
+    w(f"REPAIR_PRICE = {GM.REPAIR_PRICE}")
+    for i, p in enumerate(M.FUEL_PRICE):
+        w(f"FUEL_PRICE_{i + 1} = {p}")
+    for what in ("tank", "hold", "shield", "gun"):
+        w(f"UP_{what.upper()}_COST = {GM.UPGRADES[what][0]}")
+        w(f"UP_{what.upper()}_MAX = {GM.UPGRADE_MAX[what]}")
     w(f"REP_C_START = {Game_rep()[0]}")
     w(f"REP_D_START = {Game_rep()[1]}")
     w(f"N_WRITTEN = {len(G.WRITTEN)}")
