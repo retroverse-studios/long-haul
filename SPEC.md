@@ -24,7 +24,7 @@ Every screen is the lab kit's: a 96 by 80 picture or text in 24 columns, plus wh
 | --- | --- | --- |
 | Title | Set out, from the log, level, picture | Collateral's title |
 | The bridge | Home. Amber, four panes: status, quadrant, jobs, ship. SELECT steps the pane, fire acts on the pane | 4 |
-| The galaxy chart | 16 by 16 quadrants, coloured by an overlay (danger, news age, market, known), the cursor, the course | 1 |
+| The galaxy chart | 16 by 16 quadrants, coloured by an overlay (in reach, danger, market, news age), a dot for a port, the cursor, the course ("Settled (2026-12-08)") | 1 |
 | The jump | Code keyed in, the stars stream out, the tunnel, the flash | 6, `jump.gif` |
 | The quadrant | Its star, its worlds, a station, a nebula, danger marks | 7 |
 | In transit | Stars streaming, the day counting. A card can stop it | 2 |
@@ -290,6 +290,19 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 
 - **The ship's log is 28 characters** (see "The ship's log").
 - **A trade can lose, and the jump can be skipped** (see "Trade" and "Controls").
+- **The chart speaks in colour and a dot** (Michael: "use colour to communicate information as well as the card"; the player learns it by looking, or reads the two lines under the cursor). A quadrant on the chart is 9 dots by 7 lines, too small for a glyph, and each line can switch between three colours only. So a square has three levels of colour and a dot:
+  - **The colour answers the overlay's question,** and SELECT steps the question. Black is always uncharted.
+
+    | Overlay | Bright | Dim | When |
+    | --- | --- | --- | --- |
+    | In reach | A jump the drive and fuel allow | Charted, out of reach | M2, built |
+    | Danger | Wild | Calm | M2, built |
+    | Market | Pays well, as heard, for what is in the hold | Does not | M3 |
+    | News age | A day or two old | Older | M4 |
+
+  - **The dot marks a port,** somewhere to dock and refuel, on every overlay: fuel is what decides where a ship can go and come back from. In M2 it marks charted, which the colour already shows; it changes in M3, when ports exist.
+  - **The two lines under the cursor are the detail:** the place, its danger, the jump; from M3 the prices as heard and how old they are.
+  - Glyphs, if the squares prove too small, belong to the sector map (open question 3).
 
 ## Open questions
 
