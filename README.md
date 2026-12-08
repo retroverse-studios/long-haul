@@ -23,7 +23,7 @@ A space trader for the Atari 2600, in progress: M0 and M1 are done and M2, the g
 - **Orbit.** Text in a column beside a large disc needs a kernel of its own: the disc as playfield or a 48-dot sprite, the text as the kit draws it. To be tested.
 - **The bridge.** Four panes of 12 characters fit the kit's 24-column text, two across. Amber is one colour.
 - **The keypad.** Stella and the Harmony support the 12-key controller. The joystick must do everything as well.
-- **Size.** 128K as Collateral, or 256K. A seeded galaxy needs little room. Pictures of worlds, words and cards take the space.
+- **Size.** 128K as Collateral, or 256K, we thought at first. It is 32K (`SPEC.md`, "The machine"): a seeded galaxy needs little room. Pictures of worlds, words and cards take the space.
 
 ## Decisions
 

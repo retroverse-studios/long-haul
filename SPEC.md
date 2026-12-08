@@ -215,7 +215,7 @@ That is 136 bits, inside 140 (`model/log.py`). The log is written only while doc
 
 ## The machine
 
-- **A 3E cartridge of 256K:** 128 slices of 2K, and RAM in banks of 1K (32K at most). Stella and the Harmony cartridge run it.
+- **A 3E cartridge of 32K** (Michael, 2026-12-08: 32K if it will fit, for the most machines that run it): 16 slices of 2K, and RAM in banks of 1K. The galaxy comes from the seed, so the size goes on code and words. On 2026-12-08, M2 used 5 slices and the fixed one, about 11K; 9 slices, 18K, were empty. The words and cards of M5 and M6 are the risk. If they will not fit, the same code grows to 64K by adding slices, but that is a decision to bring back, not to take.
 - **The lab kit,** vendored as Collateral does it, and Collateral's own code where it fits: the text, the card room and deck compiler, the delay, the log, the sound.
 - **New code:** the starfield and tunnel, the quadrant generator and its view, the planet beside text, a still picture with one moving thing.
 
