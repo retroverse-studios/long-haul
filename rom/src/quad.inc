@@ -6,8 +6,8 @@
 ; the middle), the flash, and the star growing in as the stars slow. Meanwhile
 ; the register walks to the quadrant (GalSeek) and is decoded into the record,
 ; a world at a time, and the two lines are built from it. Entered without it
-; (fire on the ship's own quadrant), the quadrant is simply there. Fire goes
-; back to the chart.
+; (fire on the ship's own quadrant), the quadrant is simply there. Fire in
+; the jump skips the rest of it; fire on the quadrant goes back to the chart.
 ;
 ; The picture is m0/galaxy's kernel in 15 bands of 8 lines. Under it the kit's
 ; registers are put back, and the players set where its text has them.
@@ -309,8 +309,16 @@ QuInput lda btnNew
         sta nextroom
         rts
 .r      lda btnNew
-        bpl .x                  ; fire: back to the chart
-        lda #ROOM_CHART
+        bpl .x
+        lda phase               ; fire in the jump: straight to the quadrant,
+        cmp #P_CRUISE           ; as the arrival's last frame leaves it
+        beq .back
+        lda #P_ARRIVE
+        sta phase
+        lda #ARRIVE_FRAMES-1
+        sta ptime
+        rts
+.back   lda #ROOM_CHART         ; fire on the quadrant: back to the chart
         sta nextroom
 .x      rts
 

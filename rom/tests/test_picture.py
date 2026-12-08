@@ -6,7 +6,8 @@ The quadrant's worlds, station and nebula are switched by three variables
 the kernel reads on every line (wmask, smask, nbase), and the count of
 worlds by a fourth (wnusiz). They must be off in deep space and the model's
 once the ship is there, after a jump as much as after a look. The chart's
-dots must sit inside their quadrants, a dot for each charted one. Two texts
+dots must sit inside their quadrants, a dot for each charted one. Fire in
+the jump must skip to the quadrant. Two texts
 the other tests never reach: the fuel refusal, and a day past 999.
 """
 import os
@@ -122,6 +123,23 @@ def main():
         lab.until(lambda: lab.z("ldirty") == 0, 120, "the day")
         got = lab.text(lab.sym["KN_ROW"])
         r.append((as_seen(f" DAY {d} ") in got, f"day {d}: \"{got}\""))
+
+    lab.look(7, 8)                       # fire in the jump skips it
+    lab.back()
+    for n in ("fuel",):
+        lab.poke(n, 20)
+    lab.press("R")
+    lab.press(fire=True)
+    lab.until(lambda: lab.z("room") == 1 and lab.z("clearing") == 0, 120, "the jump")
+    lab.frames(10)
+    lab.press(fire=True)
+    lab.frames(3)
+    skipped = lab.z("phase") == 3 and lab.z("room") == 1
+    lab.until(lab.quad_ready, 300, "the quadrant after the skip")
+    q = gal[8][8]
+    r.append((skipped and masks(lab) == want_masks(q) and lab.z("psize") == lab.z("tsize"),
+              f"fire in deep space: the quadrant at once (phase {lab.z('phase')}, the picture {masks(lab)})"))
+    lab.back()
 
     rows = []                            # the background stars: not all on one line
     with open(os.path.join(ROM_DIR, "build", "gen", "q_tables.inc")) as f:
