@@ -4,7 +4,7 @@ Written 2026-12-02, after the mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`, `
 
 ## The game in a paragraph
 
-A space trader for the Atari 2600 with a galaxy too big to see at once. You fly a small freighter across 256 quadrants of a galaxy made from a seed. You plot a course, watch the stars stream past, arrive, take the ship into orbit and dock. You trade, take work from people in bars, and follow stories from world to world. News travels at the speed of ships: everything you know about a far quadrant is as old as the trip that brought it. Some of the galaxy is written by hand, a few dozen worlds with people and quests. The rest is made from a seed, so the cartridge holds the rules rather than the map. A password of 20 letters keeps your game.
+A space trader for the Atari 2600 with a galaxy too big to see at once. You fly a small freighter across 256 quadrants of a galaxy made from a seed. You plot a course, watch the stars stream past, arrive, take the ship into orbit and dock. You trade, take work from people in bars, and follow stories from world to world. News travels at the speed of ships: everything you know about a far quadrant is as old as the trip that brought it. Some of the galaxy is written by hand, a few dozen worlds with people and quests. The rest is made from a seed, so the cartridge holds the rules rather than the map. A password of 28 characters keeps your game.
 
 ## What makes it this game
 
@@ -39,7 +39,7 @@ Every screen is the lab kit's: a 96 by 80 picture or text in 24 columns, plus wh
 - **SELECT** steps the bridge's panes, or the chart's overlays.
 - **RESET** goes back to the title.
 - **The left difficulty switch** switches the picture between scanlines and flicker, at any time.
-- **The keypad, on screen and in the hand.** Codes, amounts and the log are keyed on a 12-key pad (mock-up 5). On screen, the stick moves over the keys and fire presses one, as on a phone. With Atari's 12-key controller in the second port, its keys press them directly. The controller is an option, never needed.
+- **The keypad, on screen and in the hand.** Codes and amounts are keyed on a 12-key pad (mock-up 5). On screen, the stick moves over the keys and fire presses one, as on a phone. With Atari's 12-key controller in the second port, its keys press them directly. The controller is an option, never needed.
 
 ## The galaxy
 
@@ -191,7 +191,7 @@ The other four, briefly. **The Last Beacon** is the strong second: a courier, a 
 
 ## The ship's log
 
-For a cartridge on a real console only: an emulator saves the game itself. Digits only, so it can be keyed on the keypad, on screen or in the hand (settled 2026-12-02). Each group of four digits holds 13 bits (4 digits reach 9,999; 13 bits are 8,191), which the 6507 converts a group at a time. Thirteen groups, 52 digits, hold 169 bits, shown three or four groups to a line. On a console, a SaveKey in the second port could keep the game instead (**open**, it shares the port with the keypad). The galaxy is rebuilt from the seed, so the log holds only:
+For a cartridge on a real console only: an emulator saves the game itself. 28 characters in seven groups of four, picked with the stick (settled 2026-12-08, Michael: "that feels like better UX"; before that it was 52 digits for the keypad). Each character holds 5 bits: the 26 letters and the digits 2 to 7, so there is no 0 or 1 to mistake for O or I, and the 6507 needs no division. On a console, a SaveKey in the second port could keep the game instead (**open**, it shares the port with the keypad). The galaxy is rebuilt from the seed, so the log holds only:
 
 | What | Bits |
 | --- | --- |
@@ -201,7 +201,6 @@ For a cartridge on a real console only: an emulator saves the game itself. Digit
 | The day (to 2,047) | 11 |
 | Credits, in tens | 13 |
 | Fuel and hull | 10 |
-| Cargo: 5 goods | 25 |
 | Upgrades: tank, hold, shields, gun, drive, scanner | 9 |
 | Story flags | 24 |
 | Experience (rank follows from it) | 9 |
@@ -210,7 +209,7 @@ For a cartridge on a real console only: an emulator saves the game itself. Digit
 | Beacons lit | 6 |
 | A check | 8 |
 
-That is 161 bits, inside 169 (`model/log.py`). The log is written only while docked with no work in the hold. If the deck needs more flags, the code grows a group.
+That is 136 bits, inside 140 (`model/log.py`). The log is written only while docked with no work aboard and an empty hold: the cargo is not kept, so the player sells before saving. If the deck needs more flags, the code grows a group.
 
 ## The machine
 
@@ -260,8 +259,8 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 - **The cast:** you, the robot (the cartographer's copilot, the interface) and the dealer. No crew beyond.
 - **The powers:** the Concord and the Drift, and the independents between.
 - **The worlds:** 24 in three tiers, ports, wild space and the edge, each with one thing only it has.
-- **The log:** digits only, 13 groups of four, for a cartridge on a console.
-- **The keypad:** an option. On screen, the stick presses its keys, as on a phone, for codes and the log.
+- **The log:** 28 characters, seven groups of four, for a cartridge on a console (2026-12-08; it was 52 digits).
+- **The keypad:** an option. On screen, the stick presses its keys, as on a phone, for codes and amounts.
 - **Fights:** cards.
 - **The name:** Long Haul.
 - **The story:** The Cartographer's Ghost, with the followers as wrecks; the cartographer stayed inside and is the seal, the ship is the key (see "The ship and ORRY").

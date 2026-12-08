@@ -1,26 +1,29 @@
-"""The ship's log: a password of digits, for a cartridge on a console (decisions 3).
+"""The ship's log: a password of letters, for a cartridge on a console (decisions 3).
 
-Docked, with no work aboard, the log gives 13 groups of 4 digits. Each
-group holds 13 bits (4 digits reach 9,999; 13 bits are 8,191), which the
-6507 turns into digits a group at a time; a group over 8,191 is refused.
-169 bits, of which LAYOUT uses 160, the rest 0.
+Docked, with no work aboard and an empty hold, the log gives 7 groups of 4
+characters. Each character holds 5 bits: the 26 letters and the digits 2 to
+7, so no 0 or 1 to mistake for O or I. 140 bits, of which LAYOUT uses 136,
+the rest 0.
 
 The world is a function of the seed and the day (decisions 1), so the
 galaxy, its prices, its raiders and its job boards come back exactly as
 they were. What is lost: the markets the ship has sold into lately
 (impacts), and which quadrants outside the Concord's were charted, kept
 only as the 16 regions of 4 by 4 that had any charted (restored whole).
+The hold is not kept, which is why it must be empty.
 """
 from . import galaxy as G
 from . import game as GM
 from . import market as M
 
-GROUPS, GROUP_BITS = 13, 13
+GROUPS, GROUP_LEN, CHAR_BITS = 7, 4, 5
+GROUP_BITS = GROUP_LEN * CHAR_BITS
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 XP_MAX = 511
 
 # (field, bits), in order
 LAYOUT = [("seed", 16), ("pos", 8), ("slot", 2), ("day", 11), ("credit", 13),
-          ("fuel", 5), ("hull", 5)] + [(f"g{i}", 5) for i in range(M.N_GOODS)] + [
+          ("fuel", 5), ("hull", 5),
           ("tank", 1), ("hold", 1), ("shield", 2), ("gun", 2), ("drive", 2), ("scanner", 1),
           ("flags", 24), ("xp", 9), ("rep_c", 2), ("rep_d", 2), ("regions", 16),
           ("beacons", 6), ("check", 8)]
@@ -29,7 +32,8 @@ assert TOTAL <= GROUPS * GROUP_BITS, TOTAL
 
 
 def can_log(g):
-    return not g.over and g.card is None and g.docked is not None and not g.jobs
+    return (not g.over and g.card is None and g.docked is not None and not g.jobs
+            and not any(g.goods))
 
 
 def fields(g):
@@ -45,8 +49,6 @@ def fields(g):
          "flags": sum(1 << i for i, f in enumerate(GM.STORY_FLAGS) if f in g.flags),
          "xp": min(g.xp, XP_MAX), "rep_c": g.rep["concord"], "rep_d": g.rep["drift"],
          "regions": regions, "beacons": beacons}
-    for i in range(M.N_GOODS):
-        v[f"g{i}"] = g.goods[i]
     for k in ("tank", "hold", "shield", "gun", "drive", "scanner"):
         v[k] = g.up[k]
     return v
@@ -83,7 +85,7 @@ def unpack(bits):
 
 
 def code(g):
-    """The log as 13 groups of 4 digits."""
+    """The log as 7 groups of 4 characters."""
     v = fields(g)
     v["check"] = 0
     bits = pack(v)
@@ -91,21 +93,24 @@ def code(g):
     groups = []
     for i in range(GROUPS):
         shift = GROUP_BITS * (GROUPS - 1 - i)
-        groups.append(f"{(bits >> shift) & 0x1FFF:04d}")
+        n = (bits >> shift) & ((1 << GROUP_BITS) - 1)
+        groups.append("".join(ALPHABET[n >> CHAR_BITS * (GROUP_LEN - 1 - j) & 31]
+                              for j in range(GROUP_LEN)))
     return " ".join(groups)
 
 
 def read(text):
     """The fields, or None if the code is not one the log could have made."""
     groups = text.split()
-    if len(groups) != GROUPS or any(len(x) != 4 or not x.isdigit() for x in groups):
+    if len(groups) != GROUPS or any(len(x) != GROUP_LEN for x in groups):
         return None
     bits = 0
-    for x in groups:
-        n = int(x)
-        if n > 0x1FFF:
+    for ch in "".join(groups):
+        if ch not in ALPHABET:
             return None
-        bits = bits << GROUP_BITS | n
+        bits = bits << CHAR_BITS | ALPHABET.index(ch)
+    if bits & ((1 << GROUPS * GROUP_BITS - TOTAL) - 1):
+        return None
     v = unpack(bits)
     if v["check"] != check_of(bits):
         return None
@@ -125,7 +130,6 @@ def restore(text):
         return None
     g.pos, g.docked = pos, worlds[v["slot"]]
     g.day, g.credit, g.fuel, g.hull = v["day"], v["credit"] * 10, v["fuel"], v["hull"]
-    g.goods = [v[f"g{i}"] for i in range(M.N_GOODS)]
     for k in ("tank", "hold", "shield", "gun", "drive", "scanner"):
         g.up[k] = v[k]
     g.flags = {f for i, f in enumerate(GM.STORY_FLAGS) if v["flags"] >> i & 1}

@@ -122,16 +122,16 @@ def test_log_round_trip_and_refusals():
         g = GM.Game(seed)
         p = P.Story(seed)
         while not g.over and g.day < 300:
-            if L.can_log(g) and g.day % 7 == 0:
+            if L.can_log(g):
                 c = L.code(g)
-                assert len(c.split()) == 13
+                assert len(c.split()) == 7 and len(c) == 34
                 r = L.restore(c)
                 assert r is not None
                 assert (r.pos, r.docked.wid, r.day, r.fuel, r.hull, r.goods, r.up, r.flags, r.rep, r.lit) == \
                        (g.pos, g.docked.wid, g.day, g.fuel, g.hull, g.goods, g.up, g.flags, g.rep, g.lit)
                 assert r.credit == g.credit // 10 * 10 and r.xp == min(g.xp, L.XP_MAX)
                 assert r.price(r.docked, M.GRAIN) == M.price(g.seed, g.docked, M.GRAIN, g.day)
-                bad = c[:5] + str((int(c[5]) + 1) % 10) + c[6:]
+                bad = c[:5] + L.ALPHABET[(L.ALPHABET.index(c[5]) + 1) % 32] + c[6:]
                 assert L.read(bad) is None
                 seen += 1
             g.act(p.choose(g))
