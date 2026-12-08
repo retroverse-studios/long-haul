@@ -62,6 +62,12 @@ def const(seed, home):
         w(f"UP_{what.upper()}_MAX = {GM.UPGRADE_MAX[what]}")
     w(f"REP_C_START = {Game_rep()[0]}")
     w(f"REP_D_START = {Game_rep()[1]}")
+    gal = G.galaxy(seed)                 # the ports: a quadrant with a world to dock at,
+    for i in range(32):                  # a bit each, as the charted map (StBit's order)
+        y, half = i // 2, i % 2
+        b = sum(0x80 >> k for k in range(8)
+                if any(w.market for w in gal[y][half * 8 + k].worlds))
+        w(f"PORTMAP_{i} = ${b:02X}")
     w(f"N_WRITTEN = {len(G.WRITTEN)}")
     w(f"NAME_MAX = 8                    ; galaxy.name_from: letters at most")
     w(f"CONCORD_X = {G.CONCORD_CENTRE[0]}")

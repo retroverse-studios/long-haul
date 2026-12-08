@@ -288,6 +288,14 @@ ChColours
 OvlCol1 .byte $96,$C4           ; chart: blue-grey; danger: calm, green
 OvlCol2 .byte $8E,$38           ; chart: in reach, light blue; danger: wild, red
 
+; PortMapL, PortMapR: the quadrants with a world to dock at (a market), a bit
+; each as the charted map has them, rows 0-15, the left and right eights.
+; From the model by tools/galaxy.py: the galaxy is the cartridge's seed's.
+PortMapL .byte PORTMAP_0, PORTMAP_2, PORTMAP_4, PORTMAP_6, PORTMAP_8, PORTMAP_10, PORTMAP_12, PORTMAP_14
+        .byte PORTMAP_16, PORTMAP_18, PORTMAP_20, PORTMAP_22, PORTMAP_24, PORTMAP_26, PORTMAP_28, PORTMAP_30
+PortMapR .byte PORTMAP_1, PORTMAP_3, PORTMAP_5, PORTMAP_7, PORTMAP_9, PORTMAP_11, PORTMAP_13, PORTMAP_15
+        .byte PORTMAP_17, PORTMAP_19, PORTMAP_21, PORTMAP_23, PORTMAP_25, PORTMAP_27, PORTMAP_29, PORTMAP_31
+
 ; ChWriteRow: the row scanned into buf, with its dots, into the kernel.
         SUBROUTINE
 ChWriteRow
@@ -295,13 +303,16 @@ ChWriteRow
         txa
         asl
         jsr StChartByte
-        sta t0                  ; its first eight quadrants
         ldx scanrow
+        and PortMapL,x          ; a dot where it is charted and has a port
+        sta t0                  ; its first eight quadrants
         txa
         asl
         clc
         adc #1
         jsr StChartByte
+        ldx scanrow
+        and PortMapR,x
         sta mb                  ; the other eight
         lda #0
         ldx #5

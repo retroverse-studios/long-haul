@@ -6,7 +6,8 @@ The quadrant's worlds, station and nebula are switched by three variables
 the kernel reads on every line (wmask, smask, nbase), and the count of
 worlds by a fourth (wnusiz). They must be off in deep space and the model's
 once the ship is there, after a jump as much as after a look. The chart's
-dots must sit inside their quadrants, a dot for each charted one. Fire in
+dots must sit inside their quadrants, a dot for each charted one with a
+port (a world with a market, as the model has it). Fire in
 the jump must skip to the quadrant. Two texts
 the other tests never reach: the fuel refusal, and a day past 999.
 """
@@ -37,6 +38,10 @@ def dots_of(b):
     return lit
 
 
+PORTS = {(x, y) for y, row in enumerate(GAL.galaxy(SEED)) for x, q in enumerate(row)
+         if any(w.market for w in q.worlds)}
+
+
 def dots_ok(lab):
     bad = []
     st = lab.m.e3ram[lab.sym["STATE"]]
@@ -45,7 +50,7 @@ def dots_ok(lab):
         at = lab.sym["CkDots"] - 0xF000 + 8 * (y & 7) + 2
         got = dots_of(bank[at:at + 5])
         want = {PIX[x] for x in range(16)
-                if st[lab.sym["CHARTED"] + ((y * 16 + x) >> 3)] & (0x80 >> (x & 7))}
+                if st[lab.sym["CHARTED"] + ((y * 16 + x) >> 3)] & (0x80 >> (x & 7)) and (x, y) in PORTS}
         if got != want:
             bad.append(f"row {y + 1}: dots at {sorted(got)}, want {sorted(want)}")
     return bad
@@ -71,7 +76,7 @@ def main():
     inside = all(16 + 9 * x <= 4 * p and 4 * p + 3 <= 24 + 9 * x for x, p in enumerate(PIX))
     r.append((inside, "each dot's pixel is inside its quadrant's 9 clocks"))
     bad = dots_ok(lab)
-    r.append((not bad, "the chart's dots: one in each charted quadrant" + ("; " + "; ".join(bad[:4]) if bad else "")))
+    r.append((not bad, "the chart's dots: one in each charted quadrant with a port" + ("; " + "; ".join(bad[:4]) if bad else "")))
 
     lab.look(7, 8)                       # the star and the worlds where QuPlace puts them:
     last = {}                            # the last RESP0 and RESP1 before the picture are its

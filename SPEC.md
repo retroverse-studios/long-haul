@@ -302,7 +302,7 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
     | Market | Pays well, as heard, for what is in the hold | Does not | M3 |
     | News age | A day or two old | Older | M4 |
 
-  - **The dot marks a port,** somewhere to dock and refuel, on every overlay: fuel is what decides where a ship can go and come back from. In M2 it marks charted, which the colour already shows; it changes in M3, when ports exist.
+  - **The dot marks a port,** somewhere to dock and refuel, on every overlay: fuel is what decides where a ship can go and come back from. In M2 it marked charted, which the colour already shows; since M3 (2026-12-08) it marks a charted quadrant with a world that has a market, 158 of the 256 in the cartridge's galaxy.
   - **The two lines under the cursor are the detail:** the place, its danger, the jump; from M3 the prices as heard and how old they are.
   - Glyphs, if the squares prove too small, belong to the sector map (open question 3).
 
