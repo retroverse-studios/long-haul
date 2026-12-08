@@ -36,6 +36,7 @@ Every screen is the lab kit's: a 96 by 80 picture or text in 24 columns, plus wh
 ### Controls
 
 - **The stick and fire.** Everything can be done with them.
+- **Fire in the jump** skips the rest of it, straight to the quadrant (Michael, 2026-12-08: the jump "might get annoying" after a while).
 - **SELECT** steps the bridge's panes, or the chart's overlays.
 - **RESET** goes back to the title.
 - **The left difficulty switch** switches the picture between scanlines and flicker, at any time.
@@ -105,6 +106,7 @@ Collateral's history and delay rules, at galaxy scale:
 
 - **Goods:** 4 to 6. **Open**: grain, ore, parts, medicine, luxuries, contraband (which the patrol fines).
 - **Prices** by the world's kind and tech, drifting each day, with shortages that start and fade. A world's market is known at the delay.
+- **A trade can lose** (Michael, 2026-12-08). The dearest a world asks for a good is above the least another pays, so a run on old news is a bet, not a sure thing. The price moves as a sale goes, a step every four units, down when selling and up when buying.
 - **The hold**, credits and fuel as Collateral has them, with bigger numbers.
 
 ## The ship
@@ -283,6 +285,11 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
   - **The cartographer wants to be relieved.** That is why the ship, the key, was sent out and not scuttled, and it gives the endings their cost: seal means taking the cartographer's place, open means letting tomorrow out.
   - **Lantern Reach carried tomorrow's news.** That is why the Concord put it out. Relit, it brings early news back to the quadrants round it: their news reads a day ahead (a negative age on the chart). To be capped when it is built in M4, the beacon's reach and one day only, so traders cannot farm it.
   - **The edge needs the strongest drive** for its power, not its range. No change to the model.
+
+## Settled (2026-12-08)
+
+- **The ship's log is 28 characters** (see "The ship's log").
+- **A trade can lose, and the jump can be skipped** (see "Trade" and "Controls").
 
 ## Open questions
 

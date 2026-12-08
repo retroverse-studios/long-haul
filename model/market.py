@@ -31,6 +31,9 @@ IMPACT_DAYS = 8                 # and the step fades in this many days
 RAID_DAYS = 5                   # raiders move on this often
 JOB_DAYS = 6                    # a board changes this often
 FUEL_PRICE = [8, 7, 6, 6, 5, 5, 4, 4]      # by tech 1-8
+ASK = 7                         # a world asks this many tenths of the base for what it makes
+PAY = 10                        # and pays this many tenths for what it buys
+DRIFT = 16                       # prices drift up to this many fortieths of the base either way (a power of 2)
 
 
 def trades(w, g):
@@ -44,15 +47,18 @@ def shortage(seed, w, g, day):
     """The extra a world short of g pays on this day, or 0."""
     if not trades(w, g)[1]:
         return 0
-    epoch = day // SHORT_EPOCH
-    h = rng.mix(seed, w.wid, g, epoch, 0x51)
-    if h & 15:
-        return 0
-    start = epoch * SHORT_EPOCH + (h >> 4) % (SHORT_EPOCH - 2)
-    age = day - start
-    if not 0 <= age < SHORT_DAYS:
-        return 0
-    return BASE[g] - age * BASE[g] // SHORT_DAYS
+    extra = 0
+    for epoch in (day // SHORT_EPOCH, day // SHORT_EPOCH - 1):   # one may run on into the next
+        if epoch < 0:
+            continue
+        h = rng.mix(seed, w.wid, g, epoch, 0x51)
+        if h & 15:
+            continue
+        start = epoch * SHORT_EPOCH + (h >> 4) % (SHORT_EPOCH - 2)
+        age = day - start
+        if 0 <= age < SHORT_DAYS:
+            extra = max(extra, BASE[g] - age * BASE[g] // SHORT_DAYS)
+    return extra
 
 
 def price(seed, w, g, day, impacts=()):
@@ -61,9 +67,9 @@ def price(seed, w, g, day, impacts=()):
     if not (sells or buys):
         return 0
     b = BASE[g]
-    p = b * 6 // 10 if sells else b * 13 // 10
+    p = b * ASK // 10 if sells else b * PAY // 10
     p += (8 - w.tech) * b // 40 if sells else 0          # low tech makes dearly
-    drift = (rng.mix(seed, w.wid, g, day // DRIFT_DAYS) & 15) - 8
+    drift = (rng.mix(seed, w.wid, g, day // DRIFT_DAYS) & (2 * DRIFT - 1)) - DRIFT
     p += drift * b // 40
     p += shortage(seed, w, g, day)
     for wid, good, amount, when in impacts:   # amount: units the ship sold here (+) or bought (-)
@@ -72,6 +78,18 @@ def price(seed, w, g, day, impacts=()):
             fade = IMPACT_DAYS - (day - when)
             p += (-1 if amount > 0 else 1) * steps * b * fade // (20 * IMPACT_DAYS)
     return max(1, p)
+
+
+def trade(seed, w, g, n, day, impacts=(), selling=True):
+    """What n units fetch (selling) or cost (buying), all told. The price moves
+    as the trade goes: a step of a twentieth of the base every IMPACT_STEP
+    units, down when selling, up when buying, as the impact it leaves."""
+    p, step = price(seed, w, g, day, impacts), BASE[g] // 20
+    total = 0
+    for i in range(n):
+        k = i // IMPACT_STEP * step
+        total += max(1, p - k) if selling else p + k
+    return total
 
 
 def raiders(seed, pos, base_danger, day):

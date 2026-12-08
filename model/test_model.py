@@ -147,3 +147,72 @@ def test_log_keeps_a_late_day():
 def test_what_the_cartridge_must_keep_is_small():
     g = P.play(9, P.Trader, days=200)
     assert len(g.impacts) <= GM.MAX_IMPACTS and len(g.jobs) <= GM.MAX_JOBS
+
+
+def test_a_shortage_runs_its_days():
+    seed = 7
+    for w in G.markets(seed)[:40]:
+        for gd in range(M.N_GOODS):
+            run = 0
+            for day in range(0, 400):            # day 0: a run there may have begun before
+                if M.shortage(seed, w, gd, day):
+                    run += 1
+                elif run and day - run > 0:
+                    assert run >= M.SHORT_DAYS, (w.name, gd, day, run)
+                    run = 0
+                else:
+                    run = 0
+
+
+def test_old_news_can_lose():
+    """For every good, the dearest a world asks is above the least one pays."""
+    seed = 5
+    for gd in range(M.N_GOODS):
+        asks, pays = [], []
+        for w in G.markets(seed):
+            sells, buys = M.trades(w, gd)
+            for day in range(1, 200, 4):
+                (asks if sells else pays if buys else []).append(M.price(seed, w, gd, day))
+        assert max(asks) > min(pays), (M.GOODS[gd], max(asks), min(pays))
+
+
+def test_the_price_moves_as_a_sale_goes():
+    g = GM.Game(2)
+    w = next(m for m in G.markets(g.seed) if M.trades(m, M.ORE)[1])
+    p = M.price(g.seed, w, M.ORE, 40)
+    assert M.trade(g.seed, w, M.ORE, M.IMPACT_STEP, 40) == M.IMPACT_STEP * p
+    assert M.trade(g.seed, w, M.ORE, 12, 40) < 12 * p
+    assert M.trade(g.seed, w, M.ORE, 12, 40, selling=False) > 12 * p
+
+
+def test_the_log_refuses_what_no_game_reaches():
+    g = GM.Game(4)
+    good = L.fields(g)
+    assert L.read(L.encode(good)) is not None
+    for k, v in [("drive", 3), ("credit", 8000), ("fuel", 25),
+                 ("hull", 0), ("flags", 0b101), ("beacons", 0), ("day", 0)]:
+        bad = dict(good, **{k: v})
+        assert L.read(L.encode(bad)) is None, k
+    w = next(i for i, x in enumerate(g.quad().worlds) if not x.market) if \
+        any(not x.market for x in g.quad().worlds) else None
+    if w is not None:
+        assert L.read(L.encode(dict(good, slot=w))) is None
+
+
+def test_reading_a_log_twice_deals_new_coins():
+    g = GM.Game(6)
+    c = L.code(g)
+    a, b = L.restore(c, noise=17), L.restore(c, noise=200)
+    assert [a.coin.rand8() for _ in range(4)] != [b.coin.rand8() for _ in range(4)]
+
+
+def test_a_board_gives_one_job_until_it_turns_over():
+    for seed in range(1, 40):
+        g = GM.Game(seed)
+        if not g.allowed(("take",)):
+            continue
+        g.act(("take",))
+        g.jobs = []                                 # as if delivered at once
+        assert not g.allowed(("take",))
+        return
+    raise AssertionError("no board with a job to take")

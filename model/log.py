@@ -15,6 +15,7 @@ The hold is not kept, which is why it must be empty.
 from . import galaxy as G
 from . import game as GM
 from . import market as M
+from . import rng
 
 GROUPS, GROUP_LEN, CHAR_BITS = 7, 4, 5
 GROUP_BITS = GROUP_LEN * CHAR_BITS
@@ -86,8 +87,11 @@ def unpack(bits):
 
 def code(g):
     """The log as 7 groups of 4 characters."""
-    v = fields(g)
-    v["check"] = 0
+    return encode(fields(g))
+
+
+def encode(v):
+    v = dict(v, check=0)
     bits = pack(v)
     bits |= check_of(bits) << (GROUPS * GROUP_BITS - TOTAL)
     groups = []
@@ -114,20 +118,47 @@ def read(text):
     v = unpack(bits)
     if v["check"] != check_of(bits):
         return None
-    if v["pos"] >= G.W * G.H or v["fuel"] > GM.FUEL_MAX + GM.TANK_UP or v["hull"] > GM.HULL_MAX:
+    if not possible(v):
         return None
     return v
 
 
-def restore(text):
+def possible(v):
+    """Could a game have reached this? A code that passes its check but not
+    this was keyed wrong or made up: the cartridge must not read past its
+    tables on it."""
+    pos = (v["pos"] % G.W, v["pos"] // G.W)
+    if pos in G.BLIND or v["day"] == 0:
+        return False
+    if v["drive"] >= len(GM.DRIVE_RANGE) or any(v[k] > GM.UPGRADE_MAX[k] for k in GM.UPGRADE_MAX):
+        return False
+    if v["credit"] * 10 > GM.CREDIT_MAX or v["hull"] == 0 or v["hull"] > GM.HULL_MAX:
+        return False
+    if v["fuel"] > GM.FUEL_MAX + GM.TANK_UP * v["tank"]:
+        return False
+    if v["flags"] & (v["flags"] + 1):            # the spine is walked in order
+        return False
+    if v["flags"] >= 1 << len(GM.STORY_FLAGS):
+        return False
+    for i, (_, lit, _) in enumerate(G.BEACONS):
+        if lit and not v["beacons"] >> i & 1:   # the Concord's are lit from the start
+            return False
+    if v["beacons"] >= 1 << len(G.BEACONS):
+        return False
+    worlds = G.quadrant(v["seed"] or rng.START, pos).worlds
+    return v["slot"] < len(worlds) and worlds[v["slot"]].market
+
+
+def restore(text, noise=0):
+    """The game the code keeps. noise starts the coin: the cartridge gives
+    the frame count when the code is accepted, so reading the same code
+    twice does not deal the same raids and fights again."""
     v = read(text)
     if v is None:
         return None
-    g = GM.Game(v["seed"])
+    g = GM.Game(v["seed"], noise=noise)
     pos = (v["pos"] % G.W, v["pos"] // G.W)
     worlds = G.quadrant(g.seed, pos).worlds
-    if v["slot"] >= len(worlds):
-        return None
     g.pos, g.docked = pos, worlds[v["slot"]]
     g.day, g.credit, g.fuel, g.hull = v["day"], v["credit"] * 10, v["fuel"], v["hull"]
     for k in ("tank", "hold", "shield", "gun", "drive", "scanner"):

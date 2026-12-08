@@ -154,9 +154,10 @@ class Trader:
             if not M.trades(w, gd)[0]:
                 continue
             p = g.price(w, gd)
-            units = min(g.room(), cash // p) if p else 0
+            units = g.can_buy(gd, cash) if cash > 0 else 0
             if units <= 0:
                 continue
+            p = g.cost(gd, units) // units          # the average, as the price rises
             sale = self.best_sale(g, gd, units, p)
             if sale and (best is None or sale[0] > best[0]):
                 best = (sale[0], gd, units, sale[1])

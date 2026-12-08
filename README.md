@@ -73,7 +73,7 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 
 | What | Command | From |
 | --- | --- | --- |
-| Model tests (15) | `python3 -m pytest model` | the root |
+| Model tests (21) | `python3 -m pytest model` | the root |
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
@@ -110,11 +110,11 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 - **Names cut at 24 columns.** In 38 of the 196 quadrants with worlds the names run past the line (H-1 needs 35).
 - **The stack has no room to spare.** Its lowest byte in the tests is `$F4`, the last it owns. A deeper call in M3 would write over a room's variables.
 - **3E on real cartridges is untested.** `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
-- **In the model:** a trade can never lose (the dearest buying price of each good is under its least selling price), which is why the trader gets too rich; shortages are cut off at the 12-day boundary; the log accepts states the game cannot reach; the coin restarts when a log is read back.
+- **In the model:** a job delivered can be taken again from its board after the log is read back in the same six days (the board's memory is not in the log). Small, and left.
 
 ### Next
 
 1. **Michael judges M2 in Stella.** Move the cursor, step the overlays, jump near and far, look at a written world (Tollgate is home, H-9). Anything he wants changed is M2 work.
-2. **M3, worlds and ports:** orbit (the M0 orbit kernel, with each world's motion by its kind; the moon needs a test, since the text holds both players and their missiles), docking, the market, the yard. Tune the spreads here and watch `python3 -m model.sim`.
+2. **M3, worlds and ports:** orbit (the M0 orbit kernel, with each world's motion by its kind; the moon needs a test, since the text holds both players and their missiles), docking, the market, the yard. The prices were retuned on 2026-12-08 (`model/README.md`); the ROM's must match them.
 3. **Before M5:** each Concord gate on the story (the scholar at Meridian, the drive at Halcyon Yard) needs a Drift route, or a player who sides with the Drift can be locked out of the search once cards move reputation.
 4. **M4:** relit Lantern Reach brings news a day ahead to the quadrants round it, capped to its reach and one day. It is in the spec, not yet in the model.

@@ -65,9 +65,9 @@ STORY_FLAGS = [s[0] for s in SPINE]
 
 
 class Game:
-    def __init__(self, seed, start=START):
+    def __init__(self, seed, start=START, noise=0):
         self.seed = seed & 0xFFFF or rng.START
-        self.coin = rng.Coin(self.seed ^ 0x5A5A)
+        self.coin = rng.Coin(self.seed ^ 0x5A5A ^ noise)
         home = G.written_world(self.seed, start)
         self.pos = home.pos
         self.docked = home                     # a World, or None
@@ -83,6 +83,7 @@ class Game:
         self.charted = {(x, y) for y in range(G.H) for x in range(G.W)
                         if G.region((x, y)) == "concord" and (x, y) not in G.BLIND}
         self.impacts = []
+        self.taken = set()                      # (world, board period) whose job was taken
         self.card = None                        # ("raid", strength)
         self.over = None
         self.log = []
@@ -182,9 +183,9 @@ class Game:
         w, acts = self.docked, []
         for g in range(M.N_GOODS):
             sells, buys = M.trades(w, g)
-            p = self.price(w, g)
-            if sells and self.room() and self.credit >= p:
-                acts.append(("buy", g, min(self.room(), self.credit // p)))
+            n = self.can_buy(g)
+            if sells and n:
+                acts.append(("buy", g, n))
             if buys and self.goods[g]:
                 acts.append(("sell", g, self.goods[g]))
         fp = M.FUEL_PRICE[w.tech - 1]
@@ -197,10 +198,21 @@ class Game:
                     and self.yard_has(where):
                 acts.append(("upgrade", what))
         job = M.board(self.seed, w, self.day)
-        if job and job not in self.jobs and len(self.jobs) < MAX_JOBS and job.units <= self.room() \
-                and job.due > self.day:
+        if job and (w.wid, self.day // M.JOB_DAYS) not in self.taken and len(self.jobs) < MAX_JOBS \
+                and job.units <= self.room() and job.due > self.day:
             acts.append(("take",))
         return acts
+
+    def cost(self, g, n):
+        return M.trade(self.seed, self.docked, g, n, self.day, self.impacts, selling=False)
+
+    def can_buy(self, g, cash=None):
+        """The most units of g the hold and the credit (or cash) allow here."""
+        cash = self.credit if cash is None else cash
+        n = self.room()
+        while n and self.cost(g, n) > cash:
+            n -= 1
+        return n
 
     def upgrade_cost(self, what):
         cost, _ = UPGRADES[what]
@@ -273,7 +285,7 @@ class Game:
                 return False
             sells, buys = M.trades(self.docked, g)
             if kind == "buy":
-                return sells and n <= self.room() and n * self.price(self.docked, g) <= self.credit
+                return sells and n <= self.room() and self.cost(g, n) <= self.credit
             return buys and n <= self.goods[g]
         if kind == "refuel":
             return 0 < a[1] <= self.fuel_max() - self.fuel and \
@@ -355,12 +367,12 @@ class Game:
         kind, w = a[0], self.docked
         if kind == "buy":
             _, g, n = a
-            self.credit -= n * self.price(w, g)
+            self.credit -= self.cost(g, n)
             self.goods[g] += n
             self._impact(w, g, -n)
         elif kind == "sell":
             _, g, n = a
-            self.credit = min(CREDIT_MAX, self.credit + n * self.price(w, g))
+            self.credit = min(CREDIT_MAX, self.credit + M.trade(self.seed, w, g, n, self.day, self.impacts))
             self.goods[g] -= n
             self._impact(w, g, n)
         elif kind == "refuel":
@@ -374,6 +386,7 @@ class Game:
             self.up[a[1]] += 1
         elif kind == "take":
             self.jobs.append(M.board(self.seed, w, self.day))
+            self.taken.add((w.wid, self.day // M.JOB_DAYS))   # one a board, until it turns over
         else:
             raise ValueError(a)
 
@@ -402,6 +415,7 @@ class Game:
         """Work whose day has passed is lost, and its hold freed, wherever the
         ship is: otherwise an abandoned contract clogs the hold for good."""
         self.jobs = [j for j in self.jobs if j.due >= self.day]
+        self.taken = {t for t in self.taken if t[1] == self.day // M.JOB_DAYS}
 
     def _check(self):
         self._expire_jobs()
