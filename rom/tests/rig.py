@@ -165,3 +165,27 @@ def as_seen(s):
     """A string as the screen can show it: characters the font draws alike
     read back as one of them (labtest.text's choice)."""
     return "".join(_KEY.get(_glyph(FONT[c]), "?") if c in FONT else "?" for c in s)
+
+
+def call(lab, label, slice_, most=200000):
+    """Run the routine `label` in ROM slice `slice_` straight from the test,
+    as a FarCall would, and come back: the cycles it took. The frame it
+    interrupts is not run on, so call it between frames."""
+    m = lab.m
+    keep = (m.pc, m.sp, m.e3slice, m.e3bank, m.a, m.x, m.y)
+    ret = 0xFFF0                         # never reached by the routine itself
+    m.push((ret - 1) >> 8)
+    m.push((ret - 1) & 0xFF)
+    sp = m.sp + 2
+    m.e3slice, m.e3bank = slice_, None
+    m.pc = lab.sym[label]
+    start = m.clk
+    for _ in range(most):
+        m.step()
+        if m.pc == ret and m.sp == sp:
+            break
+    else:
+        raise AssertionError(f"{label} did not return")
+    took = m.clk - start
+    m.pc, m.sp, m.e3slice, m.e3bank, m.a, m.x, m.y = keep
+    return took

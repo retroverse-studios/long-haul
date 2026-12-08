@@ -6,7 +6,8 @@ So the news is free: what the ship knows of a world d days away is
 or bought from, is kept as a short list of impacts that fade (Game.impacts),
 the only market state the cartridge stores.
 
-All sums are whole numbers, small, meant for the 6507.
+All sums are whole numbers, small, meant for the 6507: a price is a byte,
+the divisions are by powers of 2 or read from tables (rom/tools/market.py).
 """
 from . import galaxy as G
 from . import rng
@@ -54,7 +55,7 @@ def shortage(seed, w, g, day):
         h = rng.mix(seed, w.wid, g, epoch, 0x51)
         if h & 15:
             continue
-        start = epoch * SHORT_EPOCH + (h >> 4) % (SHORT_EPOCH - 2)
+        start = epoch * SHORT_EPOCH + ((h >> 4) & 7)        # days 0-7 of the epoch
         age = day - start
         if 0 <= age < SHORT_DAYS:
             extra = max(extra, BASE[g] - age * BASE[g] // SHORT_DAYS)
@@ -76,8 +77,8 @@ def price(seed, w, g, day, impacts=()):
         if wid == w.wid and good == g and 0 <= day - when < IMPACT_DAYS:
             steps = abs(amount) // IMPACT_STEP
             fade = IMPACT_DAYS - (day - when)
-            p += (-1 if amount > 0 else 1) * steps * b * fade // (20 * IMPACT_DAYS)
-    return max(1, p)
+            p += (-1 if amount > 0 else 1) * (steps * b * fade >> 7)   # a step is a sixteenth of the base, fading
+    return max(1, min(255, p))
 
 
 def trade(seed, w, g, n, day, impacts=(), selling=True):

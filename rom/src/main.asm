@@ -19,6 +19,7 @@ SL_CKA          = 1             ; the chart kernel's image, for RAM banks 1 and 
 SL_QUAD         = 3             ; the quadrant room
 SL_RULES        = 4             ; the galaxy: the register, the mix, the decode, the chart's scan
 SL_TEXT         = 5             ; the words, and the quadrant's two lines
+SL_MARKET       = 6             ; the market: prices, as model/market.py
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
 ROOMTAB_SLICE   = SL_CHART
@@ -75,7 +76,10 @@ CHARTZP_END
         org GAMEZP_END
         include "quad_zp.inc"
 QUADZP_END
-        IF CHARTZP_END > $F4 || QUADZP_END > $F4
+        org GAMEZP_END          ; the port, to come: the market's variables first
+        include "market_zp.inc"
+PORTZP_END
+        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4
             ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
             ERR
         ENDIF
@@ -129,9 +133,15 @@ ZPEND   SET QUADZP_END
         include "text.inc"
         ECHO "slice 5, the words:", [$F800 - *]d, "bytes free"
 
-        org (SL_TEXT + 1) * $800
+        org SL_MARKET * $800
         rorg $F000
-        ds (SLICES - 2 - SL_TEXT) * $800, $FF
+        include "market_tables.inc"
+        include "market.inc"
+        ECHO "slice 6, the market:", [$F800 - *]d, "bytes free"
+
+        org (SL_MARKET + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_MARKET) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

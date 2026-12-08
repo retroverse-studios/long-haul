@@ -9,7 +9,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc
+TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc
 SLICES   := 16
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -29,6 +29,10 @@ $(GEN)/q_tables.inc: tools/tables.py
 	@mkdir -p $(GEN)
 	$(PY) tools/tables.py $@
 
+$(GEN)/market_tables.inc: tools/market.py $(MODEL)/market.py $(MODEL)/galaxy.py
+	@mkdir -p $(GEN)
+	$(PY) tools/market.py $@
+
 $(ROM): $(SRC) $(TABLES)
 	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym
 	@size=$$(wc -c < $@); want=$$(( $(SLICES) * 2048 )); if [ $$size -ne $$want ]; then echo "FAIL: ROM is $$size bytes, not $$want"; exit 1; fi
@@ -37,6 +41,7 @@ test: $(ROM)
 	$(PY) tests/test_galaxy.py
 	$(PY) tests/test_game.py
 	$(PY) tests/test_picture.py
+	$(PY) tests/test_market.py
 
 check: $(ROM)
 	$(CHECK) $(ROM) --cart 3E --frames 900 --shots 120,400,800

@@ -90,7 +90,7 @@ Because the Concord runs the beacons, the news is political. Concord space is li
 - **A jump** goes from one quadrant to another within the drive's range (4 quadrants at the start, 6 and 8 with upgrades). It costs fuel and days by distance. A longer course is a run of jumps the ship's computer plots, stopping at each quadrant on the way, as Collateral's autopilot idea had it.
 - **In transit,** each day draws a coin: a card (a hail, a distress call, a drive fault, raiders, a beacon), or nothing. A card stops the course.
 - **How old the news is.** A jump of n quadrants takes n days, and news of a quadrant n away is n days old, so what you see of where you are going is as old as the trip there. Across the galaxy that is up to 30 days; near a lit beacon, a day or two. You see the place as it is when you arrive. A long jump is a bet that the prices, the shortage and the quiet will still be there.
-- **Within a quadrant,** the player chooses a world or the station from the quadrant screen, goes into orbit (half a day), and docks.
+- **Within a quadrant,** the player chooses a world from the quadrant screen (the stick steps through the worlds and CHART, fire acts), goes into orbit, which costs nothing, and docks, which costs a day (settled 2026-12-08; it was half a day for orbit, but the game counts whole days).
 
 ## News at the speed of ships
 
@@ -108,6 +108,7 @@ Collateral's history and delay rules, at galaxy scale:
 - **Prices** by the world's kind and tech, drifting each day, with shortages that start and fade. A world's market is known at the delay.
 - **A trade can lose** (Michael, 2026-12-08). The dearest a world asks for a good is above the least another pays, so a run on old news is a bet, not a sure thing. The price moves as a sale goes, a step every four units, down when selling and up when buying.
 - **The hold**, credits and fuel as Collateral has them, with bigger numbers.
+- **Amounts** in the port: the stick up and down changes how many, starting at the most that can be bought or all that is held; fire confirms (settled 2026-12-08). No keypad needed.
 
 ## The ship
 
@@ -290,6 +291,7 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 
 - **The ship's log is 28 characters** (see "The ship's log").
 - **A trade can lose, and the jump can be skipped** (see "Trade" and "Controls").
+- **M3's controls** (Michael, "yes", to the recommendations): the stick picks a world on the quadrant screen, orbit is free and docking a day, and the stick sets amounts in the port (see "Time and travel" and "Trade").
 - **The chart speaks in colour and a dot** (Michael: "use colour to communicate information as well as the card"; the player learns it by looking, or reads the two lines under the cursor). A quadrant on the chart is 9 dots by 7 lines, too small for a glyph, and each line can switch between three colours only. So a square has three levels of colour and a dot:
   - **The colour answers the overlay's question,** and SELECT steps the question. Black is always uncharted.
 
