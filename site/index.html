@@ -179,6 +179,29 @@ section { padding: 4.5rem 0; }
 .btn.go { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 .btn.go:hover { background: #fff; border-color: #fff; }
 
+/* ---- the player ---- */
+.player { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.5rem;
+  margin-top: 1.6rem; padding: 1rem; background: var(--panel); border: 1px solid var(--line); }
+@media (max-width: 860px) { .player { grid-template-columns: 1fr; } }
+.screen { position: relative; background: #000; aspect-ratio: 4 / 3; outline: none; overflow: hidden;
+  border: 5px solid var(--paper); }
+.screen:focus-visible { box-shadow: 0 0 0 4px var(--gold); }
+.screen canvas { width: 100%; height: 100%; display: block; }
+.screen .cover { position: absolute; inset: 0; display: grid; place-items: center; align-content: center;
+  gap: 1rem; padding: 1rem; text-align: center; background: #000; }
+.screen .cover[hidden] { display: none; }
+.screen .cover .small { max-width: 26rem; }
+.player h3 { font: 700 1.05rem/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--gold); margin: 0 0 .6rem; }
+.controls { border-collapse: collapse; font-size: .95rem; margin-bottom: 1.2rem; }
+.controls td { padding: .3rem .8rem .3rem 0; vertical-align: top; border-top: 1px solid var(--line); }
+.controls td:first-child { white-space: nowrap; }
+kbd { font: 600 .8rem/1 var(--mono); padding: .2rem .4rem; border: 1px solid var(--dim); border-radius: 3px; }
+.switches { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.switches .btn { font-size: .85rem; padding: .55rem .8rem .5rem; border-width: 2px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled:hover { background: transparent; color: var(--paper); }
+
 /* ---- hero ---- */
 .hero {
   display: grid;
@@ -682,6 +705,7 @@ footer p { max-width: 54rem; }
 <header class="bar"><div class="wrap">
   <a class="brand" href="https://retroverse.studio/">Retroverse Studios</a>
   <nav aria-label="Main">
+    <a href="#play">Play</a>
     <a href="#game">The game</a>
     <a href="#mystery">The blind spot</a>
     <a href="#screens">2600 captures</a>
@@ -695,17 +719,18 @@ footer p { max-width: 54rem; }
 <div class="wrap">
   <div class="hero">
     <div>
-      <div class="pill"><span class="dot"></span> Coming soon &middot; M2 cartridge in progress</div>
+      <div class="pill"><span class="dot"></span> In progress &middot; M3, worlds and ports</div>
       <p class="over">Retroverse Studios &middot; Atari 2600</p>
       <h1>Long <span>Haul</span></h1>
       <p class="shout">News travels at the speed of ships.</p>
       <p class="lede">An open-world space trader and search for the Atari 2600. Fly a small freighter across 256 quadrants made from a single 16-bit seed: plot a course, watch the stars stream past, drop into orbit, trade on old rumours, and follow a cartographer's ghost toward the one sector on every chart that cannot be filled.</p>
       <div class="buttons">
-        <a class="btn go" href="atlas.html">Explore the Galaxy Atlas</a>
+        <a class="btn go" href="#play">Play the work in progress</a>
+        <a class="btn" href="atlas.html">Explore the Galaxy Atlas</a>
         <a class="btn" href="https://github.com/retroverse-studios/long-haul">Follow on GitHub</a>
         <a class="btn" href="https://github.com/retroverse-studios/long-haul/blob/main/SPEC.md">Read the Spec</a>
       </div>
-      <p class="small">256K cartridge, type 3E, pure 1.19&nbsp;MHz 6507 (no ARM coprocessor). Built on the Atari lab kit for browser play, Stella, Harmony, UnoCart and PlusCart.</p>
+      <p class="small">32K cartridge, type 3E, pure 1.19&nbsp;MHz 6507 (no ARM coprocessor). Built on the Atari lab kit for browser play, Stella, Harmony, UnoCart and PlusCart.</p>
     </div>
 
     <div class="crt-col">
@@ -723,7 +748,42 @@ footer p { max-width: 54rem; }
   </div>
 </div>
 
-<div class="strip" aria-hidden="true"><span>256 quadrants from one seed &nbsp;&bull;&nbsp; 24 written worlds &nbsp;&bull;&nbsp; 6 relay beacons &nbsp;&bull;&nbsp; 1 blind spot &nbsp;&bull;&nbsp; News travels at the speed of ships &nbsp;&bull;&nbsp; Seed $ACE1 &nbsp;&bull;&nbsp; ORRY on the bridge &nbsp;&bull;&nbsp; 52-digit ship's log &nbsp;&bull;&nbsp; Pure 6507, 262 lines</span></div>
+<div class="strip" aria-hidden="true"><span>256 quadrants from one seed &nbsp;&bull;&nbsp; 24 written worlds &nbsp;&bull;&nbsp; 6 relay beacons &nbsp;&bull;&nbsp; 1 blind spot &nbsp;&bull;&nbsp; News travels at the speed of ships &nbsp;&bull;&nbsp; Seed $ACE1 &nbsp;&bull;&nbsp; ORRY on the bridge &nbsp;&bull;&nbsp; 28-character ship's log &nbsp;&bull;&nbsp; Pure 6507, 262 lines</span></div>
+
+<div class="wrap">
+<section id="play">
+  <p class="over">Work in progress &middot; the cartridge as it stands</p>
+  <h2>Play it in your browser</h2>
+  <p class="lede">This is the real cartridge, built from the repository, running in a 2600 emulator. It is unfinished. You can chart the galaxy, jump, look at a quadrant, go into orbit, dock, and trade at a port. There is no story, news or people yet.</p>
+  <div class="player">
+    <div class="screen" id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space.">
+      <canvas id="tv"></canvas>
+      <div class="cover" id="cover">
+        <button class="btn go" id="power" type="button">Switch on</button>
+        <span class="small" id="status">The cartridge runs in a 2600 emulator in your browser. Click the screen to use the keys.</span>
+      </div>
+    </div>
+    <div>
+      <h3>Controls</h3>
+      <table class="controls">
+        <tr><td><kbd>RESET</kbd></td><td>A new game, from the chart</td></tr>
+        <tr><td>Arrows</td><td>On the chart, move the cursor. In a quadrant, a port or orbit, step through the choices</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Fire: jump, look, go into orbit, dock, trade</td></tr>
+        <tr><td><kbd>SELECT</kbd></td><td>Step the chart's overlays</td></tr>
+        <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd> in a port</td><td>How many. Fire does it, <kbd>&larr;</kbd> backs out</td></tr>
+        <tr><td><kbd>M</kbd></td><td>Sound off, and on again</td></tr>
+      </table>
+      <h3>Console</h3>
+      <div class="switches" role="group" aria-label="Console switches">
+        <button class="btn" id="select" type="button" disabled>SELECT</button>
+        <button class="btn" id="reset" type="button" disabled>RESET</button>
+        <button class="btn" id="sound" type="button">Sound on</button>
+      </div>
+      <p class="small">Start at home: Tollgate, in H-9. Press fire on the chart to look at your quadrant. A gamepad works too.</p>
+    </div>
+  </div>
+</section>
+</div>
 
 <div class="wrap">
 <section id="game">
@@ -911,19 +971,19 @@ footer p { max-width: 54rem; }
 
 <div class="truth"><div class="wrap">
 <section id="status">
-  <p class="over">Updated 6 December 2026</p>
+  <p class="over">Updated 8 December 2026</p>
   <h2>Where it stands</h2>
   <p class="lede">The screens came first, then the entire game in Python as a whole-number reference model. Now the rules are going into the 6507 cartridge one milestone at a time, each verified against the Python model.</p>
 
   <ul class="facts">
     <li><span class="state done">Done</span><b>M0: Three test ROMs</b>The jump, walking the 16 by 16 generated galaxy, and a banded world beside 12 columns of text. All 262 lines every frame, judged by eye in Stella.</li>
     <li><span class="state done">Done</span><b>M1: The Python model &amp; Atlas</b>Whole games simulated in integers: seeded galaxy, 24 written worlds, news delay, trade, raiders, rank, reputation, the spine and the 52-digit log. 500 of 500 seeds finish in 67 to 235 days (median 106).</li>
-    <li><span class="state going">In progress</span><b>M2: The galaxy in the ROM</b>A 32K 3E lab-kit cartridge draws the 16 by 16 chart with RAM-kernel colours, overlays, cursor, fuel and day. Next: finishing the quadrant room seek and ROM-against-model tests.</li>
-    <li><span class="state next">Next</span><b>M3: Worlds and ports</b>Orbit, docking, drifting markets, shortages, shipyards and upgrades, matching the Python model.</li>
+    <li><span class="state done">Built</span><b>M2: The galaxy in the ROM</b>A 32K 3E lab-kit cartridge draws the 16 by 16 chart with its overlays, cursor, fuel and day, jumps, and decodes each quadrant's star, worlds, station and nebula, all tested against the Python model.</li>
+    <li><span class="state going">In progress</span><b>M3: Worlds and ports</b>Built: choosing a world, orbit, docking, and a port with trade, fuel, repairs and a yard's upgrades, with prices that move as you trade, all matching the model. Still to come: the port's picture, the jobs board, and Halcyon Yard.</li>
     <li><span class="state later">Planned</span><b>M4: News &amp; beacons</b>News worked out from the day, up to 30 days old, live news-age overlays, and repairing dark relay beacons.</li>
     <li><span class="state later">Planned</span><b>M5: People &amp; cards</b>Port bars, side quests, ORRY, the dealer, raiders as cards, Concord rank and faction reputation.</li>
     <li><span class="state later">Planned</span><b>M6: The search</b>All eight waypoints of The Cartographer's Ghost, the blind spot, its reply, and the final choice.</li>
-    <li><span class="state later">Planned</span><b>M7: Finish</b>The 52-digit ship's log, TIA sound cues, printed manual, playable browser build, and real Atari 2600 + CRT verification.</li>
+    <li><span class="state later">Planned</span><b>M7: Finish</b>The 28-character ship's log, TIA sound cues, printed manual, and real Atari 2600 + CRT verification.</li>
   </ul>
 </section>
 </div></div>
@@ -958,10 +1018,83 @@ footer p { max-width: 54rem; }
 
 <div class="bands thin"></div>
 <footer><div class="wrap">
+  <p>The browser player is <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner, MIT licence.</p>
   <p>Code and ROMs: MIT licence. Documents, the setting and this page: CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
   <p><a href="https://github.com/retroverse-studios/long-haul">github.com/retroverse-studios/long-haul</a> &middot; <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a> &middot; <a href="https://retroverse.studio/">Retroverse Studios</a></p>
 </div></footer>
 
+<script src="player/player.js"></script>
+<script>
+(function () {
+  'use strict';
+  var screen = document.getElementById('screen');
+  var cover = document.getElementById('cover');
+  var power = document.getElementById('power');
+  var status = document.getElementById('status');
+  var reset = document.getElementById('reset');
+  var select = document.getElementById('select');
+  var sound = document.getElementById('sound');
+  if (!window.LongHaulPlayer) {            // the player's script did not arrive
+    power.disabled = true;
+    status.textContent = 'The player did not load. Reload the page to try again.';
+    return;
+  }
+  var player = window.LongHaulPlayer.mount({
+    canvas: document.getElementById('tv'),
+    rom: 'long-haul.bin',
+    worker: 'player/worker.js',
+    keys: screen
+  });
+  power.addEventListener('click', function () {
+    power.disabled = true;
+    status.textContent = 'Loading...';
+    player.start().then(function () {
+      cover.hidden = true;
+      reset.disabled = select.disabled = false;
+      screen.focus();
+    }).catch(function (e) {
+      power.disabled = false;
+      status.textContent = 'The emulator could not start: ' + e.message;
+    });
+  });
+  // RESET and SELECT are held while the button is down, as on the console,
+  // and for a tenth of a second at least: the game reads them once a frame.
+  function hold(button, set) {
+    var since = 0, isDown = false;
+    function down(e) { e.preventDefault(); if (!isDown) { isDown = true; since = Date.now(); set(true); } }
+    function up() {
+      if (!isDown) return;
+      isDown = false;
+      setTimeout(function () { set(false); }, Math.max(0, 100 - (Date.now() - since)));
+      screen.focus();
+    }
+    button.addEventListener('pointerdown', down);
+    button.addEventListener('pointerup', up);
+    button.addEventListener('pointerleave', up);
+    button.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') down(e); });
+    button.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') up(); });
+  }
+  hold(reset, player.reset);
+  hold(select, player.select);
+  var soundOn = true;
+  try { soundOn = localStorage.getItem('long-haul-sound') !== 'off'; } catch (e) {}
+  function setSound(on) {
+    soundOn = on;
+    player.sound(on);
+    sound.textContent = on ? 'Sound on' : 'Sound off';
+    try { localStorage.setItem('long-haul-sound', on ? 'on' : 'off'); } catch (e) {}
+  }
+  setSound(soundOn);
+  sound.addEventListener('click', function () { setSound(!soundOn); if (cover.hidden) screen.focus(); });
+  screen.addEventListener('keydown', function (e) {
+    if ((e.key === 'm' || e.key === 'M') && !e.repeat) setSound(!soundOn);
+    // the arrow keys and Space are the game's while the screen has focus
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) >= 0) e.preventDefault();
+  });
+  screen.addEventListener('click', function () { screen.focus(); });
+  window.addEventListener('resize', function () { player.resize(); });
+})();
+</script>
 <script>
 (function () {
   'use strict';

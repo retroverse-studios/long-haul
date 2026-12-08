@@ -51,4 +51,8 @@ test: $(ROM)
 check: $(ROM)
 	$(CHECK) $(ROM) --cart 3E --frames 900 --shots 120,400,800
 
-.PHONY: all test check
+# The cartridge for the landing page's player (site/long-haul.bin).
+site: $(ROM)
+	cp $(ROM) ../site/long-haul.bin
+
+.PHONY: all test check site
