@@ -75,11 +75,9 @@ OrbitWork
         adc #1
         and #127
         sta odrift
-.text   lda qldirty
-        beq .x
-        TIME_LEFT BUILD_TICKS
+.text   TIME_LEFT BUILD_TICKS
         bcc .x
-        FAR QuadText, SL_TEXT
+        FAR QuadText, SL_TEXT   ; a line, or a page turned
 .x      rts
 
         SUBROUTINE

@@ -56,19 +56,6 @@ TxtCode sta t0
         adc #1
         jmp TxtU8
 
-; TxtKind: A = a kind + 1, 7 a wild world, 8 an edge world: its three letters.
-        SUBROUTINE
-TxtKind sta t0
-        asl
-        adc t0                  ; times three
-        tax
-        lda KindTab-3,x
-        jsr TxtPut
-        lda KindTab-2,x
-        jsr TxtPut
-        lda KindTab-1,x
-        jmp TxtPut
-
 ; TxtName: A = a world's number: its name, as galaxy.name_from has it. A
 ; written world's from the table; a generated one's from its syllables
 ; (each two or three letters: Syl, three bytes a syllable). Y is the column,
@@ -135,68 +122,13 @@ TxtU2   ldx #0
         adc #'0
         jmp TxtPut
 
-; TxtDay: the day, in decimal, 9,999 at the most.
+; TxtDay: the day, in decimal.
         SUBROUTINE
-TxtDay  lda day
+TxtDay  lda day                 ; as TxtU16 writes it (cart_fixed.inc)
         sta mw
         lda day+1
         sta mw+1
-        ldx #0                  ; the thousands
-.k      lda mw+1
-        cmp #>1000
-        bcc .kd
-        bne .ks
-        lda mw
-        cmp #<1000
-        bcc .kd
-.ks     cpx #9
-        beq .kd
-        lda mw
-        sec
-        sbc #<1000
-        sta mw
-        lda mw+1
-        sbc #>1000
-        sta mw+1
-        inx
-        bne .k
-.kd     txa
-        beq .h
-        clc
-        adc #'0
-        jsr TxtPut
-        jsr .hund
-        jmp .pd                 ; after a thousand, the hundreds even when 0
-.h      jsr .hund
-        cpx #0
-        beq .t
-.pd     txa
-        clc
-        adc #'0
-        jsr TxtPut
-        lda mw
-        jmp TxtU2
-.t      lda mw
-        jmp TxtU8
-
-.hund   ldx #0                  ; X = the hundreds, mw the rest
-.hl     cpx #9
-        beq .hx
-        lda mw+1
-        bne .sub
-        lda mw
-        cmp #100
-        bcc .hx
-.sub    lda mw
-        sec
-        sbc #100
-        sta mw
-        lda mw+1
-        sbc #0
-        sta mw+1
-        inx
-        bne .hl
-.hx     rts
+        jmp TxtU16
 
 ; ------------------------------------------------------------------ the words
 StrTab
@@ -259,13 +191,160 @@ StrOff  .byte Str0-StrTab,Str1-StrTab,Str2-StrTab,Str3-StrTab,Str4-StrTab
         .byte Str20-StrTab,Str21-StrTab,Str22-StrTab,Str23-StrTab,Str24-StrTab
         .byte Str25-StrTab
 
+; ------------------------------------------------------------------ pages
+; A line longer than 24 letters shows in pages, as a road sign does: its
+; first 24 columns, then the next 24, turning every 128 frames (bit 7 of
+; frame). A line is built with the column running on past 24; the page
+; shown is the window TxtPut writes (lfrom 24 more for the second). A word
+; that would cross column 24 starts the second page instead (TxtWrap). RAM
+; bank 3 keeps which lines are long (TXT_LONG) and the page each shows
+; (TXT_PAGE): TxtTurn asks for a long line again when its page is due.
+TO_LONG = TXT_LONG - SHIP
+TO_PAGE = TXT_PAGE - SHIP
+
+; TxtPage: A = the line's bit (1 or 2), lfrom and tptr set for the half:
+; the second page's window if the line is long and it is that page's turn.
+; The left half chooses, and keeps its choice in TXT_PAGE for the right,
+; so a line's halves are of one page. Uses Y and t0.
+        SUBROUTINE
+TxtPage sta t0
+        ldy #TO_PAGE
+        lda lfrom
+        beq .left
+        jsr StGet               ; the right half: the left's page
+        and t0
+        bne .two
+        rts
+.left   jsr StGet               ; the left: the second page if it is long and its turn
+        ora t0
+        eor t0
+        bit frame
+        bpl .one
+        tax                     ; (StGet keeps X)
+        ldy #TO_LONG
+        jsr StGet
+        and t0
+        php
+        txa
+        plp
+        beq .one
+        ora t0
+        ldy #TO_PAGE
+        jsr StPut
+.two    lda lfrom
+        clc
+        adc #24
+        sta lfrom
+        adc #12
+        sta lend
+        lda tptr
+        sec
+        sbc #24
+        sta tptr
+        rts
+.one    ldy #TO_PAGE
+        jmp StPut
+
+; TxtEnd: A = the line's bit, X = the column it ended at: whether it is long
+; and the page built, into RAM bank 3. The carry clear if a second page was
+; built of a line that has none (build it again, on its first page); else
+; A = the column to pad to, the half's end. The column back in tlen.
+        SUBROUTINE
+TxtEnd  sta t0
+        stx tlen
+        lda #0
+        cpx #25
+        bcc .s
+        lda t0
+.s      sta mb                  ; the bit, if long
+        ldy #TO_LONG
+        jsr StGet
+        ora t0
+        eor t0
+        ora mb
+        jsr StPut
+        ldy #TO_PAGE
+        jsr StGet
+        ora t0
+        eor t0
+        ldx lfrom
+        cpx #24
+        bcc .p0
+        ora t0                  ; the second page
+        jsr StPut
+        lda mb
+        cmp #1                  ; long: the carry set
+        bcs .end
+        rts
+.p0     jsr StPut
+        sec
+.end    lda lfrom
+        adc #11                 ; (the carry is set) the half's end
+        sec                     ; kept
+        rts
+
+; TxtWrap: after a space and a word written from column tcol: if they
+; crossed column 24, the carry set and Y back at tcol, to pad to 24 and
+; write the word again there, the space dropped. The caller sets tcol to
+; $FF before it does, so a word is moved once.
+        SUBROUTINE
+TxtWrap lda tcol
+        cmp #25
+        bcs .no
+        cpy #25
+        bcc .no
+        ldy tcol
+        rts
+.no     clc
+        rts
+
+; TxtTurn: for a room whose lines are all drawn: the long ones whose page
+; is due, asked for again (qldirty).
+        SUBROUTINE
+TxtTurn ldy #TO_PAGE
+        jsr StGet
+        sta t0
+        lda #0
+        bit frame
+        bpl .w
+        lda #3
+.w      eor t0                  ; the lines on the wrong page
+        sta t0
+        ldy #TO_LONG
+        jsr StGet
+        and t0
+        ora qldirty
+        sta qldirty
+        rts
+
+; QuEnd: a line of QuBuild's or OrBuild's done: padded, and marked built,
+; unless it must be built again on its first page.
+        SUBROUTINE
+QuEnd   tya
+        tax
+        lda qldirty
+        and #1
+        bne .b
+        lda #2
+.b      jsr TxtEnd
+        ldy tlen
+        bcc .x
+        jsr TxtPad
+        lda qlstate
+        ora #1
+        sta qlstate
+.x      rts
+
 ; ------------------------------------------------------------------ the quadrant's text
 ; QuadText: a unit. Half a line of the quadrant's text, the one qldirty's
 ; lowest set bit asks for and the half qlstate names: built into qbuf when
 ; qlstate says so, else drawn from it. The quadrant's room calls it by FarCall.
         SUBROUTINE
 QuadText
-        lda qlstate
+        lda qldirty             ; nothing to build: a long line's page, if due
+        bne .t
+        jmp TxtTurn
+.t      lda qlstate
         and #1
         beq .build
         jmp QuLine
@@ -274,22 +353,28 @@ QuadText
 ; QuBuild: half a line into qbuf, 12 characters: the line ldirty's lowest set
 ; bit asks for and the half qlstate's bit 1 names.
         SUBROUTINE
-QuBuild lda #<qbuf
+QuBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
+        and #2
+        beq .h                 ; the right half: only its columns land in qbuf
+        lda #12
+.h      sta lfrom
+        clc
+        adc #12
+        sta lend
+        lda #<[qbuf+12]
+        sec
+        sbc lend
         sta tptr
         lda #>qbuf
         sta tptr+1
-        lda #0
-        sta lfrom
-        lda qlstate
-        and #2
-        beq .l                 ; the right half: only its columns land in qbuf
-        lda #12
-        sta lfrom
-        lda tptr
-        sec
-        sbc #12
-        sta tptr
-.l      ldy #0
+.l      lda qldirty             ; the second page's window, if it is its turn
+        and #1
+        bne .b
+        lda #2
+.b      jsr TxtPage
+        lda #$FF
+        sta tcol                ; no word to wrap yet
+        ldy #0
         lda room
         cmp #ROOM_QUAD
         beq .q
@@ -314,26 +399,44 @@ QuBuild lda #<qbuf
         asl
         ora shipx
         jsr TxtCode
-        lda #' 
-        jsr TxtPut
         lda qr_n
         beq .empty
         lda #0
         sta qj
-.names  lda qj                  ; the worlds' names
-        jsr TxtName
-        lda #' 
+.names  sty tcol                ; the worlds' names, a space before each, none
+        lda #'                  ; cut by a page
         jsr TxtPut
-        inc qj
+.nm     lda qj
+        jsr TxtName
+        jsr TxtWrap
+        bcc .nok
+        lda #24
+        jsr TxtPad
+        lda #$FF
+        sta tcol
+        bne .nm
+.nok    inc qj
         lda qj
         cmp qr_n
-        bne .names
+        beq .ndone
+        cpy #25                 ; long, and past the half: the rest is not shown
+        bcc .names
+        tya
+        sec
+        sbc lfrom
+        bcc .names
+        cmp #12
+        bcc .names
+.ndone  lda #$FF
+        sta tcol
         jmp .pad
 .static
         lda #S_STATIC
         jsr TxtStr
         jmp .pad
-.empty  lda #S_EMPTY
+.empty  lda #' 
+        jsr TxtPut
+        lda #S_EMPTY
         jsr TxtStr
         jmp .pad
 
@@ -353,9 +456,10 @@ QuBuild lda #<qbuf
         jmp .sp
 .wld    sta qj
         jsr TxtName
+        sty tcol                ; what follows the name may turn a page
         lda #' 
         jsr TxtPut
-        jsr QuKindText          ; its kind and tech, or a rock
+.tl     jsr QuKindText          ; its kind and tech, or a rock
 .sp     lda #' 
         jsr TxtPut
 .dng    lda #S_D               ; the danger, a station, a nebula
@@ -372,12 +476,14 @@ QuBuild lda #<qbuf
         beq .pad
         lda #'N
         jsr TxtPut
-.pad    lda #24
+.pad    jsr TxtWrap             ; the kind and danger past column 24: all on page two
+        bcc .end
+        lda #24
         jsr TxtPad
-        lda qlstate
-        ora #1                  ; built
-        sta qlstate
-        rts
+        lda #$FF
+        sta tcol
+        jmp .tl
+.end    jmp QuEnd
 
 ; QuKindText: the world qj's kind and tech, or ROCK.
         SUBROUTINE
@@ -409,32 +515,32 @@ QuKindText
         jmp TxtU8
 .x      rts
 
-; OrBuild: half a line of the orbit's or the port's text, as QuBuild's.
-; Orbit: ORBIT, the world, its kind; then DOCK and LEAVE, the choice marked.
-; Port: DOCKED, the world; then the credits and LEAVE.
+; OrBuild: half a line of the orbit's text, as QuBuild's: ORBIT, the
+; world, its kind; then DOCK and LEAVE, the choice marked. (The port builds
+; its own, PoBuild.)
         SUBROUTINE
 OrBuild lda qldirty
         lsr
         bcc .l2
         lda #S_ORBIT
-        ldx room
-        cpx #ROOM_ORBIT
-        beq .o
-        lda #S_DOCKED
-.o      jsr TxtStr
+        jsr TxtStr
         lda #' 
         jsr TxtPut
         lda qsel
         sta qj
         jsr TxtName
+        sty tcol
         lda #' 
         jsr TxtPut
-        jsr QuKindText
-        jmp .pad
-.l2     lda room
-        cmp #ROOM_ORBIT
-        bne .port
-        lda ocan
+.tl     jsr QuKindText
+        jsr TxtWrap             ; the kind past column 24: on page two
+        bcc .pad
+        lda #24
+        jsr TxtPad
+        lda #$FF
+        sta tcol
+        jmp .tl
+.l2     lda ocan
         beq .noport
         ldx #'>                 ; DOCK, marked if chosen
         lda ochoice
@@ -464,16 +570,7 @@ OrBuild lda qldirty
 .leave  lda #S_LEAVE
         jsr TxtStr
         jmp .pad
-.port   lda #'>
-        jsr TxtPut
-        lda #S_LEAVE
-        jsr TxtStr
-.pad    lda #24
-        jsr TxtPad
-        lda qlstate
-        ora #1
-        sta qlstate
-        rts
+.pad    jmp QuEnd
 
 ; QuKind: the world qj's code for TxtKind in A (0: a barren rock's), and its
 ; tech less one in X, or $FF if it has none. A written world is the first.
@@ -576,20 +673,20 @@ ChartText
 ; ChBuild: half a line of text, the line ldirty's lowest set bit asks for and
 ; the half lhalf names, into buf: 12 characters.
         SUBROUTINE
-ChBuild lda #<buf
+ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
+        ldx lhalf
+        beq .h
+        lda #12
+.h      sta lfrom
+        clc
+        adc #12
+        sta lend
+        lda #<[buf+12]
+        sec
+        sbc lend
         sta tptr
         lda #>buf
         sta tptr+1
-        lda #0
-        sta lfrom
-        ldx lhalf
-        beq .l
-        lda #12
-        sta lfrom              ; the right half: only its columns land in buf
-        lda tptr
-        sec
-        sbc #12
-        sta tptr
 .l      ldy #0
         lda ldirty
         lsr

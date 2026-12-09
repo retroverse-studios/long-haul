@@ -48,40 +48,8 @@ P_SLASH = 23
 
         SUBROUTINE
 PortInit
-        ldx #qr_star
-        ldy #WREC
-        lda #QREC_N
-        jsr StLoad
-        lda #0
-        sta ppic                ; the picture first, then the prices, a unit each
-        sta pstep
-        sta pitem
-        sta pmode
-        sta qlstate
-        sta qldirty
-        sta pyard
-        ldx qsel
-        lda qr_kt,x
-        and #7
-        cmp #YARD_KT
-        bne .x
-        lda qr_kt,x
-        and #$38
-        cmp #4 << 3             ; tech - 1 at least 4
-        bcc .x
-        inc pyard
-.x      lda qr_flags            ; Halcyon Yard: the written world, chosen
-        and #8
-        beq .h
-        lda qsel
-        bne .h
-        lda qr_wi
-        cmp #WRITTEN_HALCYON
-        bne .h
-        lda pyard
-        ora #2
-        sta pyard
-.h      rts
+        FAR PoStart, SL_JOBS    ; (in the jobs slice, for room)
+        rts
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
         SUBROUTINE
@@ -90,8 +58,13 @@ PortWork
         bne .spell2
         lda pmode
         cmp #2
-        bne .in
-        FAR JbTake, SL_JOBS     ; a job taken, here where the stack is shallow
+        bcc .in
+        bne .held
+        FAR JbTake, SL_JOBS     ; a job taken, here where the stack is shallow;
+        rts                     ; pmode 3 + its place
+.held   sbc #3                  ; (the carry is set) and in the next frame, its line
+        tax
+        FAR JbHeld, SL_JOBS
         lda #0
         sta pmode
         jsr PoRight
@@ -128,7 +101,7 @@ PortWork
         jsr PoRight
 .r      jmp PoRedraw
 .text   lda qldirty
-        beq .x
+        beq .draw               ; nothing to build: QuadText turns a page, if due
         TIME_LEFT BUILD_TICKS
         bcc .x
         lda qlstate
@@ -691,22 +664,26 @@ PoPay   lda pt
 ; PoBuild: half a line into qbuf, as QuBuild does: the line qldirty's lowest
 ; set bit asks for, the half qlstate's bit 1 names. Y is the column.
         SUBROUTINE
-PoBuild lda #<qbuf
+PoBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
+        and #2
+        beq .h
+        lda #12
+.h      sta lfrom
+        clc
+        adc #12
+        sta lend
+        lda #<[qbuf+12]
+        sec
+        sbc lend
         sta tptr
         lda #>qbuf
         sta tptr+1
-        lda #0
-        sta lfrom
-        lda qlstate
-        and #2
-        beq .l
-        lda #12
-        sta lfrom
-        lda tptr
-        sec
-        sbc #12
-        sta tptr
-.l      ldy #0
+.l      lda qldirty             ; the second page's window, if it is its turn
+        and #1
+        bne .b
+        lda #2
+.b      FAR TxtPage, SL_TEXT
+        ldy #0
         lda qldirty
         lsr
         bcs .l1
@@ -762,7 +739,8 @@ PoBuild lda #<qbuf
         cmp #PI_JOB
         bne .amt2
         lda #L_FULL1            ; the board's job in full
-.job    asl                     ; a job line, as made while docking: mw at it
+.job    asl                     ; a job line, as made while docking: mw at it,
+        asl                     ; 48 letters a line
         asl
         asl
         sta t0
@@ -770,6 +748,7 @@ PoBuild lda #<qbuf
         adc t0
         sta mw
         lda #>[JB_LINES+$F000]
+        adc #0
         sta mw+1
         ldy lfrom
 .jl     jsr StRead
@@ -779,7 +758,16 @@ PoBuild lda #<qbuf
         sbc lfrom
         cmp #12
         bcc .jl
-        jmp .pad
+        sty t0                  ; a second page, if it starts with a letter:
+        ldy #24                 ; the line is long (TxtEnd sees past 24)
+        jsr StRead
+        ldy t0
+        cmp #' 
+        beq .jd
+        cpy #25
+        bcs .jd
+        ldy #25
+.jd     jmp .pad
 .amt2   cmp #PI_REPAIR
         beq .rep1
         jsr PoVerb
@@ -816,11 +804,11 @@ PoBuild lda #<qbuf
         beq .browse
         lda #L_FULL2
         ldx pmax
-        bne .job
+        bne .jb
         lda #L_NOROOM
-        bne .job
+        bne .jb
 .browse sbc #PI_JOB-L_BOARD-1   ; the carry is clear: item - 9
-        jmp .job
+.jb     jmp .job
 .l2b    lda pmode
         beq .item
         lda #P_HELP
@@ -880,7 +868,18 @@ PoBuild lda #<qbuf
 .lv     lda #P_LEAVE
         jsr PoStr
 
-.pad    tya                     ; spaces to the half's end, if it is not full
+.pad    tya                     ; long or not, and its page, kept
+        tax
+        sty pt+1
+        lda qldirty
+        and #1
+        bne .lb
+        lda #2
+.lb     FAR TxtEnd, SL_TEXT
+        ldy pt+1
+        bcs .keep
+        rts                     ; no second page after all: built again
+.keep   tya                     ; spaces to the half's end, if it is not full
         sec
         sbc lfrom
         bcc .sp

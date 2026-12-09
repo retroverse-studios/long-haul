@@ -129,11 +129,9 @@ QuadWork
         sta qlstate
         lda #3
         sta qldirty
-.text   lda qldirty
-        beq .out
-        TIME_LEFT BUILD_TICKS
+.text   TIME_LEFT BUILD_TICKS
         bcc .out
-        FAR QuadText, SL_TEXT  ; the words are the galaxy's slice's
+        FAR QuadText, SL_TEXT  ; the words are the galaxy's slice's; or a page turned
 .out    rts
 
 ; QuPhase: once a frame. The stars, and the jump's phases, as m0/galaxy has

@@ -154,15 +154,31 @@ def compare(r, q):
     return bad
 
 
+def paged(head, chunks):
+    """A line as the ROM pages it (text.inc, "Pages"): head, then each chunk
+    after its separator; a chunk that would cross column 24 starts the
+    second page instead, its separator dropped. The pages, 24 letters each:
+    one, or two if the line runs past 24."""
+    s = head
+    for sep, chunk in chunks:
+        t = s + sep + chunk
+        s = s.ljust(24) + chunk if len(s) <= 24 < len(t) else t
+    return [s[:24].ljust(24)] + ([s[24:48].ljust(24)] if len(s) > 24 else [])
+
+
 def line1(q):
-    """The quadrant's first line as the model says it: code and names."""
+    """The quadrant's first line as the model says it, its pages: the code
+    and the names."""
     if q.blind:
-        s = "STATIC"
-    elif not q.worlds:
-        s = GAL.code(*q.pos) + " EMPTY"
-    else:
-        s = GAL.code(*q.pos) + " " + "".join(w.name + " " for w in q.worlds)
-    return (s + " " * 24)[:24]
+        return paged("STATIC", [])
+    if not q.worlds:
+        return paged(GAL.code(*q.pos) + " EMPTY", [])
+    return paged(GAL.code(*q.pos), [(" ", w.name) for w in q.worlds])
+
+
+def shows(got, pages):
+    """The line on the screen is one of its pages."""
+    return got in [as_seen(p) for p in pages]
 
 
 def kind_text(q, j):
@@ -175,16 +191,14 @@ def kind_text(q, j):
 
 
 def line2(q, sel=0):
-    """The second: the world chosen (sel) and its kind and tech, or CHART;
-    then the danger, S and N."""
+    """The second, its pages: the world chosen (sel) and its kind and tech,
+    or CHART; then the danger, S and N."""
     if q.blind:
-        return " " * 24
+        return paged("", [])
+    tail = "D" + str(q.danger) + ("S" if q.station else "") + ("N" if q.nebula else "")
     if sel < len(q.worlds):
-        s = "> " + q.worlds[sel].name + " " + kind_text(q, sel) + " "
-    else:
-        s = "> CHART "
-    s += "D" + str(q.danger) + ("S" if q.station else "") + ("N" if q.nebula else "")
-    return (s + " " * 24)[:24]
+        return paged("> " + q.worlds[sel].name, [(" ", kind_text(q, sel) + " " + tail)])
+    return paged("> CHART " + tail, [])
 
 
 def _glyph(rows):

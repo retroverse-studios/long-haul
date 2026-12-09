@@ -527,14 +527,9 @@ FarCall sta fsave              ; A, for a moment
 ; Here so every slice's text can use them: a line is built at (tptr),y, y the
 ; column, lfrom the first column the buffer holds (text.inc).
         SUBROUTINE
-TxtPut  cpy lfrom
-        bcc .s
-        pha                     ; only the twelve columns the buffer holds
-        tya
-        sec
-        sbc lfrom
-        cmp #12
-        pla
+TxtPut  cpy lfrom                ; only the twelve columns the buffer holds:
+        bcc .s                  ; lfrom to lend
+        cpy lend
         bcs .s
         sta (tptr),y
 .s      iny
@@ -581,7 +576,7 @@ TxtU8   ldx #0
         jmp TxtPut
 
 ; TxtU16: mw, 0-65,535, in decimal with no leading zeros. Shifted into
-; decimal (BCD) a bit at a time, the same 16 steps whatever the number.
+; decimal (BCD) a bit at a time: the high byte's, then the low byte's.
 ; Uses X, mw, t0, mb and ga.
         SUBROUTINE
 TxtU16  lda mw+1                 ; under 256: TxtU8's way, quicker
@@ -592,16 +587,24 @@ TxtU16  lda mw+1                 ; under 256: TxtU8's way, quicker
         sta t0                  ; tens and ones
         sta mb                  ; thousands and hundreds
         sta ga                  ; ten thousands, 0-6
-        ldx #16
+        ldx #8
         sed
-.z      asl mw                  ; leading noughts add nothing: past them quickly
-        rol mw+1
-        bcs .in
+.z      asl mw+1                ; the high byte's leading noughts add nothing
+        bcs .in                 ; (it has a 1)
         dex
         bne .z
-.l      asl mw
-        rol mw+1
+.h      asl mw+1                ; its bits: under 256, so nothing for ga
 .in     lda t0
+        adc t0
+        sta t0
+        lda mb
+        adc mb
+        sta mb
+        dex
+        bne .h
+        ldx #8
+.l      asl mw                  ; the low byte's
+        lda t0
         adc t0
         sta t0
         lda mb
@@ -650,6 +653,6 @@ TxtPad  sta t0
 .l      cpy t0
         bcs .d
         jsr TxtPut
-        jmp .l
+        bne .l                  ; (Y is never 0 after TxtPut)
 .d      rts
 

@@ -12,7 +12,7 @@ Then in play: docked at Tollgate, the JOB item's lines; take the job; the
 held job's line and the hold's room; dock at its world by its day, and the
 pay and experience are the model's.
 """
-from rig import GAL, GM, SEED, Rom, as_seen, call, report, ship, ship_of
+from rig import GAL, GM, SEED, Rom, as_seen, call, paged, report, ship, ship_of, shows
 from model import market as M
 from model import galaxy as G
 import test_port as TP
@@ -51,7 +51,7 @@ def work(lab):
         lines = bool(st[b] & JB_DONE)
         c = call(lab, "JbDock", lab.sym["SL_JOBS"])
         most[lines] = max(most[lines], c)
-        if lines and lab.z("jb_i") >= 16:
+        if lines and lab.z("jb_i") >= 32:
             most[1] = max(most[1], call(lab, "JbDock", lab.sym["SL_JOBS"]))
             return most
     raise AssertionError("JbDock never finished")
@@ -73,9 +73,27 @@ def of(job, ms):
             "place": ms.index(job.dest), "wid": job.dest.wid}
 
 
+def job_lines(lab, job, ms):
+    """The board's job lines in RAM bank 3 against the model's, each as its
+    two pages of 24: the board's item, the job in full, and as held."""
+    st = state(lab)
+    code = f"{chr(65 + job.dest.pos[0])}-{job.dest.pos[1] + 1}"
+    want = {4: paged(f"> JOB TO {code} CR {job.pay}", []),
+            1: paged(f"TO {code} BY {job.due}", [(" ", job.dest.name)]),
+            0: paged(f"> TO {code} BY {job.due}", [(" ", job.dest.name)])}
+    bad = []
+    for k, pages in want.items():
+        at = lab.sym["JB_LINES"] + 48 * k
+        got = bytes(st[at:at + 48]).decode("latin-1")
+        if got != (pages + [" " * 24])[0] + (pages + [" " * 24])[1]:
+            bad.append(f"line {k} \"{got}\", the model's {pages}")
+    return bad
+
+
 def boards(lab, r):
     ms = G.markets(SEED)
     bad, most, n, some = [], [0, 0], 0, 0
+    lbad, long = [], 0
     for i, w in enumerate(ms):
         for day in (0, 7 + i % 5, 40 + i % 37, 700 + 3 * i):
             put_world(lab, w, day)
@@ -85,7 +103,13 @@ def boards(lab, r):
             some += want is not None
             if got != want and len(bad) < 3:
                 bad.append(f"{w.name} day {day}: {got}, the model's {want}")
+            job = M.board(SEED, w, day)
+            if job is not None:
+                lbad += job_lines(lab, job, ms)[:1]
+                long += len(f"TO J-13 BY {job.due} {job.dest.name}") > 24
     r.append((not bad, f"{n} boards ({some} with a job) are the model's" + ("" if not bad else ": " + "; ".join(bad))))
+    r.append((not lbad and long > 0, f"their job lines, in pages, are the model's ({long} past 24 letters)"
+              + ("" if not lbad else ": " + "; ".join(lbad[:3]))))
     r.append((most[0] <= BOARD_BUDGET and most[1] <= LINE_BUDGET,
               f"a unit of docking's work takes at most {most[0]} cycles for the board, of {BOARD_BUDGET}, "
               f"and {most[1]} for the lines, of {LINE_BUDGET}"))
@@ -111,7 +135,8 @@ def boards(lab, r):
 
 
 def play(lab, r):
-    """Docked at Tollgate (test_port's start), a job taken and delivered."""
+    """Docked at Tollgate (test_port's start), a job taken and delivered: one
+    whose line is long, so the held line turns its pages."""
     gal = GAL.galaxy(SEED)
     g = GM.Game(SEED)
     home = g.docked
@@ -120,8 +145,11 @@ def play(lab, r):
     lab.until(lambda: TP.ready(lab, TP.ROOM_QUAD), 300, "H-9")
     lab.press(fire=True)
     lab.until(lambda: TP.ready(lab, TP.ROOM_ORBIT), 300, "orbit")
-    day = next(d for d in range(1, 60) if M.board(SEED, home, d))
-    lab.poke("day", day)                 # a day whose board has a job
+    def held_line(j):
+        return f"> TO {chr(65 + j.dest.pos[0])}-{j.dest.pos[1] + 1} BY {j.due} {j.dest.name}"
+    day = next(d for d in range(1, 999) if M.board(SEED, home, d)   # a day whose board has a job
+               and len(held_line(M.board(SEED, home, d))) > 24)
+    lab.poke("day", day)                 # whose line is long: two pages
     g.day = day
     lab.press(fire=True)                 # dock: free, docked here already
     p = TP.Port(lab, g, r)
@@ -135,16 +163,24 @@ def play(lab, r):
     lab.until(p.ready, 300, "the job in full")
     l1, l2 = p.lines()
     what = "PASSENGER" if job.passenger else f"{job.units} UNITS"
-    w1, w2 = f"TO {code} BY {job.due} {job.dest.name}"[:24], f"{what} CR {job.pay}"
-    r.append((l1 == as_seen(w1.ljust(24)) and l2 == as_seen(w2.ljust(24)), f"in full: \"{l1}\" / \"{l2}\""))
+    w1, w2 = paged(f"TO {code} BY {job.due}", [(" ", job.dest.name)]), f"{what} CR {job.pay}"
+    r.append((shows(l1, w1) and l2 == as_seen(w2.ljust(24)), f"in full: \"{l1}\" / \"{l2}\", the model's {w1}"))
     lab.press(fire=True)
     lab.until(p.ready, 300, "taken")
     g.act(("take",))
     r.append((len(g.jobs) == 1 and lab.z("pitem") != TP.PI_JOB, f"taken, and the board's item gone: item {lab.z('pitem')}"))
     p.same("the job aboard")             # the hold's room counts its units
     p.go(TP.PI_JOB + 1)
-    want = f"> TO {code} BY {job.due} {job.dest.name}"[:24]
-    r.append((p.lines()[1] == as_seen(want.ljust(24)), f"held: \"{p.lines()[1]}\""))
+    want = paged(f"> TO {code} BY {job.due}", [(" ", job.dest.name)])
+    pages, seen, odd = {as_seen(w) for w in want}, set(), []
+    for _ in range(300):                 # its pages in turn, as a road sign's (a line
+        lab.frame()                      # being drawn again may show one half of each)
+        got = p.lines()[1]
+        if got in pages:
+            seen.add(got)
+        elif not any(got[:12] == a[:12] for a in pages) or not any(got[12:] == a[12:] for a in pages):
+            odd.append(got)
+    r.append((seen == pages and not odd, f"held: {sorted(seen)}, the model's {want}" + (f"; odd {odd[:2]}" if odd else "")))
 
     p.go(TP.PI_LEAVE)                    # to its world, put there, and dock
     lab.press(fire=True)

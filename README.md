@@ -72,7 +72,8 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
   - the port's picture: a dock with the freighter on its pad and a beacon that blinks (`rom/tools/port_pic.py`, one picture for every port for now);
   - the drive and the scanner at Halcyon Yard (F-6), and the chart's range following the drive;
   - the chart's dot marks a charted quadrant with a port;
-  - the jobs board, as the model's: a job three days in four, cargo or a passenger to a world within six quadrants, paid on docking there by its day. JOB in the port's list shows it, fire shows it in full and takes it, and the jobs held follow it in the list. Docking works the board out (about half a second, in the orbit), delivers, and writes the job lines into RAM bank 3; the port only reads them.
+  - the jobs board, as the model's: a job three days in four, cargo or a passenger to a world within six quadrants, paid on docking there by its day. JOB in the port's list shows it, fire shows it in full and takes it, and the jobs held follow it in the list. Docking works the board out (about three quarters of a second, in the orbit), delivers, and writes the job lines into RAM bank 3; the port only reads them.
+  - lines longer than 24 letters show in two pages, as a roadside sign does: the first 24 letters, then the rest, swapping about every two seconds (128 frames). A word or name is never cut: one that would cross column 24 starts the second page. This covers the quadrant's names (the longest, O-8's, is 36 letters), the world chosen, the orbit's line and the job lines.
   Still to do in M3: the moon and the pulsing light in orbit.
 - **M4 to M7:** not started (`SPEC.md`, "Milestones").
 
@@ -116,10 +117,9 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 ### Known and not yet fixed
 
 - **The 260-line frame at start-up.** The checker sees it at frame 51; the kit's own emulator sees 262 on every frame, so `make test` cannot. The cause is not found.
-- **Names cut at 24 columns.** In 38 of the 196 quadrants with worlds the names run past the line (H-1 needs 35).
 - **The stack has no room to spare in the port.** Its variables end at `$F3`, so PortWork has 10 bytes of stack and a FarCall takes 5. That is why the jobs board is worked out in the orbit, which has 13 bytes of zero page free, and the port only reads RAM bank 3. The tests check each room's stack against its own variables (`rom/tests/rig.py`).
-- **The port is nearly full:** 1 byte of zero page and about 50 bytes of its slice left. Its picture, its world and its trade record sit in the jobs slice (9); the market worlds and their names in slice 10. Slices 11 to 14 are free.
-- **Long names are cut on the job lines.** A held job's line leaves 7 or 8 letters for the name (KESTREL STATION shows as KESTREL).
+- **The port and the words are full:** the port has 1 byte of zero page and 8 bytes of its slice left, the words' slice (5) 14 and the fixed slice 1. Its picture, its world, its start and its trade record sit in the jobs slice (9); the market worlds and their names in slice 10. Slices 11 to 14 are free.
+- **Text has no time to spare.** Half a quadrant line with a word moved to page two takes up to 2,870 cycles of the 2,944 it is given; a quarter of a job line up to 3,410 of 3,456 (at the largest day numbers). The tests check both.
 - **Holding the stick does not repeat** in the port's amount. The amount starts at the most, so it is rarely far from what is wanted.
 - **3E on real cartridges is untested.** `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
 - **In the model:** a job delivered can be taken again from its board after the log is read back in the same six days (the board's memory is not in the log). Small, and left.

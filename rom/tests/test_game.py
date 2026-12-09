@@ -11,7 +11,7 @@ q.danger, written worlds and the blind spot included, and each quadrant's
 colour what its overlay says by the model; the shift register must be where
 it says. Every frame 262 lines throughout.
 """
-from rig import GAL, GM, SEED, Rom, as_seen, compare, line1, report, rng, ship, ship_of
+from rig import GAL, GM, SEED, Rom, as_seen, compare, line1, report, rng, ship, ship_of, shows
 
 
 def chart_ok(lab, gal):
@@ -87,7 +87,7 @@ def main():
     bad = compare(lab.record(), q)
     r.append((not bad, "I-9: the record is the model's" + ("; " + "; ".join(bad) if bad else "")))
     got = lab.text(lab.sym["ST_ROW"])
-    r.append((got == as_seen(line1(q)), f"I-9: \"{got}\""))
+    r.append((shows(got, line1(q)), f"I-9: \"{got}\""))
     r.append((lab.z("fuel") == 19 and lab.z("day") == 2, f"fuel {lab.z('fuel')}, day {lab.z('day')}"))
 
     lab.back()                           # fire: the chart again

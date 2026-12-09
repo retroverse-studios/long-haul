@@ -64,8 +64,10 @@ TAKEN_P         = $E8           ; 2: the board period of the list below
 TAKEN           = $EA           ; 16: the boards taken from in it, 8 wids
 JB_UNITS        = $FA           ; the units the jobs held take in the hold
 JB_AVAIL        = $FB           ; a bit for each job held still to do
-STATE_END       = $FC           ; StClear clears from IMPACTS to here
-JB_LINES        = $100          ; 192: the job lines, 8 of 24 letters (jobs.inc)
+TXT_LONG        = $FC           ; the room's lines with a second page: bit 0 the first, bit 1 the second
+TXT_PAGE        = $FD           ; the page each shows (text.inc, "Pages")
+STATE_END       = $FE           ; StClear clears from IMPACTS to here
+JB_LINES        = $100          ; 384: the job lines, 8 of two 24-letter pages (jobs.inc)
 
 ; The ship's block, offsets in it: what game.Game keeps that M2's zero page does not.
 SH_CREDIT       = 0             ; 2: credits, 0-65,000
@@ -104,6 +106,8 @@ seekq   ds 1                    ; the quadrant it is being walked to
 fvec    ds 2                    ; FarCall: the routine
 fsave   ds 1                    ; FarCall: A for a moment (the slice to go back to is on the stack)
 lfrom   ds 1                    ; text: the first column a room's buffer holds (12 for a right half)
+lend    = trow                  ; and lfrom + 12, while a line is built (trow is set
+                                ; only to draw one)
 ckok    ds 1                    ; $A5 once the chart's kernel is in its RAM banks
 ga      ds 1                    ; the galaxy's two: whatever a rule has in hand
 gx      ds 1

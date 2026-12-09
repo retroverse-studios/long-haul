@@ -359,6 +359,30 @@ JbTaken ldy #JO_TP
 .yes    sec
         rts
 
+; JbHeld: X = the place of a job just taken (JbTake): its line, the
+; board's as held, both pages.
+        SUBROUTINE
+JbHeld
+        lda tptr                ; its line: the board's, as held
+        pha
+        lda tptr+1
+        pha
+        lda #<[JB_LINES+$F000+L_BHELD*48]
+        sta mw
+        lda #>[JB_LINES+$F000+L_BHELD*48]
+        sta mw+1
+        lda JbHeldLo,x
+        sta tptr
+        lda JbHeldHi,x
+        sta tptr+1
+        ldy #47
+        jsr StCopy
+        pla
+        sta tptr+1
+        pla
+        sta tptr
+        rts
+
 ; JbValid: Y = a held job's offset: carry set if it is held and not past its
 ; day. Keeps Y. Uses t0.
         SUBROUTINE
@@ -411,6 +435,8 @@ JbSum   lda #0
         bne .l
         rts
 JbBit   .byte 1, 2, 4
+JbHeldLo .byte <[JB_LINES+$F400+L_HELD*48], <[JB_LINES+$F400+L_HELD*48+48], <[JB_LINES+$F400+L_HELD*48+96]
+JbHeldHi .byte >[JB_LINES+$F400+L_HELD*48], >[JB_LINES+$F400+L_HELD*48+48], >[JB_LINES+$F400+L_HELD*48+96]
 JbOff   .byte JO_JOBS, JO_JOBS+JB_SIZE, JO_JOBS+2*JB_SIZE
 
 ; JbDock: a unit of docking's work, for the orbit: the board (JbWork), then
@@ -428,7 +454,7 @@ JbDock  ldy #JO_BOARD
 .x      clc
         rts
 .lines  lda jb_i
-        cmp #16
+        cmp #32
         bcs .sum
         inc jb_i
         jmp JbLine
@@ -447,14 +473,21 @@ JbDock  ldy #JO_BOARD
 ; JbLine: A = the step: half (bit 0) of line k (the rest) made in qbuf and
 ; put in RAM bank 3; nothing for a line with no job. Carry clear.
         SUBROUTINE
-JbLine  lsr
+JbLine  pha                     ; a quarter: its first column, 12 * (step & 3)
+        and #3
+        sta t0
+        asl
+        adc t0
+        asl
+        asl
+        sta lfrom
+        adc #12                 ; (the carry is clear)
+        sta lend
+        pla
+        lsr
+        lsr
         sta jb_k
         tax
-        lda #0
-        bcc .h
-        lda #12
-.h      sta lfrom
-        txa
         beq .board
         cpx #L_HELD
         bcs .held
@@ -480,13 +513,17 @@ JbLine  lsr
         asl
         asl
         asl
+        asl
         sta t0
         asl
-        adc t0                  ; 24k
+        adc t0                  ; 48k
+        php
+        clc
         adc lfrom
-        adc #<[JB_LINES+$F400]
         sta tptr
         lda #>[JB_LINES+$F400]
+        adc #0
+        plp
         adc #0
         sta tptr+1
         lda #<qbuf              ; from qbuf
@@ -513,6 +550,10 @@ JbTake  ldy #JO_JOBS
         bne .l                  ; one is free: the port said so
 .free   sty ga
         stx gx
+        txa                     ; its line is copied in the next frame (JbHeld),
+        clc                     ; for time
+        adc #3
+        sta pmode
         ldy #JO_AVAIL           ; held, and its units in the hold
         jsr StGet
         ora JbBit,x
@@ -525,32 +566,6 @@ JbTake  ldy #JO_JOBS
         clc
         adc t0
         jsr StPut
-        lda tptr                ; its line: the board's, as held
-        pha
-        lda tptr+1
-        pha
-        lda #<[JB_LINES+$F000+L_BHELD*24]
-        sta mw
-        lda #>[JB_LINES+$F000+L_BHELD*24]
-        sta mw+1
-        txa
-        asl
-        asl
-        asl
-        sta t0
-        asl
-        adc t0
-        adc #<[JB_LINES+$F400+L_HELD*24]
-        sta tptr
-        lda #>[JB_LINES+$F400+L_HELD*24]
-        adc #0
-        sta tptr+1
-        ldy #23
-        jsr StCopy
-        pla
-        sta tptr+1
-        pla
-        sta tptr
         ldx #0
 .c      txa                     ; copy the ten bytes
         clc
@@ -767,20 +782,39 @@ JbBuild ldy #0
         adc #4
         tax
         jsr JbBy
-        lda #' 
-        jsr TxtPut
+        sty tcol                ; the name, whole on one page, worked out once:
         pla
         tax
-        jsr JbName
+        lda lfrom
+        cmp #24
+        bcc .p1
+        ldy #24                 ; page two's window: written at 24, its start if it
+        jsr JbName              ; crosses; if not, page one's end, and so
+        tya                     ; page two is blank
+        sec
+        sbc #24                 ; its length
+        adc tcol                ; and the space: where it ends on page one
+        cmp #25
+        bcs .pad
+        tay
+        bcc .pad
+.p1     lda #' 
+        jsr TxtPut
+        jsr JbName              ; page one's window: if it crossed, spaces from
+        cpy #25                 ; the space to 24 (the name is on page two)
+        bcc .pad
+        ldy tcol
+        iny
+        lda #24
+        jsr TxtPad
         jmp .pad
 .arrow  lda #'>
         jsr TxtPut
         lda #' 
         jmp TxtPut
-.pad    jsr JbFull              ; spaces to the half's end, if it is not full
+.pad    cpy lend                ; spaces to the quarter's end, if it is not full
         bcs .x
-        lda lfrom
-        adc #12
+        lda lend
         jmp TxtPad
 .x      rts
 JbBy    lda #J_BY               ; " BY " and the day at offset X
@@ -799,20 +833,11 @@ JbGet   sty t0
         ldy t0
         rts
 
-; JbFull: carry set if the half being made is full: Y - lfrom >= 12.
-        SUBROUTINE
-JbFull  tya
-        sec
-        sbc lfrom
-        bcc .x                  ; before the half: not full
-        cmp #12
-.x      rts
-
 ; JbU16: the two bytes at offset X, in decimal. A half is made at a time,
 ; so a number past its end is not worked out, and one wholly before its
 ; start only moves Y on by its length.
         SUBROUTINE
-JbU16   jsr JbFull
+JbU16   cpy lend                ; nothing past the quarter's end
         bcs .x
         jsr JbGet
         sta mw
@@ -884,7 +909,7 @@ JbCodeOnly
 
 ; JbName: the name of the job at X's world.
         SUBROUTINE
-JbName  jsr JbFull               ; nothing past the half's end
+JbName  cpy lend                 ; nothing past the quarter's end
         bcc .go
         rts
 .go     txa
@@ -1072,3 +1097,42 @@ PoImpact
         ldy #PO_NEXT
         jmp StPut
 
+
+; PoStart: the port's start (PortInit's, here for room): the world's record,
+; the port's variables, and whether it is a yard, or Halcyon Yard.
+        SUBROUTINE
+PoStart
+        ldx #qr_star
+        ldy #WREC
+        lda #QREC_N
+        jsr StLoad
+        lda #0
+        sta ppic                ; the picture first, then the prices, a unit each
+        sta pstep
+        sta pitem
+        sta pmode
+        sta qlstate
+        sta qldirty
+        sta pyard
+        ldx qsel
+        lda qr_kt,x
+        and #7
+        cmp #YARD_KT
+        bne .x
+        lda qr_kt,x
+        and #$38
+        cmp #4 << 3             ; tech - 1 at least 4
+        bcc .x
+        inc pyard
+.x      lda qr_flags            ; Halcyon Yard: the written world, chosen
+        and #8
+        beq .h
+        lda qsel
+        bne .h
+        lda qr_wi
+        cmp #WRITTEN_HALCYON
+        bne .h
+        lda pyard
+        ora #2
+        sta pyard
+.h      rts
