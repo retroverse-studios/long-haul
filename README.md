@@ -4,6 +4,10 @@ A space trader for the Atari 2600, in progress: M0 and M1 are done and M2, the g
 
 `SPEC.md` is the first draft of the game. `m0/jump/` is the first test ROM: the jump, running on the 2600 (see its README). `rom/` is the cartridge itself (M2). `model/` is M1, the whole game in Python and the reference the cartridge is checked against: `python3 -m model.sim` plays and measures five hundred games, and `python3 -m pytest model` runs the tests. `python3 tools/mock.py mocks/` and `tools/mock2.py` draw the mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`), and `tools/jump_gif.py` the jump (`mocks/jump.gif`). They are drawn at 2600 geometry in the lab kit's font. They are not kernel output.
 
+## How it is made
+
+The game is Michael Borck's: the idea, its direction and every decision. The spec, the model, the assembly, the tests, the tools and most of the writing are developed with the help of generative AI models, working under his direction. He reviews, edits and approves all of it. Every build is checked against the Python model in a cycle-exact emulator, frame by frame. `AI.md` says who does what and how the work is checked.
+
 ## What came before
 
 `PRIOR-ART.md` names the games Long Haul takes ideas from, on the 2600 and beyond, what is different here, and what we claim is new: news at the speed of ships across a galaxy, the blind spot where news comes from ahead, and charting that brings the news closer. The chart, the warp and docking are shared with Stellar Track, Star Raiders, Starmaster, Phaser Patrol and Solaris.
