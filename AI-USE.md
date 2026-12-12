@@ -4,9 +4,11 @@ Long Haul is made with the help of generative AI models. This page says what the
 
 ## Who does what
 
-The game is Michael Borck's: the idea, its direction, and every decision about what goes in. The spec, the Python model, the 6507 assembly, the test programs, the tools that draw the mock-ups and the pictures, and most of the writing (the README, the decision notes, the landing page and this page) are developed with generative AI models, working under his direction. He reviews, edits and approves all of it, and decides what goes into the game. Where the AI recommends something, he makes the call.
+The game is Michael Borck's: the idea, its direction, and every decision about what goes in. The spec, the Python model, the 6507 assembly, the test programs, the tools that draw the mock-ups and the pictures, and most of the writing (the README, the decision notes, the landing page and this page) are developed with generative AI models, working under his direction. He reviews, edits and approves all of it, and decides what goes into the game. He checks the work by playing it and does not review the code line by line; the automated checks do that job. Where the AI recommends something, he makes the call.
 
 ## How the work is checked
+
+He has played Long Haul, as far as it is built, in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, at each stage as it was built. He also has an UnoCart and a Wi-Fi cartridge, and will test on those next.
 
 AI output is not trusted because it looks right. Every part of the cartridge is checked by programs, on every build:
 
@@ -16,6 +18,8 @@ AI output is not trusted because it looks right. Every part of the cartridge is 
 - **Bounds and the stack.** The tests check that no read or write strays outside memory, and that the stack never runs into a room's variables.
 
 `make test` in `rom/` runs all of it. When the checks and the code disagree, the code is fixed, not the check.
+
+Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/long-haul/issues) or send a pull request.
 
 ## What is marked
 

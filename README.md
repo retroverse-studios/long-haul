@@ -125,7 +125,7 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 - **The port and the words are full:** the port has 1 byte of zero page and 8 bytes of its slice left, the words' slice (5) 14 and the fixed slice 1. Its picture, its world, its start and its trade record sit in the jobs slice (9); the market worlds and their names in slice 10. Slices 11 to 14 are free.
 - **Text has no time to spare.** Half a quadrant line with a word moved to page two takes up to 2,870 cycles of the 2,944 it is given; a quarter of a job line up to 3,410 of 3,456 (at the largest day numbers). The tests check both.
 - **Holding the stick does not repeat** in the port's amount. The amount starts at the most, so it is rarely far from what is wanted.
-- **3E on real cartridges is untested.** `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
+- **The kit's 3E test on real cartridges is not yet run.** The game has been played from a Harmony cartridge on a real Atari 2600. `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
 - **In the model:** a job delivered can be taken again from its board after the log is read back in the same six days (the board's memory is not in the log). Small, and left.
 
 ### Next
