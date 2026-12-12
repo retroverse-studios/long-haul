@@ -65,7 +65,7 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
 ### Where it stands
 
 - **M0, the three test ROMs** (`m0/`): done, judged by Michael.
-- **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 500 seeds of 500, median 106 days.
+- **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 497 seeds of 500, median 138 days (since trades can lose, 2026-12-08; 500 of 500, median 106, before).
 - **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 32K 3E cartridge on the lab kit with two rooms:
   - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger; news and market from M4), fire jumps;
   - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text.

@@ -243,10 +243,10 @@ All three, and still, one to a world by its kind (settled 2026-12-06).
 | | What | Done when |
 | --- | --- | --- |
 | M0 | The three test ROMs | Michael has judged them by eye |
-| M1 | The model | Python plays whole games: the generator, travel, news, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes. **Done 2026-12-02**: the story captain finishes from every seed tried (500/500), median 106 days; trading alone reaches the credit cap in 400 days (see `model/README.md`) |
+| M1 | The model | Python plays whole games: the generator, travel, news, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes. **Done 2026-12-02**: the story captain finishes from every seed tried (500/500), median 106 days; trading alone reaches the credit cap in 400 days (see `model/README.md`). Since trades can lose (2026-12-08): 497 of 500, median 138 days |
 | M2 | The galaxy | The chart, the jump and the quadrant screen in the ROM, matching the model |
 | M3 | Worlds and ports | Orbit, docking, trade, the yard, matching the model |
-| M4 | News | The delay and the beacons in the ROM |
+| M4 | News | The delay and the beacons in the ROM. **Built 2026-12-12**: the news and market overlays; lighting the dark beacons and Lantern Reach's early news moved to M6, raiders as heard to M5 |
 | M5 | People | Bars, side quests, the robot and the dealer, fights as cards, rank and reputation |
 | M6 | The search | The main story's waypoints, the blind spot, the endings |
 | M7 | Finish | The log, the sound, the manual, a real console |

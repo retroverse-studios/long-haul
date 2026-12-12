@@ -35,7 +35,7 @@ Not yet: bars and their cards, the dealer and ORRY, side quests beyond the
 boards, the written worlds' own one-off things, the blind spot's reply, and
 the two endings' words. Those are M5 and M6.
 
-## Where the numbers stand, 2026-12-08
+## Where the numbers stand, 2026-12-12
 
 The prices now overlap (`ASK`, `PAY` and `DRIFT` in `market.py`), so old news
 can lose: in ten trader games about a third of its sales made less than the
@@ -46,12 +46,17 @@ the cartridge's frame count.
 
 | Captain, seeds | Ending | Days | Credits |
 | --- | --- | --- | --- |
-| Story, 200 | FOUND 198, DESTROYED 2 | 74 to 252, median 135 | 0 to 3,413, median 857 |
-| Trader, 10 | 30,000 credits by day 458 to 659, median 502 | | |
-| Trader, 20 (1,200-day cap) | still flying 20 | | 62,472 to 64,970, median 63,876 |
+| Story, 500 | FOUND 497, DESTROYED 2, STRANDED 1 | 72 to 241, median 138 | 0 to 4,107, median 812 |
+| Trader, 100 (400-day cap) | still flying 100 | 400 to 405 | 15,363 to 38,766, median 25,581 |
+| Trader, 10 (2026-12-08) | 30,000 credits by day 458 to 659, median 502 | | |
+| Trader, 20 (1,200-day cap, 2026-12-08) | still flying 20 | | 62,472 to 64,970, median 63,876 |
 
-The two lost story games were destroyed by raiders near the end, poorer than
-before and so less often repaired. A game can be lost; the test captain is
+The first two rows are `python3 -m model.sim` on 2026-12-12, after M4 made
+the oldest news the first day's.
+
+Of the three lost story games, two were destroyed by raiders near the end,
+poorer than before and so less often repaired, and one was stranded without
+fuel. A game can be lost; the test captain is
 not careful.
 
 ## Where the numbers stood, 2026-12-02
