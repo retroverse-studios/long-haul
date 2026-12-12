@@ -6,7 +6,7 @@ A space trader for the Atari 2600, in progress: M0 and M1 are done and M2, the g
 
 ## How it is made
 
-The game is Michael Borck's: the idea, its direction and every decision. The spec, the model, the assembly, the tests, the tools and most of the writing are developed with the help of generative AI models, working under his direction. He reviews, edits and approves all of it. Every build is checked against the Python model in a cycle-exact emulator, frame by frame. `AI.md` says who does what and how the work is checked.
+The game is Michael Borck's: the idea, its direction and every decision. The spec, the model, the assembly, the tests, the tools and most of the writing are developed with the help of generative AI models, working under his direction. He reviews, edits and approves all of it. Every build is checked against the Python model in a cycle-exact emulator, frame by frame. `AI-USE.md` says who does what and how the work is checked.
 
 ## What came before
 
