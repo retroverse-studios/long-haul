@@ -431,7 +431,11 @@ GalScan2
         sec                     ; the row is done already
         rts
 .ok     lda #2
-        sta scnt
+        ldx ovl
+        cpx #2
+        bcc .two_q
+        lda #1                  ; the news: one quadrant a unit, for its delay
+.two_q  sta scnt
 .q      lda scanrow             ; the quadrant wanted
         asl
         asl
@@ -467,7 +471,52 @@ GalScan2
         beq .got
 .ch     pla
         ldx ovl
-        bne .danger
+        beq .reach
+        dex
+        beq .danger
+        dex
+        bne .market
+        lda regq                ; the news: fresh, or old
+        jsr GalDelay
+        cmp #NEWS_FRESH+1
+        bcc .two
+        bcs .one
+.market bit nwi+1               ; the market: pays well, as heard (chtext.inc's NwUnit)
+        bpl .one                ; not all heard yet
+        lda regq
+        clc
+        adc #<(MKP + $F000)
+        sta mw
+        lda #>(MKP + $F000)
+        adc #0
+        sta mw+1
+        ldy #0
+        jsr StRead
+        beq .one                ; no buyer
+        pha
+        lda regq
+        lsr
+        ora #<(MKG + $F000)
+        sta mw
+        lda #>(MKG + $F000)
+        sta mw+1
+        jsr StRead
+        tax
+        lda regq
+        lsr
+        txa
+        bcc .lo
+        lsr
+        lsr
+        lsr
+        lsr
+.lo     and #15
+        tax
+        pla
+        cmp GalWell,x
+        bcs .two
+        bcc .one
+.reach
         lda regq                ; the chart's overlay: in reach?
         lsr
         lsr
@@ -550,3 +599,8 @@ GalChartRow
         cpx #16
         bne .l
         rts
+
+; GalDelay: A = a quadrant: A = the days its news is old (news.inc).
+        SUBROUTINE
+GalDelay
+        NDELAY GalNear, GalBcn

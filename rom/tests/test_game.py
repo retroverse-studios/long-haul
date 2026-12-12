@@ -14,16 +14,32 @@ it says. Every frame 262 lines throughout.
 from rig import GAL, GM, SEED, Rom, as_seen, compare, line1, report, rng, ship, ship_of, shows
 
 
+def as_model(lab):
+    """A model game where the ROM's ship is, on its day, its beacons lit, its
+    hold as the ROM has it (no trades of its own)."""
+    st = lab.m.e3ram[lab.sym["STATE"]]
+    g = GM.Game(SEED)
+    g.pos = (lab.z("shipx"), lab.z("shipy"))
+    g.day = lab.z("day") + 256 * lab.z("day", 1)
+    lit = st[lab.sym["LIT"]]
+    g.lit = {GAL.parse(c) for i, (c, _, _) in enumerate(GAL.BEACONS) if lit >> i & 1}
+    g.goods = list(st[lab.sym["SHIP"] + lab.sym["SH_GOODS"]:][:5])
+    return g
+
+
 def chart_ok(lab, gal):
     """Every quadrant's danger in RAM bank 3 against the model's q.danger,
     and every quadrant's colour in the chart's kernel (its store opcode in
     RAM banks 1 and 2) against what the overlay should show by the model:
-    black uncharted; chart: in reach or not; danger: wild (2 or more) or not.
+    black uncharted; chart: in reach or not; danger: wild (2 or more) or not;
+    news: fresh (game.Game.fresh) or not; market: pays well (game.Game.pays_well)
+    or not.
     A list of what differs."""
     bad = []
     st = lab.m.e3ram[lab.sym["STATE"]]
     ovl, fuel = lab.z("ovl"), lab.z("fuel")
     ship = (lab.z("shipx"), lab.z("shipy"))
+    g = as_model(lab)
     for q in range(256):
         x, y = q & 15, q >> 4
         m = gal[y][x]
@@ -33,8 +49,12 @@ def chart_ok(lab, gal):
         charted = st[lab.sym["CHARTED"] + (q >> 3)] & (0x80 >> (q & 7))
         if not charted:
             level = 0
-        elif ovl:
+        elif ovl == 1:
             level = 2 if m.danger >= 2 else 1
+        elif ovl == 2:                   # the news: fresh or old, with the beacons lit in RAM
+            level = 2 if g.fresh((x, y)) else 1
+        elif ovl == 3:                   # the market: pays well, as heard
+            level = 2 if g.pays_well((x, y)) else 1
         else:
             d = GAL.dist(ship, (x, y))
             level = 2 if (not m.blind and 0 < d <= 4 and d <= fuel) else 1

@@ -216,3 +216,20 @@ def test_a_board_gives_one_job_until_it_turns_over():
         assert not g.allowed(("take",))
         return
     raise AssertionError("no board with a job to take")
+
+
+def test_the_news_overlay_is_fresh_near_the_beacons():
+    g = GM.Game(5)
+    assert g.fresh(g.pos)
+    far = (15, 15)
+    assert g.delay(far) > GM.NEWS_FRESH and not g.fresh(far)
+
+
+def test_the_market_overlay_needs_cargo_and_a_buyer():
+    g = GM.Game(3)
+    buyers = [m for m in G.markets(g.seed) if M.trades(m, M.GRAIN)[1]]
+    assert g.heard_market(buyers[0].pos) is None          # an empty hold
+    g.goods[M.GRAIN] = 5
+    m, gd, pr = g.heard_market(buyers[0].pos)
+    assert gd == M.GRAIN and m == pr - M.BASE[M.GRAIN]
+    assert pr == g.known_price(buyers[0], M.GRAIN)[0] or len(g.quad(buyers[0].pos).worlds) > 1

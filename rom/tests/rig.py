@@ -241,6 +241,7 @@ def call(lab, label, slice_, most=200000, a=None, x=None):
         raise AssertionError(f"{label} did not return")
     took = m.clk - start
     lab.poke("curslice", cur)
+    lab.regs = (m.a, m.x, m.y)           # what it left in the registers
     m.pc, m.sp, m.e3slice, m.e3bank, m.a, m.x, m.y = keep
     return took
 

@@ -24,6 +24,7 @@ SL_ORBIT        = 7             ; the orbit room
 SL_PORT         = 8             ; the port room
 SL_JOBS         = 9             ; the jobs board, and the port's picture code
 SL_JOBW         = 10            ; the market worlds, for the board, and their names
+SL_CHTEXT       = 11            ; the chart's text
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
 ROOMTAB_SLICE   = SL_CHART
@@ -39,6 +40,8 @@ KIT_KEEP_SELECT = 1
 
         include "kit_defs.inc"
         include "text_const.inc"
+        include "news_tables.inc"       ; the news's constants and tables, as macros (tools/news.py)
+        include "news.inc"              ; NDELAY, how old the news is
 
 ROOM_CHART      = 0
 ROOM_QUAD       = 1
@@ -67,6 +70,10 @@ JB_AVAIL        = $FB           ; a bit for each job held still to do
 TXT_LONG        = $FC           ; the room's lines with a second page: bit 0 the first, bit 1 the second
 TXT_PAGE        = $FD           ; the page each shows (text.inc, "Pages")
 STATE_END       = $FE           ; StClear clears from IMPACTS to here
+LIT             = $FE           ; the relay beacons lit, a bit each in model.galaxy.BEACONS's order
+MKP             = $280          ; 256: the market overlay, each quadrant's best price heard for the
+                                ; hold (0: none) (chtext.inc, "The market as heard")
+MKG             = $380          ; 128: and the good it is for, a nibble a quadrant (the low one even)
 JB_LINES        = $100          ; 384: the job lines, 8 of two 24-letter pages (jobs.inc)
 
 ; The ship's block, offsets in it: what game.Game keeps that M2's zero page does not.
@@ -97,7 +104,7 @@ curx    ds 1                    ; the chart's cursor
 cury    ds 1
 fuel    ds 1
 day     ds 2
-ovl     ds 1                    ; the chart's overlay: 0 chart, 1 danger
+ovl     ds 1                    ; the chart's overlay: 0 chart, 1 danger, 2 news
 newgame ds 1                    ; 0: dealt; $FF: deal a new game
 arrive  ds 1                    ; $FF: the quadrant room starts with the jump
 reg     ds 2                    ; the shift register, and the quadrant whose state it is
@@ -128,6 +135,10 @@ ORBITZP_END
         include "market_zp.inc"
         include "port_zp.inc"
 PORTZP_END
+        IF mk_wid < buf || mk_h + 2 > buf + 22
+            ECHO "the market's variables must fall on the chart's buf:", mk_wid, buf
+            ERR
+        ENDIF
         IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4
             ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
             ERR
@@ -179,6 +190,9 @@ ZPEND   SET PORTZP_END
         org SL_RULES * $800
         rorg $F000
         include "galaxy_const.inc"
+GalNear NEAR_TABLE                      ; the news (news.inc): its tables here, for the scan
+GalBcn  BCN_TABLES
+GalWell GOOD_WELL                       ; the market overlay: a margin that pays well
         include "galaxy.inc"
         ECHO "slice 4, the galaxy:", [$F800 - *]d, "bytes free"
 
@@ -216,9 +230,14 @@ ZPEND   SET PORTZP_END
         include "jobw.inc"
         ECHO "slice 10, the market worlds:", [$F800 - *]d, "bytes free"
 
-        org (SL_JOBW + 1) * $800
+        org SL_CHTEXT * $800
         rorg $F000
-        ds (SLICES - 2 - SL_JOBW) * $800, $FF
+        include "chtext.inc"
+        ECHO "slice 11, the chart's words:", [$F800 - *]d, "bytes free"
+
+        org (SL_CHTEXT + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_CHTEXT) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

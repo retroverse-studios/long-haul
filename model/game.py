@@ -34,6 +34,7 @@ REPAIR_PRICE = 8
 MAX_JOBS = 3
 MAX_IMPACTS = 8
 MAX_DELAY = 30
+NEWS_FRESH = 2                  # the chart shows news this old or less as fresh
 START = "TOLLGATE"
 
 RANKS = ["ROOKIE", "HAULER", "PILOT", "CAPTAIN", "COMMANDER", "LEGEND"]
@@ -127,12 +128,43 @@ class Game:
         return min(d, MAX_DELAY)
 
     def seen_day(self, p):
-        return self.day - self.delay(p)
+        """The day the news of quadrant p was sent: never before day 0, the
+        oldest news there is (and a day the cartridge can count)."""
+        return max(0, self.day - self.delay(p))
 
     def known_price(self, w, g):
         """The price as the ship has heard it, and how old that is."""
         k = self.delay(w.pos)
-        return M.price(self.seed, w, g, self.day - k, self.impacts), k
+        return M.price(self.seed, w, g, self.seen_day(w.pos), self.impacts), k
+
+    def fresh(self, p):
+        """The chart's news overlay: bright where the news is NEWS_FRESH days
+        old or less (Concord space, near the lit beacons)."""
+        return self.delay(p) <= NEWS_FRESH
+
+    def heard_market(self, p):
+        """The chart's market overlay: the best the news says a world in
+        quadrant p pays for a good in the hold, as (margin, good, price), the
+        margin being the price less the good's base; None if no world there
+        buys any of it. The first, in world and good order, of the largest
+        margin. Bright on the chart if it pays well (pays_well)."""
+        best = None
+        for w in self.quad(p).worlds:
+            for gd in range(M.N_GOODS):
+                if not self.goods[gd] or not M.trades(w, gd)[1]:
+                    continue
+                pr, _ = self.known_price(w, gd)
+                m = pr - M.BASE[gd]
+                if best is None or m > best[0]:
+                    best = (m, gd, pr)
+        return best
+
+    def pays_well(self, p):
+        """The market overlay's bright: a buyer there pays, as heard, more
+        than a quarter above the usual price for something in the hold (about
+        the best fifth of the buyers)."""
+        best = self.heard_market(p)
+        return best is not None and best[0] > M.BASE[best[1]] // 4
 
     def known_raiders(self, p):
         q = self.quad(p)

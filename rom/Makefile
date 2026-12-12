@@ -9,7 +9,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic.inc $(GEN)/jobs_tables.inc
+TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic.inc $(GEN)/jobs_tables.inc $(GEN)/news_tables.inc
 SLICES   := 16
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -32,6 +32,10 @@ $(GEN)/q_tables.inc: tools/tables.py
 $(GEN)/market_tables.inc: tools/market.py $(MODEL)/market.py $(MODEL)/galaxy.py
 	@mkdir -p $(GEN)
 	$(PY) tools/market.py $@
+
+$(GEN)/news_tables.inc: tools/news.py $(MODEL)/galaxy.py $(MODEL)/game.py $(MODEL)/market.py
+	@mkdir -p $(GEN)
+	$(PY) tools/news.py $@
 
 $(GEN)/jobs_tables.inc: tools/jobs.py $(MODEL)/galaxy.py $(MODEL)/market.py
 	@mkdir -p $(GEN)
@@ -56,6 +60,7 @@ test: $(ROM)
 	$(PY) tests/test_market.py
 	$(PY) tests/test_port.py
 	$(PY) tests/test_jobs.py
+	$(PY) tests/test_news.py
 
 check: $(ROM)
 	$(CHECK) $(ROM) --cart 3E --frames 900 --shots 120,400,800

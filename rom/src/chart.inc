@@ -19,14 +19,19 @@
 CK_READY        = 32            ; ckstep 0-31: the kernel's image, 64 bytes a unit, into each bank
 SCAN_ROW        = 1             ; scan: a row to scan, then
 SCAN_WRITE      = 2             ; one scanned, to write into the kernel
-MSG_RANGE       = S_OUTRANGE+1  ; line 1 shows a message by its string's number, plus one
-MSG_FUEL        = S_NOFUEL+1
-MSG_SEALED      = S_CONCORD+1
+MSG_RANGE       = C_OUTRANGE+1  ; line 1 shows a message by its string's number, plus one
+MSG_FUEL        = C_NOFUEL+1
+MSG_SEALED      = C_CONCORD+1
 COPY_TICKS      = 38            ; 64 bytes: 35.4 measured in Collateral
 NEW_TICKS       = 36            ; a stage of a new game: a row charted, 31 measured
 SCAN_TICKS      = 31            ; two quadrants of a row: GalScan2, 25.1 measured at most, and its FarCall
 WRITE_TICKS     = 24            ; a row written into the kernel: 21 measured
 BUILD_TICKS     = 46            ; half a line of text, built or drawn
+N_OVL           = 4             ; the overlays: chart, danger, news, market
+NW_TICKS        = 18            ; the market overlay's next step (NwUnit): a world's goods looked
+                                ; at, a quadrant's news, or one done (NwFlush)
+MKT_TICKS       = 39            ; and a price heard: MkPrice (2,300 cycles at most, test_market),
+                                ; its FarCall and NwTake
 CK_X0           = 16            ; the chart's left edge, in colour clocks
 
         SUBROUTINE
@@ -70,6 +75,7 @@ ChartInit
         sta newgame             ; power on: nothing is dealt
         rts
 .back   jsr ChColours
+        jsr MkStart
         lda #SCAN_ROW           ; the overlay depends on where the ship is
         sta scan
         lda #0
@@ -87,7 +93,8 @@ ChartWork
         bcc .units
         jsr CkFrame             ; before the picture, while the time is sure
         jsr ChInput
-.units  lda ckstep
+.units
+ChUnits lda ckstep
         cmp #CK_READY
         bcc .copy
         bit newgame             ; $FF: a new game is being dealt
@@ -123,11 +130,43 @@ ChartWork
         jmp .units
 .k      jmp .out
 .text   lda ldirty
-        beq .out
+        beq .mkt
         TIME_LEFT BUILD_TICKS
         bcc .k
-        FAR ChartText, SL_TEXT  ; the words are that slice's
+        FAR ChartText, SL_CHTEXT ; the chart's words are that slice's
 .out    rts
+.mkt    lda ovl                 ; the market overlay: a price heard, while all else is idle
+        cmp #3
+        bne .out
+        bit nwi+1
+        bmi .out
+        TIME_LEFT NW_TICKS
+        bcc .out
+        FAR NwUnit, SL_CHTEXT   ; chtext.inc
+        bcs .fl
+        beq .u
+        TIME_LEFT MKT_TICKS     ; a price to hear: if not now, NwUnit finds it again
+        bcc .out
+        FAR MkPrice, SL_MARKET  ; the price, with the ship's own trades
+        jsr NwTake
+        jmp ChUnits
+.fl     tax
+        jsr NwFlush
+        txa
+        bne .u
+        lda nwi+1               ; all heard: show it
+        ora #$80
+        sta nwi+1
+        lda #0
+        sta scanrow
+        sta scol
+        sta lstate
+        lda #SCAN_ROW
+        sta scan
+        lda #1
+        ora ldirty
+        sta ldirty
+.u      jmp ChUnits
 
 ; CkChunk: ckstep 0-31: 64 bytes of the kernel's image into its bank.
         SUBROUTINE
@@ -182,7 +221,8 @@ ChNewGame
         cpx #17
         bcs .dealt
         jmp .chart
-.dealt  lda #0                  ; dealt: the chart can be drawn
+.dealt  jsr MkStart
+        lda #0                  ; dealt: the chart can be drawn
         sta nstage
         sta newgame
         sta scanrow
@@ -216,6 +256,9 @@ ChNewGame
         sta lstate
         jsr ChColours
         jsr StClear
+        lda #LIT_START          ; the Concord's beacons lit
+        ldy #LIT_O
+        jsr StPut
         lda #<ShipNew           ; the ship as it sets out, from this slice
         sta ckcsrc
         lda #>ShipNew
@@ -285,8 +328,10 @@ ChColours
         sta ckc2
         rts
 
-OvlCol1 .byte $96,$C4           ; chart: blue-grey; danger: calm, green
-OvlCol2 .byte $8E,$38           ; chart: in reach, light blue; danger: wild, red
+OvlCol1 .byte $96,$C4,$04,$F4   ; chart: blue-grey; danger: calm, green; news: old, dark grey;
+                                ; market: brown
+OvlCol2 .byte $8E,$38,$0E,$1E   ; chart: in reach, light blue; danger: wild, red; news: fresh,
+                                ; white; market: pays well, yellow
 
 ; PortMapL, PortMapR: the quadrants with a world to dock at (a market), a bit
 ; each as the charted map has them, rows 0-15, the left and right eights.
@@ -377,10 +422,14 @@ ChInput lda btnNew
         lda btnNew
         and #2                  ; SELECT: the next overlay
         beq .nsel
-        lda ovl
-        eor #1
-        sta ovl
+        ldx ovl
+        inx
+        cpx #N_OVL
+        bcc .o
+        ldx #0
+.o      stx ovl
         jsr ChColours
+        jsr MkStart
         lda #0
         sta scanrow
         sta scol
@@ -590,3 +639,125 @@ ChRange ldy #SH_DRIVE
         rts
 
 DriveRange1 .byte DRIVE_RANGE_0+1, DRIVE_RANGE_1+1, DRIVE_RANGE_2+1
+
+; The market overlay's work is chtext.inc's NwUnit ("The market as heard").
+; MkStart: the work from the start (the room's start, SELECT, a new game).
+        SUBROUTINE
+MkStart lda #0
+        sta nwi
+        sta nwi+1
+        sta nwbest
+        sta nwq
+        lda #$FE
+        sta nwdly
+        rts
+
+; NwFlush: A = the next quadrant with a world: the best heard in nwq into
+; RAM bank 3, none in those between, and nwq the next, not looked at.
+        SUBROUTINE
+NwFlush pha
+        lda nwbest
+        jsr NwPut
+        lda nwq                 ; its good, a nibble: the low one an even quadrant's
+        lsr
+        ora #<(MKG + $F000)
+        sta mw
+        lda #>(MKG + $F000)
+        sta mw+1
+        ldy #0
+        jsr StRead
+        sta mk_t
+        lda nwi+1
+        lsr
+        lsr
+        lsr
+        lsr
+        and #7
+        sta mk_h
+        lda nwq
+        lsr
+        bcs .odd
+        lda mk_t
+        and #$F0
+        ora mk_h
+        bcc .put
+.odd    asl mk_h
+        asl mk_h
+        asl mk_h
+        asl mk_h
+        lda mk_t
+        and #$0F
+        ora mk_h
+.put    sta mk_t
+        lda mw
+        sta tptr
+        lda #>(MKG + $F400)
+        sta tptr+1
+        lda #<mk_t
+        sta mw
+        lda #0
+        sta mw+1
+        ldy #0
+        jsr StCopy
+.z      inc nwq                 ; those between: none
+        pla
+        pha
+        cmp nwq
+        beq .x
+        lda #0
+        jsr NwPut
+        jmp .z
+.x      pla
+        lda #0
+        sta nwbest
+        lda nwi+1
+        and #$8F
+        sta nwi+1
+        lda #$FE
+        sta nwdly
+        rts
+
+; NwPut: A into MKP at quadrant nwq.
+        SUBROUTINE
+NwPut   sta mk_t
+        lda nwq
+        clc
+        adc #<(MKP + $F400)
+        sta tptr
+        lda #>(MKP + $F400)
+        adc #0
+        sta tptr+1
+        lda #<mk_t
+        sta mw
+        lda #0
+        sta mw+1
+        tay
+        jmp StCopy
+
+; NwTake: A = the price MkPrice heard for good mk_g: the best yet in the
+; quadrant (the first of the largest margin)? Then the next good.
+        SUBROUTINE
+NwTake  ldx mk_g
+        sec
+        sbc NwBase0,x           ; the margin, + 128: 39-251
+        eor #$80
+        cmp nwbest
+        bcc .n
+        beq .n
+        sta nwbest
+        lda nwi+1
+        and #$8F
+        sta nwi+1
+        txa
+        asl
+        asl
+        asl
+        asl
+        ora nwi+1
+        sta nwi+1
+.n      lda nwi+1
+        clc
+        adc #2
+        sta nwi+1
+        rts
+NwBase0 GOOD_BASE

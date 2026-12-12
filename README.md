@@ -67,7 +67,7 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
 - **M0, the three test ROMs** (`m0/`): done, judged by Michael.
 - **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 500 seeds of 500, median 106 days.
 - **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 32K 3E cartridge on the lab kit with two rooms:
-  - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger), fire jumps;
+  - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger; news and market from M4), fire jumps;
   - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text.
 - **M3, worlds and ports** (`rom/`): under way. Two more rooms, and the ship's state in RAM bank 3:
   - on the quadrant screen the stick steps through the worlds and CHART, and fire acts;
@@ -79,7 +79,12 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
   - the jobs board, as the model's: a job three days in four, cargo or a passenger to a world within six quadrants, paid on docking there by its day. JOB in the port's list shows it, fire shows it in full and takes it, and the jobs held follow it in the list. Docking works the board out (about three quarters of a second, in the orbit), delivers, and writes the job lines into RAM bank 3; the port only reads them.
   - lines longer than 24 letters show in two pages, as a roadside sign does: the first 24 letters, then the rest, swapping about every two seconds (128 frames). A word or name is never cut: one that would cross column 24 starts the second page. This covers the quadrant's names (the longest, O-8's, is 36 letters), the world chosen, the orbit's line and the job lines.
   Still to do in M3: the moon and the pulsing light in orbit.
-- **M4 to M7:** not started (`SPEC.md`, "Milestones").
+- **M4, news** (`rom/`): built and tested against the model, waiting on Michael's eye. SELECT now steps four overlays on the chart:
+  - chart (charted and in reach) and danger, as before;
+  - news: white where the news is two days old or less, grey where it is older. The age is the model's: the distance to the ship, or by way of the lit beacons if that is quicker, capped at 30 days. The line under the cursor says how old (TODAY, 1 DAY OLD, 6 DAYS OLD);
+  - market: yellow where a world pays well, as the news has it, for something in the hold (more than a quarter above the usual price; about the best fifth of buyers), brown elsewhere. The line under the cursor gives the best good and price heard there, NO BUYER or HOLD EMPTY. The cartridge hears the prices in the background, one at a time, so the overlay lights up two or three seconds after it is chosen.
+  Lighting the dark beacons and Lantern Reach's early news wait for M6, raiders as heard for M5.
+- **M5 to M7:** not started (`SPEC.md`, "Milestones").
 
 Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the second (2026-12-08) found six in its picture, which the tests of the record and the text could not see. All are fixed, and `rom/tests/test_picture.py` now checks the picture's variables and the chart's dots. The ship's log became 28 characters on 2026-12-08 (`SPEC.md`, "The ship's log").
 
@@ -87,7 +92,7 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 
 | What | Command | From |
 | --- | --- | --- |
-| Model tests (21) | `python3 -m pytest model` | the root |
+| Model tests (23) | `python3 -m pytest model` | the root |
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
@@ -133,4 +138,5 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 1. **Michael judges M2 in Stella.** Move the cursor, step the overlays, jump near and far, look at a written world (Tollgate is home, H-9). Anything he wants changed is M2 work.
 2. **The rest of M3:** the moon (it needs a test, since the text holds both players and their missiles) and the pulsing light in orbit. Michael to judge the port's picture and the jobs board.
 3. **Before M5:** each Concord gate on the story (the scholar at Meridian, the drive at Halcyon Yard) needs a Drift route, or a player who sides with the Drift can be locked out of the search once cards move reputation.
-4. **M4:** relit Lantern Reach brings news a day ahead to the quadrants round it, capped to its reach and one day. It is in the spec, not yet in the model.
+4. **Michael judges M4 in Stella:** the news and market overlays (SELECT), with goods in the hold.
+5. **M6:** relit Lantern Reach brings news a day ahead to the quadrants round it, capped to its reach and one day. It is in the spec, not yet in the model.
