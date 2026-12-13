@@ -10,7 +10,7 @@ DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
 TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic.inc $(GEN)/jobs_tables.inc $(GEN)/news_tables.inc
-SLICES   := 16
+SLICES   := 32
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
 all: $(ROM)

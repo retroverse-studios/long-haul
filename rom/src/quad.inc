@@ -325,10 +325,16 @@ QuInput lda btnNew
         lda #ROOM_CHART         ; fire on CHART: back to the chart
         sta nextroom
         rts
-.orbit  ldx #qr_star            ; fire on a world: into orbit, the record with it
-        ldy #WREC
-        lda #QREC_N
-        jsr StSave
+.orbit  lda #<qr_star           ; fire on a world: into orbit, the record with it
+        sta mw
+        lda #0
+        sta mw+1
+        lda #<(WREC+$F400)
+        sta tptr
+        lda #>(WREC+$F400)
+        sta tptr+1
+        ldy #QREC_N-1
+        jsr StCopy
         lda #ROOM_ORBIT
         sta nextroom
         rts
@@ -428,7 +434,6 @@ QuadKern sta WSYNC              ; the end of the blank line before the picture
         sta COLUBK
         jmp HiTail
 
-        ALIGN 64                ; the positioning loop below must not cross a page
 Quad    ldx qr_n                ; how many worlds, and their colour
         lda WorldN,x
         sta NUSIZ1

@@ -100,13 +100,14 @@ def chart(r):
 
 def to_market(lab):
     """SELECT to the market overlay, and on until all is heard and shown.
-    The frames it took."""
+    Returns (frames_taken, saw_scanning_cue)."""
     while lab.z("ovl") != 3:
         lab.press(select=True)
         lab.until(lab.chart_ready, 900, "the next overlay")
     n = lab.n
+    saw_scan = lab.text(lab.sym["ST_ROW"]) == as_seen("MARKET H-9 SCANNING".ljust(24))
     lab.until(lambda: lab.z("nwi", 1) & 0x80 and lab.chart_ready(), 3000, "the market heard")
-    return lab.n - n
+    return lab.n - n, saw_scan
 
 
 def market_text(g, x, y, charted):
@@ -126,11 +127,20 @@ def market(r):
         lab = Rom()
         lab.boot()
         st = lab.m.e3ram[lab.sym["STATE"]]
+        if not any(hold):
+            # Seed stale MKP values to prove the empty-hold fast path clears them
+            for q in range(256):
+                st[lab.sym["MKP"] + q] = 200
         for i, n in enumerate(hold):
             st[lab.sym["SHIP"] + lab.sym["SH_GOODS"] + i] = n
         lab.poke("day", day & 0xFF)
         lab.poke("day", day >> 8, 1)
-        frames = to_market(lab)
+        frames, saw_scan = to_market(lab)
+        if any(hold):
+            r.append((saw_scan, f"day {day}: shows SCANNING while market scan runs"))
+        else:
+            r.append((frames <= 3 and not saw_scan,
+                      f"day {day}: empty hold skips scan cleanly ({frames} frames)"))
         g = as_model(lab)
         charted = {(q & 15, q >> 4) for q in range(256)
                    if st[lab.sym["CHARTED"] + (q >> 3)] & (0x80 >> (q & 7))}

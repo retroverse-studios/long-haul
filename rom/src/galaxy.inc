@@ -462,7 +462,7 @@ GalScan2
 .lvl    jsr GalDanger
         pha
         ldx regq
-        jsr StDanger
+        jsr GalDangerPut
         ldx regq
         jsr StCharted
         bne .ch
@@ -604,3 +604,45 @@ GalChartRow
         SUBROUTINE
 GalDelay
         NDELAY GalNear, GalBcn
+
+; GalBlind: A = x, X = y: carry set if in the blind spot. Keeps X and Y.
+        SUBROUTINE
+GalBlind
+        sec
+        sbc #BLIND_X
+        cmp #BLIND_W
+        bcs .no
+        txa
+        sec
+        sbc #BLIND_Y
+        cmp #BLIND_H
+        bcs .no
+        sec
+        rts
+.no     clc
+        rts
+
+; GalDangerPut: A = danger 0-3 of quadrant X into RAM bank 3 DANGERS.
+        SUBROUTINE
+GalDangerPut
+        sta mb
+        txa
+        lsr
+        lsr
+        tay                     ; its byte
+        txa
+        and #3
+        tax                     ; how many pairs of bits up
+        lda #$FC
+        sta t0                  ; the mask: its two bits clear
+        cpx #0
+        beq .s
+.l      asl mb
+        asl mb
+        sec
+        rol t0
+        sec
+        rol t0
+        dex
+        bne .l
+.s      jmp StDangerPut

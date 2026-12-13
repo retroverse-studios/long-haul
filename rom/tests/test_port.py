@@ -271,12 +271,102 @@ def halcyon(lab, g, r):
         p.do()
         g.act(("upgrade", what))
         p.same(f"the {what} fitted")
+    # Scanner is now maxed (1/1): verify it is hidden from the port item cycle
+    seen_items = set()
+    for _ in range(20):
+        seen_items.add(lab.z("pitem"))
+        lab.press("R")
+        lab.until(p.ready, 300, "item cycle")
+    r.append((PI_SCANNER not in seen_items and PI_DRIVE in seen_items,
+              f"maxed scanner hidden, drive (1/2) still listed"))
+    # With low credits (100), drive (1800) should read "> DRIVE CR 1800 NO CR" and show NOT ENOUGH CREDITS on fire
+    saved_cr = g.credit
+    poke_ship(lab, "credit", 100)
+    poke_ship(lab, "credit_hi", 0)
+    p.go(PI_DRIVE)
+    want_low = f"> DRIVE CR {g.upgrade_cost('drive')} NO CR"
+    r.append((p.lines()[1] == as_seen(want_low.ljust(24)), f"unaffordable drive line: \"{p.lines()[1]}\""))
+    lab.press(fire=True)
+    lab.until(p.ready, 300, "unaffordable confirm")
+    r.append((p.lines()[1] == as_seen("NOT ENOUGH CREDITS".ljust(24)),
+              f"unaffordable fire cue: \"{p.lines()[1]}\""))
+    lab.press("L")
+    lab.until(p.ready, 300, "back from unaffordable")
+    poke_ship(lab, "credit", saved_cr & 0xFF)
+    poke_ship(lab, "credit_hi", saved_cr >> 8)
     p.go(PI_LEAVE)
     lab.press(fire=True)
     g.act(("leave",))
     lab.until(lambda: ready(lab, ROOM_QUAD), 300, "the quadrant")
     lab.back()
     r.append((lab.z("crange1") == GM.DRIVE_RANGE[1] + 1, f"the chart's range, the new drive's: {lab.z('crange1') - 1}"))
+    orbit_anims(lab, r)
+
+
+def orbit_anims(lab, r):
+    """M3: verify pulsing light, orbiting moon (with occlusion), drift, and still in orbit."""
+    # Pulsing light at Tollgate (H-9, capital)
+    w = GAL.written_world(SEED, "TOLLGATE")
+    lab.look(*w.pos)
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_ORBIT), 300, "orbit Tollgate")
+    ys, cols = set(), set()
+    for _ in range(130):
+        lab.frames(1)
+        y = lab.z("oobjy")
+        ys.add(y)
+        if y != 0x80:
+            cols.add(lab.z("oobjcol"))
+    r.append((lab.z("omotion") == 2 and 0x80 in ys and len(ys) == 2 and len(cols) >= 4,
+              f"Tollgate pulsing light: motion {lab.z('omotion')}, ys {sorted(ys)}, {len(cols)} luminances"))
+    lab.press("R")
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_QUAD), 300, "leave Tollgate orbit")
+    lab.back()
+
+    # Orbiting moon at Kestrel Station (E-10, outpost)
+    w = GAL.written_world(SEED, "KESTREL STATION")
+    lab.look(*w.pos)
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_ORBIT), 300, "orbit Kestrel")
+    ys, xs = set(), set()
+    for _ in range(140):
+        lab.frames(1)
+        ys.add(lab.z("oobjy"))
+        xs.add(lab.z("oobjx"))
+    r.append((lab.z("omotion") == 3 and 0x80 in ys and 58 in ys and 52 in ys and min(xs) <= 25 and max(xs) >= 130,
+              f"Kestrel moon: motion {lab.z('omotion')}, ys {sorted(ys)}, x {min(xs)}..{max(xs)}"))
+    lab.press("R")
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_QUAD), 300, "leave Kestrel orbit")
+    lab.back()
+
+    # Drifting bands at Brightwater (K-11, farm)
+    w = GAL.written_world(SEED, "BRIGHTWATER")
+    lab.look(*w.pos)
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_ORBIT), 300, "orbit Brightwater")
+    d0 = lab.z("odrift")
+    lab.frames(40)
+    r.append((lab.z("omotion") == 1 and lab.z("odrift") != d0 and lab.z("oobjy") == 0x80,
+              f"Brightwater drift: motion {lab.z('omotion')}, drift {d0}->{lab.z('odrift')}"))
+    lab.press("R")
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_QUAD), 300, "leave Brightwater orbit")
+    lab.back()
+
+    # Still world at Ninefold (I-4, mine)
+    w = GAL.written_world(SEED, "NINEFOLD")
+    lab.look(*w.pos)
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_ORBIT), 300, "orbit Ninefold")
+    lab.frames(40)
+    r.append((lab.z("omotion") == 0 and lab.z("odrift") == 0 and lab.z("oobjy") == 0x80,
+              f"Ninefold still: motion {lab.z('omotion')}, drift {lab.z('odrift')}, y ${lab.z('oobjy'):02X}"))
+    lab.press("R")
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_QUAD), 300, "leave Ninefold orbit")
+    lab.back()
 
 
 if __name__ == "__main__":

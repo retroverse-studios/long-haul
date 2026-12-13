@@ -1102,10 +1102,16 @@ PoImpact
 ; the port's variables, and whether it is a yard, or Halcyon Yard.
         SUBROUTINE
 PoStart
-        ldx #qr_star
-        ldy #WREC
-        lda #QREC_N
-        jsr StLoad
+        lda #<(WREC+$F000)
+        sta mw
+        lda #>(WREC+$F000)
+        sta mw+1
+        lda #<qr_star
+        sta tptr
+        lda #0
+        sta tptr+1
+        ldy #QREC_N-1
+        jsr StCopy
         lda #0
         sta ppic                ; the picture first, then the prices, a unit each
         sta pstep

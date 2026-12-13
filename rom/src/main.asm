@@ -12,7 +12,7 @@
 
         processor 6502
 
-SLICES          = 16            ; 32K
+SLICES          = 32            ; 64K (32 slices of 2K, 3E)
 SL_CHART        = 0             ; the chart room, room 0, and the table of rooms
 SL_MENU         = SL_CHART      ; the kit's name for room 0's slice
 SL_CKA          = 1             ; the chart kernel's image, for RAM banks 1 and 2
@@ -25,6 +25,7 @@ SL_PORT         = 8             ; the port room
 SL_JOBS         = 9             ; the jobs board, and the port's picture code
 SL_JOBW         = 10            ; the market worlds, for the board, and their names
 SL_CHTEXT       = 11            ; the chart's text
+SL_PTEXT        = 12            ; the port's strings
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
 ROOMTAB_SLICE   = SL_CHART
@@ -139,6 +140,10 @@ PORTZP_END
             ECHO "the market's variables must fall on the chart's buf:", mk_wid, buf
             ERR
         ENDIF
+        IF jb_pd + 2 > pitem
+            ECHO "jb_pd overlaps port variables (JbTake writes jb_pd in the port):", jb_pd, pitem
+            ERR
+        ENDIF
         IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4
             ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
             ERR
@@ -235,9 +240,14 @@ GalWell GOOD_WELL                       ; the market overlay: a margin that pays
         include "chtext.inc"
         ECHO "slice 11, the chart's words:", [$F800 - *]d, "bytes free"
 
-        org (SL_CHTEXT + 1) * $800
+        org SL_PTEXT * $800
         rorg $F000
-        ds (SLICES - 2 - SL_CHTEXT) * $800, $FF
+        include "ptext.inc"
+        ECHO "slice 12, the port's words:", [$F800 - *]d, "bytes free"
+
+        org (SL_PTEXT + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_PTEXT) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

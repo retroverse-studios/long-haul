@@ -87,10 +87,12 @@ r0      ds 1
 r1      ds 1
 r2      ds 1
 t0      ds 1
+    IFNCONST KIT_NO_MULTIPLY
 pSL     ds 2
 pSH     ds 2
 pDL     ds 2
 pDH     ds 2
+    ENDIF
 ; Text and drawing use the multiply's result bytes as scratch: no room
 ; draws in the middle of a multiply.
 g1      = r0

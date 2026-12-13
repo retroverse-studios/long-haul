@@ -42,6 +42,9 @@ PORTS = {(x, y) for y, row in enumerate(GAL.galaxy(SEED)) for x, q in enumerate(
          if any(w.market for w in q.worlds)}
 
 
+BLIND_PIX = {32, 33, 34}                 # right-half PF2 bits 0-2: static inside M-4..N-5
+
+
 def dots_ok(lab):
     bad = []
     st = lab.m.e3ram[lab.sym["STATE"]]
@@ -51,7 +54,11 @@ def dots_ok(lab):
         got = dots_of(bank[at:at + 5])
         want = {PIX[x] for x in range(16)
                 if st[lab.sym["CHARTED"] + ((y * 16 + x) >> 3)] & (0x80 >> (x & 7)) and (x, y) in PORTS}
-        if got != want:
+        if y in (3, 4):
+            blind = got & BLIND_PIX
+            if not blind or (got - BLIND_PIX) != want:
+                bad.append(f"row {y + 1}: dots {sorted(got)}, want ports {sorted(want)} + blind static")
+        elif got != want:
             bad.append(f"row {y + 1}: dots at {sorted(got)}, want {sorted(want)}")
     return bad
 
@@ -76,7 +83,33 @@ def main():
     inside = all(16 + 9 * x <= 4 * p and 4 * p + 3 <= 24 + 9 * x for x, p in enumerate(PIX))
     r.append((inside, "each dot's pixel is inside its quadrant's 9 clocks"))
     bad = dots_ok(lab)
-    r.append((not bad, "the chart's dots: one in each charted quadrant with a port" + ("; " + "; ".join(bad[:4]) if bad else "")))
+    r.append((not bad, "the chart's dots: ports + visible blind-spot static" + ("; " + "; ".join(bad[:4]) if bad else "")))
+    # Verify blind-spot static shimmers over frames, and cursor on M-4 reads SEALED
+    pats = set()
+    for _ in range(16):
+        bank = lab.m.e3ram[1]
+        pats.add((bank[lab.sym["CkDots"] - 0xF000 + 3 * 8 + 6] & 7,
+                  bank[lab.sym["CkDots"] - 0xF000 + 4 * 8 + 6] & 7))
+        lab.frames(1)
+    r.append((len(pats) >= 3, f"blind-spot static shimmers across frames ({len(pats)} patterns)"))
+    lab.poke("curx", 12)
+    lab.poke("cury", 3)
+    lab.poke("ldirty", 3)
+    lab.until(lab.chart_ready, 120, "M-4 sealed text")
+    got = lab.text(lab.sym["ST_ROW"])
+    r.append((got == as_seen("CHART M-4 SEALED".ljust(24)), f"blind spot cursor reads SEALED: \"{got}\""))
+    # Verify SH_TANK upgrades chart max fuel display from /20 to /30
+    st = lab.m.e3ram[lab.sym["STATE"]]
+    st[lab.sym["SHIP"] + lab.sym["SH_TANK"]] = 1
+    lab.poke("curx", 7)
+    lab.poke("cury", 8)
+    lab.poke("ldirty", 3)
+    lab.until(lab.chart_ready, 120, "upgraded tank text")
+    got2 = lab.text(lab.sym["KN_ROW"])
+    r.append((got2 == as_seen("FUEL 20/30 DAY 1 HERE".ljust(24)), f"upgraded tank on chart: \"{got2}\""))
+    st[lab.sym["SHIP"] + lab.sym["SH_TANK"]] = 0
+    lab.poke("ldirty", 3)
+    lab.until(lab.chart_ready, 120, "restored tank text")
 
     lab.look(7, 8)                       # the star and the worlds where QuPlace puts them:
     last = {}                            # the last RESP0 and RESP1 before the picture are its

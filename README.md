@@ -1,6 +1,6 @@
 # Long Haul
 
-A space trader for the Atari 2600, in progress: M0 and M1 are done and M2, the galaxy in the cartridge, is under way (`SPEC.md`, "Milestones"). The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
+A space trader for the Atari 2600, in progress: M0 through M4 are built and tested (now on a 64K 3E cartridge), and M5–M7 are next (`SPEC.md`, "Milestones"). The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
 
 `SPEC.md` is the first draft of the game. `m0/jump/` is the first test ROM: the jump, running on the 2600 (see its README). `rom/` is the cartridge itself (M2). `model/` is M1, the whole game in Python and the reference the cartridge is checked against: `python3 -m model.sim` plays and measures five hundred games, and `python3 -m pytest model` runs the tests. `python3 tools/mock.py mocks/` and `tools/mock2.py` draw the mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`), and `tools/jump_gif.py` the jump (`mocks/jump.gif`). They are drawn at 2600 geometry in the lab kit's font. They are not kernel output.
 
@@ -27,7 +27,7 @@ The game is Michael Borck's: the idea, its direction and every decision. The spe
 - **Orbit.** Text in a column beside a large disc needs a kernel of its own: the disc as playfield or a 48-dot sprite, the text as the kit draws it. To be tested.
 - **The bridge.** Four panes of 12 characters fit the kit's 24-column text, two across. Amber is one colour.
 - **The keypad.** Stella and the Harmony support the 12-key controller. The joystick must do everything as well.
-- **Size.** 128K as Collateral, or 256K, we thought at first. It is 32K (`SPEC.md`, "The machine"): a seeded galaxy needs little room. Pictures of worlds, words and cards take the space.
+- **Size.** 64K 3E (32 slices of 2K, pure 6507; expanded from 32K after M4 per `SPEC.md`, "Settled (2026-12-13)"): a seeded galaxy needs little room, while M5–M7 cards, cut scenes, bridge, audio and log need the headroom.
 
 ## Decisions
 
@@ -60,7 +60,7 @@ The early open questions (turns, how many worlds, fighting, setting, keypad) are
 
 ## Working on it
 
-Notes for whoever picks Long Haul up next, person or agent. Brought up to date on 2026-12-08.
+Notes for whoever picks Long Haul up next, person or agent. Brought up to date on 2026-12-13.
 
 ### Where it stands
 
@@ -69,16 +69,15 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
 - **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 32K 3E cartridge on the lab kit with two rooms:
   - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger; news and market from M4), fire jumps;
   - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text.
-- **M3, worlds and ports** (`rom/`): under way. Two more rooms, and the ship's state in RAM bank 3:
+- **M3, worlds and ports** (`rom/`): built and tested against the model. Two more rooms, and the ship's state in RAM bank 3:
   - on the quadrant screen the stick steps through the worlds and CHART, and fire acts;
-  - orbit: the world large in its kind's colour, farms' and capitals' bands drifting, DOCK and LEAVE; docking costs a day unless the ship is docked there already;
-  - the port: the stick steps through the goods traded there, fuel, repairs, a yard's upgrades and LEAVE; fire asks how many, from the most, the stick up and down changes it, fire does it, left backs out. Prices move with the ship's own trades, as in the model.
+  - orbit: the world large in its kind's colour, each moving by kind and written world (drifting bands for farms, pulsing city/beacon light for capitals, yards and Lantern Reach, orbiting moon with behind-disc occlusion for free ports and outposts, still for mines and barren rocks), DOCK and LEAVE; docking costs a day unless the ship is docked there already;
+  - the port: the stick steps through the goods traded there, fuel, repairs, a yard's upgrades (hiding maxed upgrades and marking unaffordable ones) and LEAVE; fire asks how many, from the most, the stick up and down changes it, fire does it, left backs out. Prices move with the ship's own trades, as in the model.
   - the port's picture: a dock with the freighter on its pad and a beacon that blinks (`rom/tools/port_pic.py`, one picture for every port for now);
   - the drive and the scanner at Halcyon Yard (F-6), and the chart's range following the drive;
-  - the chart's dot marks a charted quadrant with a port;
+  - the chart's dot marks a charted quadrant with a port, and the Blind Spot (`M-4..N-5`) shimmers with static from turn 1 and reads `SEALED`;
   - the jobs board, as the model's: a job three days in four, cargo or a passenger to a world within six quadrants, paid on docking there by its day. JOB in the port's list shows it, fire shows it in full and takes it, and the jobs held follow it in the list. Docking works the board out (about three quarters of a second, in the orbit), delivers, and writes the job lines into RAM bank 3; the port only reads them.
   - lines longer than 24 letters show in two pages, as a roadside sign does: the first 24 letters, then the rest, swapping about every two seconds (128 frames). A word or name is never cut: one that would cross column 24 starts the second page. This covers the quadrant's names (the longest, O-8's, is 36 letters), the world chosen, the orbit's line and the job lines.
-  Still to do in M3: the moon and the pulsing light in orbit.
 - **M4, news** (`rom/`): built and tested against the model, waiting on Michael's eye. SELECT now steps four overlays on the chart:
   - chart (charted and in reach) and danger, as before;
   - news: white where the news is two days old or less, grey where it is older. The age is the model's: the distance to the ship, or by way of the lit beacons if that is quicker, capped at 30 days. The line under the cursor says how old (TODAY, 1 DAY OLD, 6 DAYS OLD);
@@ -96,7 +95,7 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
-| ROM against the model (six files) | `make test` | `rom/` |
+| ROM against the model (seven files) | `make test` | `rom/` |
 | Frame timing and screenshots | `make check` | `rom/` |
 | Play it | `stella build/longhaul.bin` | `rom/` |
 | The atlas of a seed (`docs/atlas.html`) | `python3 tools/atlas.py --seed N --out FILE` | the root |
@@ -114,6 +113,8 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 - **The ROM draws coins in the model's order** (`model/README.md`, "The order of a turn").
 - **Michael decides.** Design choices are his; the spec marks them settled with a date and his words where he gave them. Recommend, then ask. Commit and push only when he asks.
 - **The writing is plain:** short sentences, no sales words, no inflated claims. Commits end with a co-author line for the assistant.
+- **The AI statement** lives in `AI-USE.md`, the README, the site and the manual. Nothing goes on screen in the cartridge.
+- **Keep the docs in step:** when model numbers change, update `model/README.md`, `README.md`, `SPEC.md` and `site/index.html`; when a milestone moves, update `README.md`, `SPEC.md` and `site/index.html`.
 - **The drive is exFAT,** so macOS litters `._*` files everywhere. Git ignores them; ignore them in listings too.
 
 ### Things that look wrong and are not
@@ -126,8 +127,9 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 ### Known and not yet fixed
 
 - **The 260-line frame at start-up.** The checker sees it at frame 51; the kit's own emulator sees 262 on every frame, so `make test` cannot. The cause is not found.
-- **The stack has no room to spare in the port.** Its variables end at `$F3`, so PortWork has 10 bytes of stack and a FarCall takes 5. That is why the jobs board is worked out in the orbit, which has 13 bytes of zero page free, and the port only reads RAM bank 3. The tests check each room's stack against its own variables (`rom/tests/rig.py`).
-- **The port and the words are full:** the port has 1 byte of zero page and 8 bytes of its slice left, the words' slice (5) 14 and the fixed slice 1. Its picture, its world, its start and its trade record sit in the jobs slice (9); the market worlds and their names in slice 10. Slices 11 to 14 are free.
+- **Zero-page & slice headroom (64K 3E):** After Pass 1, the 8 unused multiply ZP bytes (`pSL..pDH`) are reclaimed when `KIT_NO_MULTIPLY = 1` (leaving 12/9/16/9 bytes free in Chart/Quad/Orbit/Port), the fixed slice has **129 bytes** free, Port (Slice 8) has **607 bytes** free with its text in paired Slice 12 (`SL_PTEXT`, 1155 bytes free), and Slices 2 and 13–30 plus RAM banks 4–31 are empty.
+- **Chart gotchas:** `mk_*` shares zero page with `buf` (market work runs only while scan and text are idle), and `ChQuad` overwrites `X`.
+- **Multi-seed tables queued for Pass 2:** `$ACE1` is currently baked into `PORTMAP`/`Jw*`/`NW_TABLE` (to be built dynamically in RAM bank 4+ for true multi-seed support).
 - **Text has no time to spare.** Half a quadrant line with a word moved to page two takes up to 2,870 cycles of the 2,944 it is given; a quarter of a job line up to 3,410 of 3,456 (at the largest day numbers). The tests check both.
 - **Holding the stick does not repeat** in the port's amount. The amount starts at the most, so it is rarely far from what is wanted.
 - **The kit's 3E test on real cartridges is not yet run.** The game has been played from a Harmony cartridge on a real Atari 2600. `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
@@ -135,8 +137,11 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 
 ### Next
 
-1. **Michael judges M2 in Stella.** Move the cursor, step the overlays, jump near and far, look at a written world (Tollgate is home, H-9). Anything he wants changed is M2 work.
-2. **The rest of M3:** the moon (it needs a test, since the text holds both players and their missiles) and the pulsing light in orbit. Michael to judge the port's picture and the jobs board.
-3. **Before M5:** each Concord gate on the story (the scholar at Meridian, the drive at Halcyon Yard) needs a Drift route, or a player who sides with the Drift can be locked out of the search once cards move reputation.
-4. **Michael judges M4 in Stella:** the news and market overlays (SELECT), with goods in the hold.
-5. **M6:** relit Lantern Reach brings news a day ahead to the quadrants round it, capped to its reach and one day. It is in the spec, not yet in the model.
+1. **Model update & multi-seed RAM tables (Pass 2, before M5):**
+   - Update `model/` first: Drift routes (`LOW HARBOUR` as a real Drift yard + Drift reader at `SALTMARCH`), a real `SCANNER` mechanic, `CINDER` (`A-11`) relighting, soft-gated early visits to wild-space waypoints, and Lantern Reach's `-1 day` early news.
+   - Open RAM bank 4+ for dynamic multi-seed galaxy tables (`PORTMAP`, market worlds, names) and M5/M6 state.
+2. **Discoverability & core UX (`SPEC.md`, "Settled (2026-12-13)"):**
+   - Visible Blind Spot from turn 1, chart markers for active jobs/beacons/discovered sites, the Bridge/Status room, and Title + Options/Seed (defaulting to canonical Almanac seed `$ACE1`, or any 16-bit seed) + live `SCANLINES / FLICKER` toggle.
+3. **M5, people:** bars (including rumours that pin wild-space sites onto the chart), side quests, ORRY and the dealer, raiders as cards (and raiders as heard on the chart), rank and reputation.
+4. **M6, the search:** illustrated 96 by 48 cut scenes for the 8 waypoints and both endings, relighting dark beacons, Lantern Reach's early news, and the Blind Spot.
+5. **M7, finish:** Port 2 SaveKey / AtariVox full-state save (password dropped for now), dedicated TIA audio slice (`SL_AUDIO`), `MANUAL.md`, `COMPANION-BOOK.md` (written for canonical seed `$ACE1`), `HINT-BOOK.md`, and real hardware verification.

@@ -48,25 +48,11 @@ CkCopy  ldy #0
         sta $3F
         rts
 
-; CkPatch: X = a row, 0-15. buf[0..15] are its quadrants' store opcodes and
-; buf[16..21] its dots' playfield bytes (and a spare): into its block and its
-; dots, in RAM bank 1 for the rows 0-7 and bank 2 for the rest. About 450 cycles.
+; CkPatch: buf[0..15] into (ckcdst) stride 2 and buf[16..21] into (tptr),
+; in RAM bank ckcb (set up by chart.inc's ChWriteRow).
         SUBROUTINE
-CkPatch lda #BANK_A
-        cpx #8
-        bcc .a
-        lda #BANK_B
-.a      sta $3E
-        txa
-        and #7
-        tay
-        sty ckcn                ; the block: the loop below uses Y
-        lda PatLo,y
-        sta ckcdst
-        lda PatHi,y
-        clc
-        adc #4                 ; the write half
-        sta ckcdst+1
+CkPatch lda ckcb
+        sta $3E
         ldy #0
         ldx #0
 .l      lda buf,x
@@ -76,30 +62,35 @@ CkPatch lda #BANK_A
         inx
         cpx #16
         bne .l
-        lda ckcn                ; the block: its dots are at its place in the table
-        asl
-        asl
-        asl
-        clc
-        adc #<(CkDots+2+$400)
-        sta ckcdst
-        lda #>(CkDots+2+$400)
-        adc #0
-        sta ckcdst+1
-        ldy #0
-        ldx #16
-.e      lda buf,x
-        sta (ckcdst),y
-        iny
-        inx
-        cpx #22
-        bne .e
-        ldx curslice
-        stx $3F
+        ldy #5
+.e      lda buf+16,y
+        sta (tptr),y
+        dey
+        bpl .e
+        lda curslice
+        sta $3F
         rts
 
-PatLo   .byte <CkBlk0,<CkBlk1,<CkBlk2,<CkBlk3,<CkBlk4,<CkBlk5,<CkBlk6,<CkBlk7
-PatHi   .byte >CkBlk0,>CkBlk1,>CkBlk2,>CkBlk3,>CkBlk4,>CkBlk5,>CkBlk6,>CkBlk7
+; CkBlindNoise: shimmer the blind spot's static dots in BANK_A (rows BLIND_Y,
+; BLIND_Y+1), keeping upper nibble (cols O, P). A = row 0 bits 0-2, X = row 1.
+        SUBROUTINE
+CkBlindNoise
+        sta t0
+        lda #BANK_A
+        sta $3E
+        lda CkDots+BLIND_Y*8+6
+        and #$F0
+        ora t0
+        sta CkDots+BLIND_Y*8+6+$400
+        txa
+        sta t0
+        lda CkDots+[BLIND_Y+1]*8+6
+        and #$F0
+        ora t0
+        sta CkDots+[BLIND_Y+1]*8+6+$400
+        lda curslice
+        sta $3F
+        rts
 
 ; The charted map, RAM bank 3: 32 bytes, a bit a quadrant, y * 16 + x.
 ; StCharted: X = a quadrant, A = 1 if it is charted, else 0.
@@ -142,24 +133,6 @@ StSet   lda #STATE
         sta CHARTED+$F400,y
         lda curslice
         sta $3F
-        rts
-
-; StLoad: A bytes from RAM bank 3 at offset Y into zero page at X.
-        SUBROUTINE
-StLoad  sty t0
-        clc
-        adc t0
-        sta t0                  ; where to stop
-        lda #STATE
-        sta $3E
-.l      lda $F000,y
-        sta $00,x
-        inx
-        iny
-        cpy t0
-        bne .l
-        ldy curslice
-        sty $3F
         rts
 
 ; MkMatch (market.inc's MkImpacts): the ship's trades (IMPACTS, RAM bank 3)
@@ -301,24 +274,6 @@ StPut   pha
         pla
         rts
 
-; StSave: A bytes from zero page at X into RAM bank 3 at offset Y.
-        SUBROUTINE
-StSave  sty t0
-        clc
-        adc t0
-        sta t0
-        lda #STATE
-        sta $3E
-.l      lda $00,x
-        sta $F400,y
-        inx
-        iny
-        cpy t0
-        bne .l
-        ldy curslice
-        sty $3F
-        rts
-
 ; Line2Again: the second of the two lines (qldirty, qlstate) to be built and
 ; drawn again, from its left half; if the first is being drawn, after it.
         SUBROUTINE
@@ -334,6 +289,7 @@ Line2Again
         rts
 
 ; StClear: no quadrant charted and no trades made: a new game.
+; TAKEN_P is set to $FFFF so period 0 (days 0-5) never matches a zeroed list.
         SUBROUTINE
 StClear ldx #STATE
         stx $3E
@@ -346,52 +302,34 @@ StClear ldx #STATE
 .m      sta IMPACTS+$F400,y     ; no trades (no units), no jobs, no boards taken
         dey
         bpl .m
+        lda #$FF
+        sta TAKEN_P+$F400
+        sta TAKEN_P+1+$F400
         ldx curslice
         stx $3F
         rts
 
-; StChartByte: A = 0-31, that byte of the charted map.
+; StClearMkp: zero all 256 bytes of MKP in RAM bank 3 (~2,560 cycles = 40 ticks).
         SUBROUTINE
-StChartByte
+StClearMkp
+        lda #STATE
+        sta $3E
+        lda #0
         tay
-        lda #STATE
-        sta $3E
-        lda CHARTED+$F000,y
-        pha
-        ldx curslice
-        stx $3F
-        pla
+.l      sta MKP+$F400,y
+        iny
+        bne .l
+        lda curslice
+        sta $3F
         rts
 
-; The dangers, RAM bank 3: 64 bytes, two bits a quadrant, as the model
-; decodes them (galaxy.make_quadrant's danger), for the chart's text.
-; StDanger: A = the danger 0-3 of the quadrant X. Its two bits are bits
-; 2 * (X & 3) of byte X / 4. Uses mb and t0; nothing on the stack.
+; StDangerPut: RAM bank 3 DANGERS[Y] = (DANGERS[Y] & t0) | mb.
+; Shift/mask prep runs in galaxy.inc (GalDangerPut).
         SUBROUTINE
-StDanger
-        sta mb
+StDangerPut
         lda #STATE
         sta $3E
-        txa
-        lsr
-        lsr
-        tay                     ; its byte
-        txa
-        and #3
-        tax                     ; how many pairs of bits up
-        lda #$FC
-        sta t0                  ; the mask: its two bits clear
-        cpx #0
-        beq .s
-.l      asl mb
-        asl mb
-        sec
-        rol t0
-        sec
-        rol t0
-        dex
-        bne .l
-.s      lda DANGERS+$F000,y
+        lda DANGERS+$F000,y
         and t0
         ora mb
         sta DANGERS+$F400,y
@@ -425,24 +363,7 @@ StDangerGet
         pla
         rts
 
-StBit   .byte $80,$40,$20,$10,$08,$04,$02,$01
-
-; GalBlind: A = x, X = y: carry set if in the blind spot. Keeps X and Y.
-        SUBROUTINE
-GalBlind
-        sec
-        sbc #BLIND_X
-        cmp #BLIND_W
-        bcs .no
-        txa
-        sec
-        sbc #BLIND_Y
-        cmp #BLIND_H
-        bcs .no
-        sec
-        rts
-.no     clc
-        rts
+StBit   = BitMask               ; shared with kit_fixed.inc ($80..$01)
 
 ; GalBlindQ: A = a quadrant: carry set if it is in the blind spot. Keeps Y.
         SUBROUTINE

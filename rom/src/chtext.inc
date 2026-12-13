@@ -26,6 +26,7 @@ C_MARKET = 21
 C_NOBUYER = 22
 C_HOLDEMPTY = 23
 C_GOODS = 24                    ; 24-28: the goods, each with a space after
+C_SCANNING = 29
 
 ; ChartText: a unit, as QuadText. Half a line of the chart's text, the line
 ; ldirty's lowest set bit asks for and the half lhalf names: built into buf
@@ -83,20 +84,19 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         lda #' 
         jsr TxtPut
         jsr ChQuad
+        jsr GalBlindQ           ; in the fixed slice: it keeps Y
+        bcc .notbl
+        lda #C_SEALED
+        jsr CTxtStr
+        jmp .pad
+.notbl  jsr ChQuad
         sty gx                  ; the column: these use Y, and a FarCall hands Y on
         jsr StCharted
         beq .unch
         ldy gx
-        jmp .charted
+        jmp .open
 .unch   ldy gx
         lda #C_UNCHARTED
-        jsr CTxtStr
-        jmp .pad
-.charted
-        jsr ChQuad
-        jsr GalBlindQ           ; in the fixed slice: it keeps Y
-        bcc .open
-        lda #C_SEALED
         jsr CTxtStr
         jmp .pad
 .open   lda ovl
@@ -164,8 +164,11 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         jmp .pad
 .some   ldy gx
         bit nwi+1
-        bpl .wait               ; not all heard yet: the line again when it is
-        jsr ChQuad
+        bmi .heard
+        lda #C_SCANNING         ; scanning in progress: redraws when done
+        jsr CTxtStr
+        jmp .pad
+.heard  jsr ChQuad
         clc
         adc #<(MKP + $F000)
         sta mw
@@ -228,7 +231,14 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         jsr CTxtU2
         lda #C_SLASH
         jsr CTxtStr
-        lda #FUEL_MAX
+        sty gx
+        ldy #SH_TANK
+        jsr StGet
+        beq .fmax
+        lda #TANK_UP
+.fmax   clc
+        adc #FUEL_MAX
+        ldy gx
         jsr CTxtU2
         lda #' 
         jsr TxtPut
@@ -369,7 +379,7 @@ CTxtDay  lda day                 ; as TxtU16 writes it (cart_fixed.inc)
 COvl    .byte C_CHART, C_DANGER, C_NEWS, C_MARKET
 CStrOff .byte CS0-CStrTab, CS1-CStrTab, CS2-CStrTab, CS3-CStrTab, CS4-CStrTab, CS5-CStrTab, CS6-CStrTab, CS7-CStrTab, CS8-CStrTab, CS9-CStrTab, CS10-CStrTab, CS11-CStrTab, CS12-CStrTab, CS13-CStrTab, CS14-CStrTab, CS15-CStrTab, CS16-CStrTab
         .byte CS17-CStrTab, CS18-CStrTab, CS19-CStrTab, CS20-CStrTab, CS21-CStrTab, CS22-CStrTab
-        .byte CS23-CStrTab, CS24-CStrTab, CS25-CStrTab, CS26-CStrTab, CS27-CStrTab, CS28-CStrTab
+        .byte CS23-CStrTab, CS24-CStrTab, CS25-CStrTab, CS26-CStrTab, CS27-CStrTab, CS28-CStrTab, CS29-CStrTab
 CStrTab
 CS0     .byte 4
         .byte "CALM"
@@ -429,6 +439,8 @@ CS27     .byte 9
         .byte "MEDICINE "
 CS28     .byte 9
         .byte "LUXURIES "
+CS29     .byte 8
+        .byte "SCANNING"
 
 ; NwDelay: A = a quadrant: A = the days its news is old (news.inc).
         SUBROUTINE

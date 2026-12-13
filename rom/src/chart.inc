@@ -32,6 +32,7 @@ NW_TICKS        = 18            ; the market overlay's next step (NwUnit): a wor
                                 ; at, a quadrant's news, or one done (NwFlush)
 MKT_TICKS       = 39            ; and a price heard: MkPrice (2,300 cycles at most, test_market),
                                 ; its FarCall and NwTake
+MKP_CLR_TICKS   = 44            ; StClearMkp: 256 bytes (~2,560 cycles) when hold is empty
 CK_X0           = 16            ; the chart's left edge, in colour clocks
 
         SUBROUTINE
@@ -140,7 +141,22 @@ ChUnits lda ckstep
         bne .out
         bit nwi+1
         bmi .out
-        TIME_LEFT NW_TICKS
+        lda nwi                 ; start of scan: skip scanning if the hold is empty
+        ora nwi+1
+        bne .mstep
+        ldy #SH_GOODS+4
+.mhold  jsr StGet
+        bne .mstep
+        dey
+        cpy #SH_GOODS
+        bcs .mhold
+        TIME_LEFT MKP_CLR_TICKS
+        bcc .out
+        jsr StClearMkp
+        lda #$80
+        sta nwi+1
+        rts
+.mstep  TIME_LEFT NW_TICKS
         bcc .out
         FAR NwUnit, SL_CHTEXT   ; chtext.inc
         bcs .fl
@@ -344,19 +360,19 @@ PortMapR .byte PORTMAP_1, PORTMAP_3, PORTMAP_5, PORTMAP_7, PORTMAP_9, PORTMAP_11
 ; ChWriteRow: the row scanned into buf, with its dots, into the kernel.
         SUBROUTINE
 ChWriteRow
+        lda #<(CHARTED+$F000)
+        sta mw
+        lda #>(CHARTED+$F000)
+        sta mw+1
         ldx scanrow
         txa
         asl
-        jsr StChartByte
-        ldx scanrow
+        tay
+        jsr StRead
         and PortMapL,x          ; a dot where it is charted and has a port
         sta t0                  ; its first eight quadrants
-        txa
-        asl
-        clc
-        adc #1
-        jsr StChartByte
-        ldx scanrow
+        iny
+        jsr StRead
         and PortMapR,x
         sta mb                  ; the other eight
         lda #0
@@ -384,6 +400,37 @@ ChWriteRow
         cpx #16
         bne .l
         ldx scanrow
+        cpx #BLIND_Y            ; blind spot: always show static dots in M-4..N-5
+        bcc .nb
+        cpx #BLIND_Y+BLIND_H
+        bcs .nb
+        lda buf+16+4
+        ora #$05
+        sta buf+16+4
+.nb     lda #BANK_A
+        cpx #8
+        bcc .ba
+        lda #BANK_B
+.ba     sta ckcb
+        txa
+        and #7
+        tay
+        lda PatLo,y
+        sta ckcdst
+        lda PatHi,y
+        clc
+        adc #4                  ; the write half
+        sta ckcdst+1
+        tya
+        asl
+        asl
+        asl
+        clc
+        adc #<(CkDots+2+$400)
+        sta tptr
+        lda #>(CkDots+2+$400)
+        adc #0
+        sta tptr+1
         jsr CkPatch
         inc scanrow
         lda #0
@@ -397,6 +444,9 @@ ChWriteRow
 .done   lda #0
         sta scan
         rts
+
+PatLo   .byte <CkBlk0,<CkBlk1,<CkBlk2,<CkBlk3,<CkBlk4,<CkBlk5,<CkBlk6,<CkBlk7
+PatHi   .byte >CkBlk0,>CkBlk1,>CkBlk2,>CkBlk3,>CkBlk4,>CkBlk5,>CkBlk6,>CkBlk7
 
 ; Where a quadrant's dot goes: 4 clocks wide, in the middle of its 9, so at
 ; the pixels 5, 7, 9, 11, 14, 16, 18, 20, 23, 25, 27, 29, 32, 34, 36 and 38 of
@@ -614,7 +664,22 @@ CkFrame lda #$30                ; the missiles: one copy, 8 clocks wide
         sta WSYNC
         sta HMOVE
         sta HMCLR
-        rts
+        lda frame               ; blind spot: shimmer static dots on M-4..N-5
+        lsr
+        lsr
+        and #3
+        tax
+        lda BlindPat,x
+        pha
+        txa
+        eor #2
+        tax
+        lda BlindPat,x
+        tax
+        pla
+        jmp CkBlindNoise
+
+BlindPat .byte $05,$02,$06,$03  ; pixels 32-34 (inside M and N only)
 
 ; CkMark: A = a quadrant's x, X = the object. At the quadrant's left clock,
 ; CK_X0 + nine clocks a quadrant; PosObject lands an object a clock left of

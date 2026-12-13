@@ -45,6 +45,8 @@ P_H     = 20
 P_F     = 21
 P_HELP  = 22
 P_SLASH = 23
+P_NOCR  = 24
+P_LOWCR = 25
 
         SUBROUTINE
 PortInit
@@ -107,7 +109,7 @@ PortWork
         lda qlstate
         lsr
         bcs .draw
-        jmp PoBuild
+        jmp PoText
 .draw   FAR QuadText, SL_TEXT   ; half a line drawn
 .x      rts
 
@@ -166,14 +168,28 @@ PoAvail cmp #PI_FUEL
         and PoBit,x
         cmp #1
         rts
-.up     cmp #PI_DRIVE           ; the upgrades: at a yard, or at Halcyon Yard
+.up     tax                     ; the upgrades: at a yard, or at Halcyon Yard, and not maxed
+        cmp #PI_DRIVE
         lda pyard
         bcs .hal
         and #1
-        cmp #1
-        rts
+        beq .no
+        bne .chkmax
 .hal    and #2
-        cmp #2
+        beq .no
+.chkmax txa
+        sec
+        sbc #PI_TANK
+        tax
+        clc
+        adc #SH_TANK
+        tay
+        jsr StGet
+        cmp UpMax,x
+        bcs .no
+        sec
+        rts
+.no     clc
         rts
 .yes    sec
         rts
@@ -647,7 +663,11 @@ PoDo    lda #0
         clc
         adc #1
         jsr StPut
-        jmp PoRedraw
+        lda pitem               ; if now maxed, step off it cleanly
+        jsr PoAvail
+        bcs .ur
+        jsr PoRight
+.ur     jmp PoRedraw
 
 ; PoPay: the credits (pt) less pval, into the ship.
         SUBROUTINE
@@ -661,10 +681,10 @@ PoPay   lda pt
         jmp PoSetCredit
 
 ; ------------------------------------------------------------------ the port's text
-; PoBuild: half a line into qbuf, as QuBuild does: the line qldirty's lowest
-; set bit asks for, the half qlstate's bit 1 names. Y is the column.
+; PoText: prepare half-line window, run TxtPage (SL_TEXT), PoBuild (SL_PTEXT),
+; TxtEnd (SL_TEXT), and pad. Zero nested FarCalls.
         SUBROUTINE
-PoBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
+PoText  lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
         and #2
         beq .h
         lda #12
@@ -678,199 +698,13 @@ PoBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
         sta tptr
         lda #>qbuf
         sta tptr+1
-.l      lda qldirty             ; the second page's window, if it is its turn
+        lda qldirty             ; the second page's window, if it is its turn
         and #1
         bne .b
         lda #2
 .b      FAR TxtPage, SL_TEXT
-        ldy #0
-        lda qldirty
-        lsr
-        bcs .l1
-        lsr
-        bcc .x
-        jmp .l2
-.x      rts
-
-.l1     lda pmode
-        beq .state
-        jmp .amt
-.state  lda #P_CR               ; CR 400 H 0/20 F 20/20
-        jsr PoStr
-        ldx #SH_CREDIT
-        jsr PoGet
-        sta mw
-        ldx #SH_CREDIT+1
-        jsr PoGet
-        sta mw+1
-        jsr TxtU16
-        lda #P_H
-        jsr PoStr
-        sty pt+1
-        jsr PoUsed
-        ldy pt+1
-        jsr TxtU8
-        tya                     ; the left half full: the rest is not needed
-        sec
-        sbc lfrom
-        bcc .more
-        cmp #12
-        bcc .more
-        jmp .pad
-.more   lda #P_SLASH
-        jsr PoStr
-        sty pt+1
-        jsr PoHoldMax
-        ldy pt+1
-        jsr TxtU8
-        lda #P_F
-        jsr PoStr
-        lda fuel
-        jsr TxtU8
-        lda #P_SLASH
-        jsr PoStr
-        sty pt+1
-        jsr PoFuelMax
-        ldy pt+1
-        jsr TxtU8
-        jmp .pad
-
-.amt    lda pitem               ; BUY 12 GRAIN CR 168, REPAIR 5 CR 40, BUY TANK CR 300
-        cmp #PI_JOB
-        bne .amt2
-        lda #L_FULL1            ; the board's job in full
-.job    asl                     ; a job line, as made while docking: mw at it,
-        asl                     ; 48 letters a line
-        asl
-        asl
-        sta t0
-        asl
-        adc t0
-        sta mw
-        lda #>[JB_LINES+$F000]
-        adc #0
-        sta mw+1
-        ldy lfrom
-.jl     jsr StRead
-        jsr TxtPut
-        tya
-        sec
-        sbc lfrom
-        cmp #12
-        bcc .jl
-        sty t0                  ; a second page, if it starts with a letter:
-        ldy #24                 ; the line is long (TxtEnd sees past 24)
-        jsr StRead
-        ldy t0
-        cmp #' 
-        beq .jd
-        cpy #25
-        bcs .jd
-        ldy #25
-.jd     jmp .pad
-.amt2   cmp #PI_REPAIR
-        beq .rep1
-        jsr PoVerb
-        lda pitem
-        cmp #PI_TANK
-        bcs .nm
-        lda pn
-        jsr TxtU8
-        lda #' 
-        jsr TxtPut
-.nm     lda pitem
-        jsr PoStr
-        jmp .cr
-.rep1   jsr PoStr
-        lda #' 
-        jsr TxtPut
-        lda pn
-        jsr TxtU8
-.cr     lda #P_CRS
-        jsr PoStr
-        lda pval
-        sta mw
-        lda pval+1
-        sta mw+1
-        jsr TxtU16
-        jmp .pad
-
-.l2     lda pitem
-        cmp #PI_JOB
-        bcc .l2b
-        cmp #PI_LEAVE
-        bcs .l2b
-        ldx pmode               ; a job: its line, or the board's in full
-        beq .browse
-        lda #L_FULL2
-        ldx pmax
-        bne .jb
-        lda #L_NOROOM
-        bne .jb
-.browse sbc #PI_JOB-L_BOARD-1   ; the carry is clear: item - 9
-.jb     jmp .job
-.l2b    lda pmode
-        beq .item
-        lda #P_HELP
-        jsr PoStr
-        jmp .pad
-.item   lda #'>                 ; > BUY GRAIN CR 14, > REPAIR CR 8 HULL 15/20
-        jsr TxtPut
-        lda #' 
-        jsr TxtPut
-        lda pitem
-        cmp #PI_LEAVE
-        beq .lv
-        cmp #PI_REPAIR
-        beq .rp
-        jsr PoVerb
-        lda pitem
-        jsr PoStr
-        lda #P_CRS
-        jsr PoStr
-        lda pitem
-        cmp #PI_FUEL
-        bcc .gp
-        bne .upc
-        sty pt+1                ; fuel: each
-        jsr PoEach
-        ldy pt+1
-        jsr TxtU8
-        lda #P_EACH
-        jsr PoStr
-        jmp .pad
-.gp     clc                     ; a good: its price
-        adc #PO_PRICES
-        tax
-        jsr PoGet
-        jsr TxtU8
-        jmp .pad
-.upc    sty pt+1                ; an upgrade: its price
-        jsr PoUpCost
-        ldy pt+1
-        jsr TxtU16
-        jmp .pad
-.rp     jsr PoStr
-        lda #P_CRS
-        jsr PoStr
-        lda #REPAIR_PRICE
-        jsr TxtU8
-        lda #P_HULL
-        jsr PoStr
-        ldx #SH_HULL
-        jsr PoGet
-        jsr TxtU8
-        lda #P_SLASH
-        jsr PoStr
-        lda #HULL_MAX
-        jsr TxtU8
-        jmp .pad
-.lv     lda #P_LEAVE
-        jsr PoStr
-
-.pad    tya                     ; long or not, and its page, kept
-        tax
-        sty pt+1
+        FAR PoBuild, SL_PTEXT   ; returns final column in X
+        stx pt+1
         lda qldirty
         and #1
         bne .lb
@@ -889,47 +723,9 @@ PoBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
         lda lfrom
         adc #12
         jsr TxtPad
-.full
-        lda qlstate
+.full   lda qlstate
         ora #1
         sta qlstate
-        rts
-
-; PoVerb: BUY, or SELL for a good the world buys.
-        SUBROUTINE
-PoVerb  lda pitem
-        cmp #PI_FUEL
-        bcs .buy
-        tax
-        lda psells
-        and PoBit,x
-        bne .buy
-        lda #P_SELL
-        jmp PoStr
-.buy    lda #P_BUY
-        jmp PoStr
-
-; PoGet: X = an offset in the ship's block: A = that byte. Keeps Y.
-        SUBROUTINE
-PoGet   sty mk_r
-        txa
-        tay
-        jsr StGet
-        ldy mk_r
-        rts
-
-; PoStr: A = one of the port's words, at column Y.
-        SUBROUTINE
-PoStr   tax
-        lda PStrOff,x
-        tax
-        lda PStrTab,x
-        sta t0
-.l      inx
-        lda PStrTab,x
-        jsr TxtPut
-        dec t0
-        bne .l
         rts
 
 PoBit   .byte 1, 2, 4, 8, 16
@@ -938,78 +734,3 @@ FuelPrice .byte FUEL_PRICE_1, FUEL_PRICE_2, FUEL_PRICE_3, FUEL_PRICE_4
 UpCostLo .byte <UP_TANK_COST, <UP_HOLD_COST, <UP_SHIELD_COST, <UP_GUN_COST, <UP_DRIVE_COST, <UP_SCANNER_COST
 UpCostHi .byte >UP_TANK_COST, >UP_HOLD_COST, >UP_SHIELD_COST, >UP_GUN_COST, >UP_DRIVE_COST, >UP_SCANNER_COST
 UpMax   .byte UP_TANK_MAX, UP_HOLD_MAX, UP_SHIELD_MAX, UP_GUN_MAX, UP_DRIVE_MAX, UP_SCANNER_MAX
-
-PStrTab
-PStr0 .byte 5
-        .byte "GRAIN"
-PStr1 .byte 3
-        .byte "ORE"
-PStr2 .byte 5
-        .byte "PARTS"
-PStr3 .byte 8
-        .byte "MEDICINE"
-PStr4 .byte 8
-        .byte "LUXURIES"
-PStr5 .byte 4
-        .byte "FUEL"
-PStr6 .byte 6
-        .byte "REPAIR"
-PStr7 .byte 4
-        .byte "TANK"
-PStr8 .byte 4
-        .byte "HOLD"
-PStr9 .byte 6
-        .byte "SHIELD"
-PStr10 .byte 3
-        .byte "GUN"
-PStr11 .byte 5
-        .byte "DRIVE"
-PStr12 .byte 7
-        .byte "SCANNER"
-PStr13 .byte 5
-        .byte "LEAVE"
-PStr14 .byte 4
-        .byte "BUY "
-PStr15 .byte 5
-        .byte "SELL "
-PStr16 .byte 4
-        .byte " CR "
-PStr17 .byte 5
-        .byte " EACH"
-PStr18 .byte 6
-        .byte " HULL "
-PStr19 .byte 3
-        .byte "CR "
-PStr20 .byte 3
-        .byte " H "
-PStr21 .byte 3
-        .byte " F "
-PStr22 .byte 23
-        .byte "UP/DOWN FIRE OK LEFT NO"
-PStr23 .byte 1
-        .byte "/"
-PStrOff
-        .byte PStr0-PStrTab
-        .byte PStr1-PStrTab
-        .byte PStr2-PStrTab
-        .byte PStr3-PStrTab
-        .byte PStr4-PStrTab
-        .byte PStr5-PStrTab
-        .byte PStr6-PStrTab
-        .byte PStr7-PStrTab
-        .byte PStr8-PStrTab
-        .byte PStr9-PStrTab
-        .byte PStr10-PStrTab
-        .byte PStr11-PStrTab
-        .byte PStr12-PStrTab
-        .byte PStr13-PStrTab
-        .byte PStr14-PStrTab
-        .byte PStr15-PStrTab
-        .byte PStr16-PStrTab
-        .byte PStr17-PStrTab
-        .byte PStr18-PStrTab
-        .byte PStr19-PStrTab
-        .byte PStr20-PStrTab
-        .byte PStr21-PStrTab
-        .byte PStr22-PStrTab
-        .byte PStr23-PStrTab

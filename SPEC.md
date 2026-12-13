@@ -4,7 +4,7 @@ Written 2026-12-02, after the mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`, `
 
 ## The game in a paragraph
 
-A space trader for the Atari 2600 with a galaxy too big to see at once. You fly a small freighter across 256 quadrants of a galaxy made from a seed. You plot a course, watch the stars stream past, arrive, take the ship into orbit and dock. You trade, take work from people in bars, and follow stories from world to world. News travels at the speed of ships: everything you know about a far quadrant is as old as the trip that brought it. Some of the galaxy is written by hand, a few dozen worlds with people and quests. The rest is made from a seed, so the cartridge holds the rules rather than the map. A password of 28 characters keeps your game.
+A space trader for the Atari 2600 with a galaxy too big to see at once. You fly a small freighter across 256 quadrants of a galaxy made from a seed. You plot a course, watch the stars stream past, arrive, take the ship into orbit and dock. You trade, take work from people in bars, and follow stories from world to world. News travels at the speed of ships: everything you know about a far quadrant is as old as the trip that brought it. Some of the galaxy is written by hand, a few dozen worlds with people and quests. The rest is made from a seed, so the cartridge holds the rules rather than the map. A Port 2 SaveKey or AtariVox (and Stella's virtual SaveKey) keeps your game.
 
 ## What makes it this game
 
@@ -22,16 +22,17 @@ Every screen is the lab kit's: a 96 by 80 picture or text in 24 columns, plus wh
 
 | Screen | What | Mock-up |
 | --- | --- | --- |
-| Title | Set out, from the log, level, picture | Collateral's title |
-| The bridge | Home. Amber, four panes: status, quadrant, jobs, ship. SELECT steps the pane, fire acts on the pane | 4 |
-| The galaxy chart | 16 by 16 quadrants, coloured by an overlay (in reach, danger, market, news age), a dot for a port, the cursor, the course ("Settled (2026-12-08)") | 1 |
+| Title & options | Set out, seed, display mode (scanlines/flicker), resume, load log or SaveKey | Last Spur Rooms 0–1 |
+| The bridge | Ship status: credits, fuel, hull, hold, upgrades, rank, reputation, active jobs, ORRY's lead | 4 |
+| The galaxy chart | 16 by 16 quadrants, coloured by an overlay (in reach, danger, market, news age), port/beacon/destination markers, visible blind spot, cursor, course | 1 |
 | The jump | Code keyed in, the stars stream out, the tunnel, the flash | 6, `jump.gif` |
 | The quadrant | Its star, its worlds, a station, a nebula, danger marks | 7 |
 | In transit | Stars streaming, the day counting. A card can stop it | 2 |
 | In orbit | The world, half the screen, beside what you know of it: DOCK, SCAN, LEAVE | 3 |
-| The port | A still picture with one moving thing (a sign, a light): the market, the yard, the bar | 8 |
+| The port | A still picture with one moving thing (a beacon that reflects local relay state): the market, the yard, the bar | 8 |
 | A card | Collateral's card screen: a picture, words, two answers | Collateral |
-| The ship's log | The password | 10 |
+| Cut scene theater | Illustrated 96 by 48 scene with one moving detail, TIA telemetry cues, and four lines of text for waypoints and endings | Last Spur Room 8 |
+| The ship's log | Port 2 SaveKey / AtariVox full-state save (Last Spur Room 9 pattern) | Last Spur Room 9 |
 
 ### Controls
 
@@ -70,7 +71,7 @@ One rule: every world has one thing that can only be done there, a trade, a wrec
 
 ### The seed
 
-The galaxy's seed comes from the moment the player sets out, as Collateral's does, or from the log. The written worlds stay at their codes in every galaxy; everything else changes. SAIL AGAIN deals the same galaxy again.
+The galaxy is multi-seed (settled 2026-12-13). Every 16-bit seed deals a fresh sea of generated worlds while the 24 written worlds, 6 beacons and the blind spot stay anchored at their codes. Options defaults to the **canonical survey seed `$ACE1`**—the seed documented in the Astronomy Book (`docs/atlas.html`) and the Companion Almanac—so new players can use the books directly, or roll/enter any other seed to explore an unmapped galaxy. In the ROM, `PORTMAP`, the market-world list and names are built into RAM banks 4+ on new game / load rather than baked for `$ACE1`. SAIL AGAIN deals the same galaxy again.
 
 ## The powers
 
@@ -80,7 +81,7 @@ Two powers, and the independents between them (settled 2026-12-02):
 - **The Drift.** The outer systems: raiders, dealers, the lawless. It seals nothing, and would raid the blind spot if it could get in.
 - **The independents** are not a power. Dealers, scholars, the ghost of the cartographer: the texture between the two.
 
-Rank is the Concord's, so the Concord is the gatekeeper: the scholar of waypoint 5 needs Concord clearance. The Drift is why there are raiders. Reputation with each is kept apart, 2 bits each.
+Rank is the Concord's, so the Concord is the gatekeeper on its side: the scholar of waypoint 5 needs Concord clearance, and Halcyon Yard is a Concord yard. Each Concord gate on the story has a Drift route as well (a Drift yard at Low Harbour, and a Drift reader at Saltmarch), so siding with the Drift never locks out the search (settled 2026-12-13). The Drift is why there are raiders. Reputation with each is kept apart, 2 bits each.
 
 Because the Concord runs the beacons, the news is political. Concord space is lit, and its news is a day or two old. Drift space is dark, and its news is as old as the distance. The dark beacon of waypoint 4 was put out by the Concord, because it carried the blind spot's early signals into their news (see "The ship and ORRY"): lighting it defies them, and costs reputation with them.
 
@@ -194,29 +195,15 @@ The other four, briefly. **The Last Beacon** is the strong second: a courier, a 
 
 ## The ship's log
 
-For a cartridge on a real console only: an emulator saves the game itself. 28 characters in seven groups of four, picked with the stick (settled 2026-12-08, Michael: "that feels like better UX"; before that it was 52 digits for the keypad). Each character holds 5 bits: the 26 letters and the digits 2 to 7, so there is no 0 or 1 to mistake for O or I, and the 6507 needs no division. On a console, a SaveKey in the second port could keep the game instead (**open**, it shares the port with the keypad). The galaxy is rebuilt from the seed, so the log holds only:
+Settled 2026-12-13: **SaveKey / AtariVox only for now** (the 28-character joystick password is dropped).
 
-| What | Bits |
-| --- | --- |
-| The galaxy's seed | 16 |
-| The quadrant the ship is in | 8 |
-| The world it is docked at | 2 |
-| The day (to 2,047) | 11 |
-| Credits, in tens | 13 |
-| Fuel and hull | 10 |
-| Upgrades: tank, hold, shields, gun, drive, scanner | 9 |
-| Story flags | 24 |
-| Experience (rank follows from it) | 9 |
-| Reputation, 2 powers | 4 |
-| Regions charted | 16 |
-| Beacons lit | 6 |
-| A check | 8 |
-
-That is 136 bits, inside 140 (`model/log.py`). The log is written only while docked with no work aboard and an empty hold: the cargo is not kept, so the player sells before saving. If the deck needs more flags, the code grows a group.
+- **Port 2 SaveKey / AtariVox:** saves the full game state—seed, ship, credits, fuel, hull, upgrades, hold, active jobs, trade impacts, rank, reputation, story flags, lit beacons and charted quadrants—in 4-byte VBLANK chunks using the 24LC256 I2C driver proven in Last Spur.
+- **Emulators:** Stella, Gopher2600 and MiSTer emulate a virtual SaveKey in Port 2 automatically, with no extra hardware.
+- If bare-console (no-SaveKey) saves are ever wanted later, `model/log.py` already defines the 136-bit / 28-character password codec and can be revisited without changing the game rules.
 
 ## The machine
 
-- **A 3E cartridge of 32K** (Michael, 2026-12-08: 32K if it will fit, for the most machines that run it): 16 slices of 2K, and RAM in banks of 1K. The galaxy comes from the seed, so the size goes on code and words. On 2026-12-08, M2 used 5 slices and the fixed one, about 11K; 9 slices, 18K, were empty. The words and cards of M5 and M6 are the risk. If they will not fit, the same code grows to 64K by adding slices, but that is a decision to bring back, not to take.
+- **A 3E cartridge of 64K** (revised 2026-12-13 from 32K): 32 slices of 2K, and RAM in banks of 1K, pure 6507 with no coprocessor. Same mapper and hardware support (Harmony, UnoCart, PlusCart, Stella) as 32K, proven end-to-end in Last Spur. M0–M4 used 11 slices and the fixed one (leaving 4 empty slices in 32K), while Title/Options, the Bridge, M5 cards, M6 cut scenes, audio and the log need 8 to 12 more slices. Expanding to 64K before M5 avoids cramping the writing or splitting rooms under pressure, and lets logic and text live in paired slices.
 - **The lab kit,** vendored as Collateral does it, and Collateral's own code where it fits: the text, the card room and deck compiler, the delay, the log, the sound.
 - **New code:** the starfield and tunnel, the quadrant generator and its view, the planet beside text, a still picture with one moving thing.
 
@@ -245,7 +232,7 @@ All three, and still, one to a world by its kind (settled 2026-12-06).
 | M0 | The three test ROMs | Michael has judged them by eye |
 | M1 | The model | Python plays whole games: the generator, travel, news, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes. **Done 2026-12-02**: the story captain finishes from every seed tried (500/500), median 106 days; trading alone reaches the credit cap in 400 days (see `model/README.md`). Since trades can lose (2026-12-08): 497 of 500, median 138 days |
 | M2 | The galaxy | The chart, the jump and the quadrant screen in the ROM, matching the model |
-| M3 | Worlds and ports | Orbit, docking, trade, the yard, matching the model |
+| M3 | Worlds and ports | Orbit (drifting bands, pulsing light, orbiting moon), docking, trade, the yard, and the jobs board, matching the model. **Built 2026-12-13** |
 | M4 | News | The delay and the beacons in the ROM. **Built 2026-12-12**: the news and market overlays; lighting the dark beacons and Lantern Reach's early news moved to M6, raiders as heard to M5 |
 | M5 | People | Bars, side quests, the robot and the dealer, fights as cards, rank and reputation |
 | M6 | The search | The main story's waypoints, the blind spot, the endings |
@@ -284,7 +271,7 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 - **The story's four joints** (Michael, from the audit of 2026-12-06; written into "The ship and ORRY" and "The spine"):
   - **In is drowned, out is early.** The seal drowns what is sent in; what comes out arrives a day before it was sent.
   - **The cartographer wants to be relieved.** That is why the ship, the key, was sent out and not scuttled, and it gives the endings their cost: seal means taking the cartographer's place, open means letting tomorrow out.
-  - **Lantern Reach carried tomorrow's news.** That is why the Concord put it out. Relit, it brings early news back to the quadrants round it: their news reads a day ahead (a negative age on the chart). To be capped when it is built in M4, the beacon's reach and one day only, so traders cannot farm it.
+  - **Lantern Reach carried tomorrow's news.** That is why the Concord put it out. Relit, it brings early news back to the quadrants round it: their news reads a day ahead (a negative age on the chart). Capped to the beacon's reach and one day only, so traders cannot farm it (built in M6).
   - **The edge needs the strongest drive** for its power, not its range. No change to the model.
 
 ## Settled (2026-12-08)
@@ -299,12 +286,33 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
     | --- | --- | --- | --- |
     | In reach | A jump the drive and fuel allow | Charted, out of reach | M2, built |
     | Danger | Wild | Calm | M2, built |
-    | Market | Pays well, as heard, for what is in the hold | Does not | M3 |
-    | News age | A day or two old | Older | M4 |
+    | Market | Pays well, as heard, for what is in the hold | Does not | M4, built |
+    | News age | A day or two old | Older | M4, built |
 
   - **The dot marks a port,** somewhere to dock and refuel, on every overlay: fuel is what decides where a ship can go and come back from. In M2 it marked charted, which the colour already shows; since M3 (2026-12-08) it marks a charted quadrant with a world that has a market, 158 of the 256 in the cartridge's galaxy.
   - **The two lines under the cursor are the detail:** the place, its danger, the jump; from M3 the prices as heard and how old they are.
   - Glyphs, if the squares prove too small, belong to the sector map (open question 3).
+
+## Settled (2026-12-13)
+
+Revisited after the M4 audit and Last Spur's completion (M0–M7), to give Long Haul the same open-world discoverability and cartridge headroom while keeping its own identity (turn-based days, news at ship speed, tactical card encounters, multi-overlay chart):
+
+- **64K 3E cartridge (`SLICES = 32`), split logic/text slices, and fixed-slice cleanup.** Free ~200 B in the fixed slice, reclaim the 8 unused multiply ZP bytes (`pSL..pDH`) when `KIT_NO_MULTIPLY = 1`, enforce strict ZP ceiling checks, and move M5/M6 state into RAM bank 4+.
+- **Fix M3/M4 bugs before M5:** initialize `TAKEN_P` to `$FFFF` (fixes period-0 job retake and `A-1` board), check `GalBlindQ` before `StCharted` so `SEALED` is reachable, display real max fuel (`SH_TANK`) on the chart, hide or mark maxed/unaffordable upgrades in port, and show a `SCANNING` cue on the market overlay (skipping scan when the hold is empty).
+- **Title, Options & Seed, and live Display Toggle:** add a Title screen and Options screen with seed selection (defaulting to canonical survey seed `$ACE1`, or roll/enter any 16-bit seed), `RESUME`, `LOAD` (SaveKey / AtariVox), and joystick `SCANLINES / FLICKER` toggle synced with the left difficulty switch (Last Spur Rooms 0–1).
+- **True multi-seed galaxies with canonical survey seed `$ACE1`:** the ROM builds `PORTMAP`, job market-world tables, and market-overlay tables into RAM bank 4+ on new game / load instead of baking `$ACE1` into ROM. The Astronomy Book (`docs/atlas.html`) and Companion Almanac document `$ACE1` (stating up front to select `$ACE1` if using the books, while keeping all 65,535 other seeds open to explore).
+- **The Bridge (Ship Status room):** reachable from the chart/quadrant without docking. Shows credits, fuel/max, hull, hold, upgrades, rank, reputation, active jobs (destination codes and due days), and ORRY's current 1-line lead.
+- **Open-world discoverability:**
+  - **Visible Blind Spot from minute one:** `M-4..N-5` is visually distinct on the chart from turn 1 and reads `SEALED` under the cursor.
+  - **Chart signposting:** distinguish active job destinations, known beacons (lit vs dark on the News overlay), and discovered rumour/story sites.
+  - **Bar rumours:** port bars offer a low-cost rumour/intercept that pins an undiscovered written wild-space world, derelict, or dark beacon onto the chart (Last Spur's `CARD_RUMOR` pattern).
+  - **Scanner has a real job:** `SCAN` in orbit (upgraded by the scanner) reveals a world's kind, tech, and heard prices before spending a day docking, and detects hidden derelicts/signals in wild space.
+  - **Soft-gated exploration:** visiting wild-space waypoints (`MARROW`, `LANTERN REACH`, `CINDER`, `THRESHOLD`) early triggers an ORRY reading/hint instead of silence, and dark beacons (`L-6`, `A-11`) can be relit whenever the ship carries 2 parts.
+  - **Dual Concord / Drift story routes:** `LOW HARBOUR` (`B-3`) becomes a true Drift yard (selling drives and shields), and a Drift reader (`SALTMARCH` / `LOW HARBOUR`) offers an alternate path for waypoint 5 so Drift captains are never soft-locked.
+- **Illustrated 96 by 48 cut scenes for waypoints and endings:** reuse the 96 by 80 lab-kit mode (zero new kernel) for the 8 spine waypoints and both endings, each with one animated detail and TIA telemetry cues (Last Spur Room 8 pattern).
+- **Port 2 SaveKey / AtariVox only (password dropped for now):** reuse Last Spur's VBLANK-chunked I2C SaveKey driver for full-state saves (cargo, jobs, charted map, impacts); works natively in Stella, Gopher2600, MiSTer, and real consoles with a SaveKey or AtariVox.
+- **Diegetic port beacon & dedicated TIA audio slice (`SL_AUDIO`):** the port picture's blinking beacon reflects local relay state (lit Concord, dark Drift, or relit Lantern Reach), and a dedicated 2K audio slice handles warp, docking, beacon, and ORRY telemetry cues.
+- **M7 companion pack:** `MANUAL.md` (with *"Your First Ten Days Out of Tollgate"*), spoiler-free in-world `COMPANION-BOOK.md` (*The Concord Shipping Almanac & Beacon Registry*), and progressive `HINT-BOOK.md` voiced by ORRY.
 
 ## Open questions
 

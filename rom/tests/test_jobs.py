@@ -114,6 +114,30 @@ def boards(lab, r):
               f"a unit of docking's work takes at most {most[0]} cycles for the board, of {BOARD_BUDGET}, "
               f"and {most[1]} for the lines, of {LINE_BUDGET}"))
 
+    # Verify TAKEN_P initializes to $FFFF and period-0 taking tracks multiple worlds + A-1 cleanly
+    st = state(lab)
+    tp = st[lab.sym["TAKEN_P"]] | (st[lab.sym["TAKEN_P"] + 1] << 8)
+    r.append((tp == 0xFFFF, f"TAKEN_P initializes to ${tp:04X} (want $FFFF)"))
+    p0_worlds = [w for w in ms if M.board(SEED, w, 1)]
+    w0, w1 = p0_worlds[0], p0_worlds[1]
+    put_world(lab, w0, 1)
+    work(lab)
+    call(lab, "JbTake", lab.sym["SL_JOBS"])
+    put_world(lab, w1, 1)
+    work(lab)
+    call(lab, "JbTake", lab.sym["SL_JOBS"])
+    put_world(lab, w0, 2)
+    work(lab)
+    h0 = board(lab) is None
+    put_world(lab, w1, 2)
+    work(lab)
+    h1 = board(lab) is None
+    r.append((h0 and h1, f"period-0 takes track multiple boards ({w0.name} hidden {h0}, {w1.name} hidden {h1})"))
+    for k in range(lab.sym["JOBS"], lab.sym["STATE_END"]):
+        st[k] = 0
+    st[lab.sym["TAKEN_P"]] = 0xFF
+    st[lab.sym["TAKEN_P"] + 1] = 0xFF
+
     w = next(w for w in ms if M.board(SEED, w, 12))      # taken: hidden, in its period only
     st = state(lab)
     put_world(lab, w, 12)
