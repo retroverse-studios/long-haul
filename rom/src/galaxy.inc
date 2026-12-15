@@ -476,8 +476,9 @@ GalScan2
         beq .danger
         dex
         bne .market
-        lda regq                ; the news: fresh, or old
+        lda regq                ; the news: fresh (<= 2 or -1 ahead), or old
         jsr GalDelay
+        bmi .two
         cmp #NEWS_FRESH+1
         bcc .two
         bcs .one
@@ -646,3 +647,234 @@ GalDangerPut
         dex
         bne .l
 .s      jmp StDangerPut
+
+; GalBuild1: decode quadrant nwq (0-255) into RAM banks BANK_GAL (GAL_PORTMAP,
+; GAL_MKT, GAL_NW_N) and BANK_NAMES (GAL_SYL) for any 16-bit seed. Runs during
+; ChNewGame when buf is idle: buf+0 = has_port, buf+1 = gen limit, buf+2 = gen i,
+; buf+3..6 = entry bytes (quad, meta, syl0, syl1). Carry set when quadrant 255 finishes.
+        SUBROUTINE
+GalBuild1
+        lda nwq
+        bne .step
+        jsr GalSeed             ; quadrant 0: start register from seed
+        jmp .chkbl
+.step   ldx #8
+.st     jsr GalStep
+        dex
+        bne .st
+        inc regq
+.chkbl  lda #0
+        sta buf                 ; has_port = 0
+        lda nwq
+        jsr GalBlindQ
+        bcc .notbl
+        jmp .nextq
+.notbl  lda reg                 ; generated worlds: (reg >> 2) & 3
+        lsr
+        lsr
+        and #3
+        sta buf+1               ; limit
+        ldy #0                  ; scan Written (24 entries, 4 bytes each)
+        ldx #0
+.wloop  lda Written,y
+        cmp nwq
+        beq .wfound
+        iny
+        iny
+        iny
+        iny
+        inx
+        cpx #N_WRITTEN
+        bne .wloop
+        beq .genstart
+.wfound lda buf+1               ; written world takes slot 0: cap generated to <= 2
+        cmp #3
+        bcc .wlim
+        lda #2
+        sta buf+1
+.wlim   lda Written+2,y         ; kind + 1 (0 for wild/edge: no market)
+        beq .genstart
+        sec
+        sbc #1                  ; kind 0..5
+        asl
+        asl
+        ora #3                  ; index = 3 (written world)
+        sta buf+4
+        lda Written+3,y         ; tech 1..8
+        sec
+        sbc #1
+        asl
+        asl
+        asl
+        asl
+        asl
+        ora buf+4
+        sta buf+4               ; meta byte
+        txa                     ; written port index 0..7 (matches JwWritten order)
+        ora #$80
+        sta buf+5               ; syl0 = $80 | written_idx
+        lda #0
+        sta buf+6               ; syl1 = 0
+        jsr .append
+.genstart
+        lda #0
+        sta buf+2               ; i = 0
+.gloop  lda buf+2
+        cmp buf+1
+        bcs .portbit
+        jsr GalMix              ; mix(seed, regq, i) -> mw (mix)
+        lda mix
+        and #7
+        cmp #6
+        bcs .gnext              ; 6 or 7: barren rock (no market)
+        asl
+        asl
+        ora buf+2               ; index 0..2
+        sta buf+4
+        lda mix+1
+        and #7                  ; tech - 1
+        asl
+        asl
+        asl
+        asl
+        asl
+        ora buf+4
+        sta buf+4               ; meta byte
+        ; Syllables: exact same encoding as GalQuadW (galaxy.name_from(h >> 3))
+        lda mix+1               ; s0 = (h >> 4) & 31
+        lsr
+        lda mix
+        ror
+        lsr
+        lsr
+        lsr
+        sta buf+5
+        lda mix+1               ; s1 = (h >> 9) & 31
+        lsr
+        and #31
+        sta t0
+        lda mix+1               ; s2 = h >> 14, into bits 5-6
+        and #$C0
+        lsr
+        ora t0
+        sta buf+6
+        lda mix
+        and #8                  ; 3rd syllable if (h >> 3) & 1 and total <= 8 letters
+        beq .gapp
+        ldy buf+5
+        lda SylLen,y
+        ldy t0
+        clc
+        adc SylLen,y
+        sta t0
+        lda buf+6
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        tay
+        lda SylLen,y
+        clc
+        adc t0
+        cmp #NAME_MAX+1
+        bcs .gapp
+        lda buf+5
+        ora #$20
+        sta buf+5
+.gapp   jsr .append
+.gnext  inc buf+2
+        bne .gloop
+.portbit
+        lda buf
+        beq .nextq
+        lda #<(GAL_PORTMAP+$F000)
+        sta mw
+        lda #>(GAL_PORTMAP+$F000)
+        sta mw+1
+        lda #<(GAL_PORTMAP+$F400)
+        sta tptr
+        lda #>(GAL_PORTMAP+$F400)
+        sta tptr+1
+        lda nwq
+        lsr
+        lsr
+        lsr
+        tay
+        lda #BANK_GAL
+        jsr BankRd
+        sta t0
+        lda nwq
+        and #7
+        tax
+        lda StBit,x
+        ora t0
+        tax
+        lda #BANK_GAL
+        jsr BankWr
+.nextq  inc nwq
+        bne .more
+        ; All 256 quadrants built: write 16-bit market count into GAL_NW_N
+        lda #<(GAL_NW_N+$F400)
+        sta tptr
+        lda #>(GAL_NW_N+$F400)
+        sta tptr+1
+        ldy #0
+        ldx nwi
+        lda #BANK_GAL
+        jsr BankWr
+        iny
+        ldx nwi+1
+        lda #BANK_GAL
+        jsr BankWr
+        sec
+        rts
+.more   clc
+        rts
+
+; .append: store (nwq, buf+4) into BANK_GAL GAL_MKT[2*nwi] and
+; (buf+5, buf+6) into BANK_NAMES GAL_SYL[2*nwi], set buf=1, inc nwi.
+.append lda #1
+        sta buf
+        lda nwi
+        asl
+        sta tptr
+        lda nwi+1
+        rol
+        sta tptr+1
+        ; BANK_NAMES: GAL_SYL = $000 -> tptr+$F400
+        lda tptr+1
+        pha
+        clc
+        adc #>(GAL_SYL+$F400)
+        sta tptr+1
+        ldy #0
+        ldx buf+5
+        lda #BANK_NAMES
+        jsr BankWr
+        iny
+        ldx buf+6
+        lda #BANK_NAMES
+        jsr BankWr
+        ; BANK_GAL: GAL_MKT = $022 -> tptr+$F422
+        pla
+        sta tptr+1
+        lda tptr
+        clc
+        adc #<(GAL_MKT+$F400)
+        sta tptr
+        lda tptr+1
+        adc #>(GAL_MKT+$F400)
+        sta tptr+1
+        ldy #0
+        ldx nwq
+        lda #BANK_GAL
+        jsr BankWr
+        iny
+        ldx buf+4
+        lda #BANK_GAL
+        jsr BankWr
+        inc nwi
+        bne .ax
+        inc nwi+1
+.ax     rts

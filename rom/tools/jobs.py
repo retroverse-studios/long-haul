@@ -43,34 +43,21 @@ def row(f, name, vals, per=16):
 
 
 def main(path):
-    seed = rng.START
-    ms = G.markets(seed)
-    assert [w.wid >> 2 for w in ms] == sorted(w.wid >> 2 for w in ms)   # quadrant order
-    written = [w for w in ms if w.wid & 3 == 3]
-    s0, s1, s2 = [], [], []
-    for w in ms:
-        if w.wid & 3 == 3:
-            s0.append(0x80 + written.index(w)); s1.append(0); s2.append(0)
-        else:
-            a, b, c = syllables(w.name)
-            s0.append(a); s1.append(b); s2.append(c)
+    # Written ports are fixed across all seeds and sit at WRITTEN[0..7]
+    written = [e[1] for e in G.WRITTEN if e[3] is not None]
+    assert all(e[3] is not None for e in G.WRITTEN[:len(written)])
+    assert all(e[3] is None for e in G.WRITTEN[len(written):])
     with open(path, "w") as f:
         f.write("; Made by tools/jobs.py from the model. Do not edit.\n")
-        f.write(f"JW_N = {len(ms)}\n")
         f.write(f"JOB_DAYS = {M.JOB_DAYS}\nMAX_JOBS = {GM.MAX_JOBS}\nJOB_REACH = 6\n")
-        row(f, "JwQ", [w.wid >> 2 for w in ms])
-        row(f, "JwI", [w.wid & 3 for w in ms])
-        row(f, "JwS0", s0)
-        row(f, "JwS1", s1)
-        row(f, "JwS2", s2)
         f.write("JSyl\n")
         for s in G.SYL:
             f.write("        .byte " + ",".join(f"'{ch}" for ch in s) + ",0" * (3 - len(s)) + "\n")
         f.write("JwWritten\n")
-        for w in written:
-            f.write(f'        .byte {len(w.name)}\n        .byte "{w.name}"\n')
+        for name in written:
+            f.write(f'        .byte {len(name)}\n        .byte "{name}"\n')
         f.write("JwWOff  .byte " + ",".join(
-            str(sum(len(v.name) + 1 for v in written[:i])) for i in range(len(written))) + "\n")
+            str(sum(len(v) + 1 for v in written[:i])) for i in range(len(written))) + "\n")
 
 
 if __name__ == "__main__":

@@ -40,11 +40,12 @@ START = "TOLLGATE"
 RANKS = ["ROOKIE", "HAULER", "PILOT", "CAPTAIN", "COMMANDER", "LEGEND"]
 RANK_XP = [0, 20, 50, 100, 170, 260]
 
-# Upgrades: (what, price, where: "yard" any yard of tech 5+, or a written yard's name)
+# Upgrades: (what, price, where: "yard" any yard of tech 5+, or written yard name(s))
 UPGRADES = {
     "tank": (300, "yard"), "hold": (300, "yard"),
     "shield": (250, "yard"), "gun": (200, "yard"),
-    "drive": (900, "HALCYON YARD"), "scanner": (400, "HALCYON YARD"),
+    "drive": (900, ("HALCYON YARD", "LOW HARBOUR")),
+    "scanner": (400, ("HALCYON YARD", "LOW HARBOUR")),
 }
 UPGRADE_MAX = {"tank": 1, "hold": 1, "shield": 3, "gun": 3, "drive": 2, "scanner": 1}
 
@@ -63,6 +64,13 @@ SPINE = [
     ("edge", "THRESHOLD", "here", {"flag": "follower2", "drive": 2}, {}, 30),
 ]
 STORY_FLAGS = [s[0] for s in SPINE]
+# Alternate Drift routes for Concord-gated waypoints (SPEC.md, "Settled (2026-12-13)"):
+# flag -> (world_name, how, needs, costs, xp)
+SPINE_ALT = {
+    "scholar": ("SALTMARCH", "docked", {"flag": "beacon", "credits": 300}, {"credits": 300}, 30),
+}
+BEACON_RELIGHT_PARTS = 2
+BEACON_RELIGHT_XP = 15
 
 
 class Game:
@@ -85,6 +93,7 @@ class Game:
                         if G.region((x, y)) == "concord" and (x, y) not in G.BLIND}
         self.impacts = []
         self.taken = set()                      # (world, board period) whose job was taken
+        self.scanned = set()                    # world wids scanned in orbit
         self.card = None                        # ("raid", strength)
         self.over = None
         self.log = []
@@ -119,7 +128,12 @@ class Game:
     def delay(self, p):
         """Days old the news of quadrant p is: the distance, or through the lit
         beacons the distance to the nearest lit one from there, a day, and the
-        nearest lit one's distance to the ship. At most MAX_DELAY."""
+        nearest lit one's distance to the ship. At most MAX_DELAY.
+        When Lantern Reach (L-6) is lit, quadrants within its reach (<= 2)
+        carry early signals from the blind spot: -1 day (tomorrow's news),
+        capped to its reach and to one day only (SPEC.md, 2026-12-06)."""
+        if G.LANTERN_POS in self.lit and G.dist(p, G.LANTERN_POS) <= G.LANTERN_REACH and p not in G.BLIND:
+            return -1
         d = G.dist(p, self.pos)
         if self.lit:
             via = (min(G.dist(p, b) for b in self.lit) + 1
@@ -189,6 +203,10 @@ class Game:
             for w in self.quad().worlds:
                 if self.can_dock(w):
                     acts.append(("dock", w))
+                if w.wid not in self.scanned:
+                    acts.append(("scan", w))
+            if self.can_relight():
+                acts.append(("relight",))
         else:
             acts += self.port_actions()
             acts.append(("leave",))             # back to the quadrant, for another world
@@ -254,7 +272,59 @@ class Game:
         w = self.docked
         if where == "yard":
             return w.kind == G.YARD and w.tech >= 5
+        if isinstance(where, (tuple, list, set)):
+            return w.name in where
         return w.name == where
+
+    def can_relight(self):
+        """Any dark beacon (Lantern Reach L-6 or Cinder A-11) can be relit
+        in space whenever the ship carries 2 parts (SPEC.md, 2026-12-13)."""
+        return (self.docked is None and self.pos in G.BEACON_AT
+                and self.pos not in self.lit and self.goods[M.PARTS] >= BEACON_RELIGHT_PARTS)
+
+    def scan_world(self, w):
+        """Orbit scan (free): reveals kind/tech; with SCANNER upgrade also
+        reveals current market prices before docking, or wild-space signal."""
+        info = {"name": w.name, "kind": w.kind, "tech": w.tech, "prices": None, "signal": None}
+        if self.up["scanner"] >= 1:
+            if w.market:
+                info["prices"] = {
+                    g: self.price(w, g)
+                    for g in range(M.N_GOODS) if any(M.trades(w, g))
+                }
+            else:
+                info["signal"] = self.waypoint_hint(w.pos) or w.note or "NO SIGNAL"
+        return info
+
+    def waypoint_hint(self, p=None):
+        """ORRY reading when visiting a wild-space/edge waypoint or dark beacon
+        early, so exploration gives a clue instead of silence."""
+        p = p or self.pos
+        wr = G.WRITTEN_AT.get(p)
+        if not wr:
+            return None
+        name = wr[1]
+        if name == "CINDER" and G.CINDER_POS not in self.lit:
+            if self.goods[M.PARTS] < BEACON_RELIGHT_PARTS:
+                return "DARK DRIFT BEACON: BRING 2 PARTS TO RELIGHT"
+            return "DARK DRIFT BEACON READY TO RELIGHT"
+        if name == "LANTERN REACH" and G.LANTERN_POS not in self.lit:
+            if self.goods[M.PARTS] < BEACON_RELIGHT_PARTS:
+                return "DARK RELAY: BRING 2 PARTS TO RELIGHT"
+            return "DARK RELAY READY TO RELIGHT"
+        if name == "MARROW" and "follower1" not in self.flags:
+            if self.up["shield"] < 1:
+                return "DERELICT IN DEBRIS: NEED SHIELDS TO APPROACH"
+            if "lastport" not in self.flags:
+                return "WRECK SIGNAL MATCHES OLD CHARTS: CHECK NINEFOLD"
+        if name == "LAST LIGHT" and "follower2" not in self.flags and "scholar" not in self.flags:
+            return "ENCRYPTED LOG DATED TOMORROW: NEED A READER"
+        if name == "THRESHOLD" and "edge" not in self.flags:
+            if self.up["drive"] < 2:
+                return "SIGNAL DRAG ON DRIVE: NEED TOP DRIVE"
+            if "follower2" not in self.flags:
+                return "SEALED EDGE: TRACE LAST LIGHT FIRST"
+        return None
 
     def spine_step(self):
         """The next waypoint, whether or not its needs are met: (index, entry), or None."""
@@ -263,8 +333,24 @@ class Game:
                 return i, s
         return None
 
+    def _spine_routes(self, entry):
+        """Primary route and optional Drift alternate for a spine entry."""
+        flag, name, how, needs, costs, xp = entry
+        if flag == "beacon" and G.LANTERN_POS in self.lit:
+            # Already relit Lantern Reach early: no second parts cost needed
+            needs = {k: v for k, v in needs.items() if k != "parts"}
+            costs = {k: v for k, v in costs.items() if k != "parts"}
+        routes = [(name, how, needs, costs, xp)]
+        if flag in SPINE_ALT:
+            routes.append(SPINE_ALT[flag])
+        return routes
+
     def at_waypoint(self, entry):
-        _, name, how, *_ = entry
+        flag = entry[0]
+        return any(self._at_route(r) for r in self._spine_routes(entry))
+
+    def _at_route(self, route):
+        name, how, *_ = route
         w = G.written_world(self.seed, name)
         if how == "docked":
             return self.docked is not None and self.docked.wid == w.wid
@@ -286,9 +372,17 @@ class Game:
                 return False
         return True
 
-    def spine_ready(self):
+    def _active_route(self):
         s = self.spine_step()
-        return s is not None and self.at_waypoint(s[1]) and self.needs_met(s[1][3])
+        if s is None:
+            return None
+        for route in self._spine_routes(s[1]):
+            if self._at_route(route) and self.needs_met(route[2]):
+                return s[1][0], route
+        return None
+
+    def spine_ready(self):
+        return self._active_route() is not None
 
     # -- doing it ----------------------------------------------------------
 
@@ -305,6 +399,10 @@ class Game:
             return self.can_jump(a[1])
         if kind == "dock":
             return self.docked is None and a[1] in self.quad().worlds and self.can_dock(a[1])
+        if kind == "scan":
+            return self.docked is None and a[1] in self.quad().worlds and a[1].wid not in self.scanned
+        if kind == "relight":
+            return self.can_relight()
         if kind == "spine":
             return self.spine_ready()
         if kind == "leave":
@@ -338,6 +436,10 @@ class Game:
             self._jump(a[1])
         elif kind == "dock":
             self._dock(a[1])
+        elif kind == "scan":
+            self.scanned.add(a[1].wid)
+        elif kind == "relight":
+            self._relight()
         elif kind == "spine":
             self._spine()
         elif kind == "leave":
@@ -426,8 +528,28 @@ class Game:
         self.impacts.append((w.wid, g, n, self.day))
         self.impacts = self.impacts[-MAX_IMPACTS:]
 
+    def _light_beacon(self, p):
+        """Light beacon at p: chart within distance 2, drop keeper's rep by 1."""
+        if p in self.lit:
+            return
+        self.lit.add(p)
+        _, who = G.BEACON_AT[p]
+        self.rep[who] = max(0, self.rep[who] - 1)
+        for y in range(G.H):
+            for x in range(G.W):
+                if G.dist((x, y), p) <= 2 and (x, y) not in G.BLIND:
+                    self.charted.add((x, y))
+
+    def _relight(self):
+        self.goods[M.PARTS] -= BEACON_RELIGHT_PARTS
+        self._light_beacon(self.pos)
+        self.xp += BEACON_RELIGHT_XP
+        if self.pos == G.LANTERN_POS and "follower1" in self.flags and "beacon" not in self.flags:
+            self.flags.add("beacon")
+            self.xp += 10                       # total 25 XP, matching spine
+
     def _spine(self):
-        i, (flag, name, how, needs, costs, xp) = self.spine_step()
+        flag, (name, how, needs, costs, xp) = self._active_route()
         if "credits" in costs:
             self.credit -= costs["credits"]
         if "parts" in costs:
@@ -436,12 +558,7 @@ class Game:
         self.xp += xp
         if flag == "beacon":                    # Lantern Reach lit: the Concord minds
             p = G.written_world(self.seed, name).pos
-            self.lit.add(p)
-            self.rep["concord"] = max(0, self.rep["concord"] - 1)
-            for y in range(G.H):
-                for x in range(G.W):
-                    if G.dist((x, y), p) <= 2 and (x, y) not in G.BLIND:
-                        self.charted.add((x, y))
+            self._light_beacon(p)
 
     def _expire_jobs(self):
         """Work whose day has passed is lost, and its hold freed, wherever the

@@ -27,6 +27,7 @@ C_NOBUYER = 22
 C_HOLDEMPTY = 23
 C_GOODS = 24                    ; 24-28: the goods, each with a space after
 C_SCANNING = 29
+C_AHEAD = 30
 
 ; ChartText: a unit, as QuadText. Half a line of the chart's text, the line
 ; ldirty's lowest set bit asks for and the half lhalf names: built into buf
@@ -106,11 +107,16 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         cmp #3
         bne .news
         jmp .market
-.news   jsr ChQuad              ; the news: how old
+.news   jsr ChQuad              ; the news: how old (or $FF: 1 day ahead via Lantern Reach)
         sty gx
         jsr NwDelay
         ldy gx
-        cmp #0
+        cmp #$FF
+        bne .notah
+        lda #C_AHEAD
+        jsr CTxtStr
+        jmp .pad
+.notah  cmp #0
         bne .old
         lda #C_TODAY
         jsr CTxtStr
@@ -379,7 +385,7 @@ CTxtDay  lda day                 ; as TxtU16 writes it (cart_fixed.inc)
 COvl    .byte C_CHART, C_DANGER, C_NEWS, C_MARKET
 CStrOff .byte CS0-CStrTab, CS1-CStrTab, CS2-CStrTab, CS3-CStrTab, CS4-CStrTab, CS5-CStrTab, CS6-CStrTab, CS7-CStrTab, CS8-CStrTab, CS9-CStrTab, CS10-CStrTab, CS11-CStrTab, CS12-CStrTab, CS13-CStrTab, CS14-CStrTab, CS15-CStrTab, CS16-CStrTab
         .byte CS17-CStrTab, CS18-CStrTab, CS19-CStrTab, CS20-CStrTab, CS21-CStrTab, CS22-CStrTab
-        .byte CS23-CStrTab, CS24-CStrTab, CS25-CStrTab, CS26-CStrTab, CS27-CStrTab, CS28-CStrTab, CS29-CStrTab
+        .byte CS23-CStrTab, CS24-CStrTab, CS25-CStrTab, CS26-CStrTab, CS27-CStrTab, CS28-CStrTab, CS29-CStrTab, CS30-CStrTab
 CStrTab
 CS0     .byte 4
         .byte "CALM"
@@ -441,6 +447,8 @@ CS28     .byte 9
         .byte "LUXURIES "
 CS29     .byte 8
         .byte "SCANNING"
+CS30     .byte 11
+        .byte "1 DAY AHEAD"
 
 ; NwDelay: A = a quadrant: A = the days its news is old (news.inc).
         SUBROUTINE
@@ -458,34 +466,49 @@ NwBcn   BCN_TABLES
 ; world is heard the chart is scanned again to show it. Uncharted quadrants
 ; are passed by. MkPrice's variables lie on buf, which is idle meanwhile.
 
-; NwUnit: a unit of it (from chart.inc's ChartWork). The carry set: a
-; quadrant is done, A the next (0: all are), for chart.inc's NwFlush. The
-; carry clear: A = 1 if a price is to be heard (MkPrice's variables set),
-; else 0. (MkPrice is called from the chart's slice: a FarCall within a
-; FarCall would take the stack into the room's variables.)
+; NwUnit: a unit of it (from chart.inc's ChartWork). Reads multi-seed market
+; worlds from RAM bank 4 (BANK_GAL: GAL_NW_N, GAL_MKT). Carry set: quadrant
+; done, A the next (0: all are). Carry clear: A = 1 if MkPrice should run.
         SUBROUTINE
 NwUnit
-.w      lda nwi+1               ; (mw): the world's two bytes in NwTab
-        and #1
+.w      lda #<(GAL_NW_N+$F000)  ; read 16-bit market world count from BANK_GAL
+        sta mw
+        lda #>(GAL_NW_N+$F000)
         sta mw+1
-        beq .in
-        lda nwi
-        cmp #<NW_N
+        ldy #0
+        lda #BANK_GAL
+        jsr BankRd
+        sta r0                  ; NW_N lo
+        iny
+        lda #BANK_GAL
+        jsr BankRd
+        sta r1                  ; NW_N hi
+        lda nwi+1
+        and #1
+        cmp r1
         bcc .in
-        lda #0                  ; all heard: chart.inc's NwFlush to P-16, then the end
+        bne .all
+        lda nwi
+        cmp r0
+        bcc .in
+.all    lda #0                  ; all heard: chart.inc's NwFlush to P-16, then the end
         sec
         rts
-.in     lda nwi
+.in     lda nwi+1               ; mw = GAL_MKT + $F000 + 2 * (nwi & $1FF)
+        and #1
+        sta mw+1
+        lda nwi
         asl
         rol mw+1
         clc
-        adc #<NwTab
+        adc #<(GAL_MKT+$F000)
         sta mw
         lda mw+1
-        adc #>NwTab
+        adc #>(GAL_MKT+$F000)
         sta mw+1
         ldy #0
-        lda (mw),y              ; its quadrant
+        lda #BANK_GAL
+        jsr BankRd              ; byte 0: quadrant
         cmp nwq
         beq .same
         sec                     ; a new quadrant: chart.inc's NwFlush, the last one's best
@@ -502,12 +525,14 @@ NwUnit
         lda #0
         clc
         rts
-.unch   lda #$FF
+.unch   lda #$FD                ; $FD = uncharted ($FF is -1 day ahead!)
         sta nwdly
-.ready  cmp #$FF
+.ready  cmp #$FD
         beq .next               ; uncharted: passed by
         ldy #1
-        lda (mw),y              ; its kind: what it buys
+        lda #BANK_GAL
+        jsr BankRd              ; byte 1: index | kind<<2 | (tech-1)<<5
+        sta r0                  ; keep meta byte
         lsr
         lsr
         and #7
@@ -546,14 +571,13 @@ NwUnit
 .price  stx mk_g                ; the world, as MkPrice has it: quadrant * 4 + index
         ldy #0
         sty mk_wid+1
-        lda (mw),y
+        lda nwq
         asl
         rol mk_wid+1
         asl
         rol mk_wid+1
         sta mk_wid
-        iny
-        lda (mw),y
+        lda r0
         tax
         and #3
         ora mk_wid
@@ -571,7 +595,17 @@ NwUnit
         clc
         adc #1
         sta mk_tech
-        lda day                 ; the day the news is of: never before the first
+        lda nwdly               ; $FF = -1 day ahead (tomorrow: day + 1)
+        bpl .subd
+        lda day
+        clc
+        adc #1
+        sta mk_day
+        lda day+1
+        adc #0
+        sta mk_day+1
+        jmp .d
+.subd   lda day                 ; the day the news is of: never before the first
         sec
         sbc nwdly
         sta mk_day
@@ -586,11 +620,10 @@ NwUnit
         clc
         rts
 
-        IF NW_N < 256 || ((MKG + $F000) & $FF) != $80
-            ECHO "NwUnit counts more than 256 worlds; NwFlush takes MKG at $x80"
+        IF ((MKG + $F000) & $FF) != $80
+            ECHO "NwFlush takes MKG at $x80"
             ERR
         ENDIF
-NwTab    NW_TABLE
 NwBuys  BUYS_TABLE
 NwBase  GOOD_BASE
 NwBit   .byte 1, 2, 4, 8, 16

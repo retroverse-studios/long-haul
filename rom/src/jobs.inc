@@ -1137,8 +1137,10 @@ PoStart
         bne .h
         lda qr_wi
         cmp #WRITTEN_HALCYON
+        beq .drv
+        cmp #WRITTEN_LOWHARB
         bne .h
-        lda pyard
+.drv    lda pyard
         ora #2
         sta pyard
 .h      rts

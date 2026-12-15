@@ -40,7 +40,7 @@ def main(path):
         w(f"MAX_DELAY = {GM.MAX_DELAY}\nNEWS_FRESH = {GM.NEWS_FRESH}\n")
         w(f"N_BEACONS = {len(G.BEACONS)}\nBCN_FIXED = {len(fixed)}          ; the first this many are always lit\n")
         w(f"LIT_START = ${(1 << len(fixed)) - 1:02X}\n")
-        w(f"NW_N = {len(ms)}\n")
+        w(f"LANTERN_REACH = {G.LANTERN_REACH}\n")
         w(f"N_GOODS = {M.N_GOODS}\n")
         w("        MAC NEAR_TABLE          ; a nibble a quadrant, the low one for an even quadrant\n")
         for i in range(0, 256, 32):
@@ -49,13 +49,6 @@ def main(path):
         w("        MAC BCN_TABLES          ; the beacons' x, then y\n")
         w("        .byte " + ",".join(str(G.parse(c)[0]) for c, _, _ in G.BEACONS) + "\n")
         w("        .byte " + ",".join(str(G.parse(c)[1]) for c, _, _ in G.BEACONS) + "\n")
-        w("        ENDM\n")
-        w("        MAC NW_TABLE            ; every world with a market, two bytes: its quadrant; its index, kind, tech\n")
-        q = [m.wid >> 2 for m in ms]
-        k = [(m.wid & 3) | m.kind << 2 | (m.tech - 1) << 5 for m in ms]
-        pairs = [v for qk in zip(q, k) for v in qk]
-        for i in range(0, len(pairs), 16):
-            w("        .byte " + ",".join(f"${v:02X}" for v in pairs[i:i + 16]) + "\n")
         w("        ENDM\n")
         w("        MAC BUYS_TABLE          ; what each kind of world buys, a bit a good\n")
         w("        .byte " + ",".join(str(sum(1 << g for g in M.BUYS[k])) for k in range(len(M.BUYS))) + "\n")

@@ -200,14 +200,34 @@ class Story(Trader):
             return {M.PARTS}
         return set()
 
+    def _pick_route(self, g, entry):
+        """Pick the Concord route or the Drift alternate when Concord ports are shut
+        or the Drift route is already affordable."""
+        routes = g._spine_routes(entry)
+        for r in routes:
+            w = G.written_world(g.seed, r[0])
+            if (r[1] != "docked" or g.can_dock(w)) and g.needs_met(r[2]):
+                return r
+        # Neither met yet: prefer a reachable one (Drift alternate if Concord shut)
+        for r in routes:
+            w = G.written_world(g.seed, r[0])
+            if r[1] != "docked" or g.can_dock(w):
+                return r
+        return routes[0]
+
+    def _yard(self, g):
+        """Halcyon Yard if Concord is open, else Low Harbour (the Drift yard)."""
+        hal = G.written_world(g.seed, "HALCYON YARD")
+        return hal if g.can_dock(hal) else G.written_world(g.seed, "LOW HARBOUR")
+
     def choose(self, g):
         if not g.card and not g.over:
             s = g.spine_step()
             if s:
                 i, entry = s
-                flag, name, how, needs, costs, xp = entry
+                name, how, needs, costs, xp = self._pick_route(g, entry)
                 w = G.written_world(g.seed, name)
-                if g.needs_met(needs) and self.reachable(g):
+                if g.needs_met(needs) and g.credit >= costs.get("credits", 0) + self.reserve and self.reachable(g):
                     if g.allowed(("spine",)):
                         return ("spine",)
                     if g.docked and g.docked.wid != w.wid:
@@ -278,14 +298,12 @@ class Story(Trader):
             if needs.get("shield", 0) > g.up["shield"] or needs.get("drive", 0) > g.up["drive"]:
                 what = "drive" if needs.get("drive", 0) > g.up["drive"] else "shield"
                 if g.credit >= g.upgrade_cost(what) + 100:
-                    yard = G.written_world(g.seed, "HALCYON YARD")
-                    return (yard, "upgrade")
+                    return (self._yard(g), "upgrade")
             if needs.get("parts", 0) > g.goods[M.PARTS]:
                 n = needs["parts"] - g.goods[M.PARTS]
                 # earn first if it cannot pay, and make room if the hold is full
                 if g.credit >= 200 + 80 * n and g.room() >= n:
-                    yard = G.written_world(g.seed, "HALCYON YARD")
-                    return (yard, "parts")
+                    return (self._yard(g), "parts")
         return super().plan(g)
 
 

@@ -62,7 +62,7 @@ def main(path):
         3,  # 4  E-10 KESTREL STATION (outpost)
         0,  # 5  I-4  NINEFOLD (mine)
         3,  # 6  D-13 SALTMARCH (free port)
-        3,  # 7  B-3  LOW HARBOUR (free port)
+        2,  # 7  B-3  LOW HARBOUR (Drift yard)
         0,  # 8  C-8  THE CHANDLERY (wild)
         2,  # 9  L-6  LANTERN REACH (wild: dark beacon pulses)
         0,  # 10 G-14 COLDWELL (wild)

@@ -8,8 +8,9 @@
 ;
 ; The distance to the ship, or through the lit beacons: the nearest lit
 ; beacon's distance from the quadrant, a day, and the nearest's from the
-; ship. At most MAX_DELAY. Uses X, Y, t0, mw, mw+1, mb, r0, r1, r2, and 4 bytes of stack more than its call. About
-; 300 cycles, 450 with Lantern Reach and Cinder both lit.
+; ship. At most MAX_DELAY. When Lantern Reach (beacon BCN_FIXED, L-6) is lit,
+; non-blind quadrants within LANTERN_REACH return $FF (-1 day, tomorrow's news).
+; Uses X, Y, t0, ga, mw, mw+1, mb, r0, r1, r2, and 4 bytes of stack more than its call.
 
 LIT_O           = LIT - SHIP    ; the lit beacons' byte, as StGet reads it
 
@@ -23,12 +24,23 @@ LIT_O           = LIT - SHIP    ; the lit beacons' byte, as StGet reads it
         lsr
         lsr
         sta mw+1
+        ldy #LIT_O              ; read LIT once: bits 4+ are the dark beacons
+        jsr StGet
+        lsr
+        lsr
+        lsr
+        lsr
+        sta ga
         lda shipx               ; its distance to the ship
         ldx shipy
         jsr .dist
         sta mb
+        lda #$FF                ; r1 < 0 signals the quadrant pass (for Lantern Reach -1)
+        sta r1
         lda r0                  ; the nearest lit beacon to it
         jsr .near
+        cmp #$FF
+        beq .r                  ; -1 day: tomorrow's news from Lantern Reach
         sta r1
         lda shipx               ; and to the ship
         sta mw
@@ -52,7 +64,8 @@ LIT_O           = LIT - SHIP    ; the lit beacons' byte, as StGet reads it
 .r      rts
 
 ; A = a quadrant, mw and mw+1 its x and y: A = the nearest lit beacon's
-; distance. The Concord's four from the table; the others measured.
+; distance, or $FF if measuring the quadrant (r1 < 0) and Lantern Reach is lit
+; within LANTERN_REACH (and not in the blind spot).
 .near   lsr
         tay
         lda {1},y
@@ -63,12 +76,7 @@ LIT_O           = LIT - SHIP    ; the lit beacons' byte, as StGet reads it
         lsr
 .lo     and #15
         sta r2
-        ldy #LIT_O
-        jsr StGet
-        lsr
-        lsr
-        lsr
-        lsr                     ; the beacons after the Concord's four
+        lda ga                  ; the beacons after the Concord's four
         ldx #BCN_FIXED
 .b      lsr
         bcc .nb
@@ -81,8 +89,23 @@ LIT_O           = LIT - SHIP    ; the lit beacons' byte, as StGet reads it
         tya
         jsr .dist
         cmp r2
-        bcs .far
+        bcs .lr
         sta r2
+.lr     ldy r1                  ; quadrant pass (r1 < 0) & Lantern Reach (beacon BCN_FIXED)?
+        bpl .far
+        cmp #LANTERN_REACH+1    ; A is still exact dist(q, beacon x)
+        bcs .far
+        pla
+        pha
+        cmp #BCN_FIXED
+        bne .far
+        lda r0
+        jsr GalBlindQ
+        bcs .far
+        pla                     ; inside Lantern Reach and not blind: -1 day!
+        pla
+        lda #$FF
+        rts
 .far    pla
         tax
         pla

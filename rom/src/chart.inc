@@ -24,6 +24,7 @@ MSG_FUEL        = C_NOFUEL+1
 MSG_SEALED      = C_CONCORD+1
 COPY_TICKS      = 38            ; 64 bytes: 35.4 measured in Collateral
 NEW_TICKS       = 36            ; a stage of a new game: a row charted, 31 measured
+GALBUILD_TICKS  = 44            ; a quadrant decoded into BANK_GAL/BANK_NAMES (~2,300 cycles max)
 SCAN_TICKS      = 31            ; two quadrants of a row: GalScan2, 25.1 measured at most, and its FarCall
 WRITE_TICKS     = 24            ; a row written into the kernel: 21 measured
 BUILD_TICKS     = 46            ; half a line of text, built or drawn
@@ -125,7 +126,14 @@ ChUnits lda ckstep
         bcc .k
 .c2     jsr CkChunk
         jmp .units
-.new    TIME_LEFT NEW_TICKS
+.new    lda nstage
+        cmp #17
+        beq .newb
+        TIME_LEFT NEW_TICKS
+        bcc .k
+        jsr ChNewGame
+        jmp .units
+.newb   TIME_LEFT GALBUILD_TICKS
         bcc .k
         jsr ChNewGame
         jmp .units
@@ -228,15 +236,16 @@ CkChunk ldx ckstep
 .x      rts
 
 ; ChNewGame: a stage of a new game. 0 deals the ship and the seed; 1-16 chart
-; the Concord, a row a stage, two bytes into the charted map.
+; the Concord, a row a stage; 17 builds multi-seed BANK_GAL and BANK_NAMES
+; (1 quadrant a unit); 18 finishes and starts the chart scan.
         SUBROUTINE
 ChNewGame
         ldx nstage
         cpx #1
         bcc .deal
         cpx #17
-        bcs .dealt
-        jmp .chart
+        bcc .jchart
+        beq .galb
 .dealt  jsr MkStart
         lda #0                  ; dealt: the chart can be drawn
         sta nstage
@@ -250,10 +259,19 @@ ChNewGame
         lda #3
         sta ldirty
         rts
-.deal   lda #SEED_LO
+.jchart jmp .chart
+.galb   FAR GalBuild1, SL_RULES ; 1 quadrant into BANK_GAL / BANK_NAMES
+        bcc .gx
+        inc nstage              ; all 256 quadrants built -> stage 18 (.dealt)
+.gx     rts
+.deal   lda seed                ; keep seed if already chosen; default to $ACE1 on power-on
+        ora seed+1
+        bne .hasseed
+        lda #SEED_LO
         sta seed
         lda #SEED_HI
         sta seed+1
+.hasseed
         FAR GalSeed, SL_RULES   ; the register at quadrant 0
         lda #START_X
         sta shipx
@@ -270,8 +288,21 @@ ChNewGame
         sta ovl
         sta msg
         sta lstate
+        sta nwq                 ; multi-seed build cursor & count
+        sta nwi
+        sta nwi+1
         jsr ChColours
         jsr StClear
+        lda #<(GAL_PORTMAP+$F400) ; clear GAL_PORTMAP (32) and GAL_NW_N (2) in BANK_GAL
+        sta tptr
+        lda #>(GAL_PORTMAP+$F400)
+        sta tptr+1
+        ldy #33
+        ldx #0
+.clrg   lda #BANK_GAL
+        jsr BankWr
+        dey
+        bpl .clrg
         lda #LIT_START          ; the Concord's beacons lit
         ldy #LIT_O
         jsr StPut
@@ -290,6 +321,14 @@ ChNewGame
         lda #SHIP_N
         sta ckcn
         jsr CkCopy
+        lda seed                ; coin started from the active seed (seed ^ $5A5A)
+        eor #$5A
+        ldy #SH_COIN
+        jsr StPut
+        lda seed+1
+        eor #$5A
+        iny
+        jsr StPut
         jsr ChRange
         inc nstage
         rts
@@ -349,32 +388,29 @@ OvlCol1 .byte $96,$C4,$04,$F4   ; chart: blue-grey; danger: calm, green; news: o
 OvlCol2 .byte $8E,$38,$0E,$1E   ; chart: in reach, light blue; danger: wild, red; news: fresh,
                                 ; white; market: pays well, yellow
 
-; PortMapL, PortMapR: the quadrants with a world to dock at (a market), a bit
-; each as the charted map has them, rows 0-15, the left and right eights.
-; From the model by tools/galaxy.py: the galaxy is the cartridge's seed's.
-PortMapL .byte PORTMAP_0, PORTMAP_2, PORTMAP_4, PORTMAP_6, PORTMAP_8, PORTMAP_10, PORTMAP_12, PORTMAP_14
-        .byte PORTMAP_16, PORTMAP_18, PORTMAP_20, PORTMAP_22, PORTMAP_24, PORTMAP_26, PORTMAP_28, PORTMAP_30
-PortMapR .byte PORTMAP_1, PORTMAP_3, PORTMAP_5, PORTMAP_7, PORTMAP_9, PORTMAP_11, PORTMAP_13, PORTMAP_15
-        .byte PORTMAP_17, PORTMAP_19, PORTMAP_21, PORTMAP_23, PORTMAP_25, PORTMAP_27, PORTMAP_29, PORTMAP_31
-
 ; ChWriteRow: the row scanned into buf, with its dots, into the kernel.
         SUBROUTINE
 ChWriteRow
-        lda #<(CHARTED+$F000)
+        lda #<(CHARTED+$F000)   ; CHARTED and GAL_PORTMAP share offset $000 in banks 3 & 4
         sta mw
         lda #>(CHARTED+$F000)
         sta mw+1
-        ldx scanrow
-        txa
+        lda scanrow
         asl
         tay
-        jsr StRead
-        and PortMapL,x          ; a dot where it is charted and has a port
-        sta t0                  ; its first eight quadrants
+        jsr StRead              ; charted left 8
+        sta t0
+        lda #BANK_GAL
+        jsr BankRd              ; ports left 8 (multi-seed BANK_GAL)
+        and t0
+        sta t0
         iny
-        jsr StRead
-        and PortMapR,x
-        sta mb                  ; the other eight
+        jsr StRead              ; charted right 8
+        sta mb
+        lda #BANK_GAL
+        jsr BankRd              ; ports right 8
+        and mb
+        sta mb
         lda #0
         ldx #5
 .z      sta buf+16,x

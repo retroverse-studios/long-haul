@@ -51,6 +51,14 @@ ROOM_PORT       = 3
 BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
 BANK_B          = 2             ; 1 and 2 the chart's kernel,
 STATE           = 3             ; 3 the charted quadrants (32 bytes) and their danger (64)
+BANK_GAL        = 4             ; 4 multi-seed galaxy tables: PORTMAP (32), NW_N (2), MKT (495*2)
+BANK_NAMES      = 5             ; 5 multi-seed market world names: SYL (495*2)
+
+; RAM bank 4 (BANK_GAL) and bank 5 (BANK_NAMES), offsets from $F000 (read) / $F400 (write).
+GAL_PORTMAP     = $000          ; 32: a bit per quadrant (1 = has a world with a market)
+GAL_NW_N        = $020          ; 2: count of market worlds in this seed (LE, 0..495)
+GAL_MKT         = $022          ; 990: 2 bytes per market world (quadrant, index|kind<<2|(tech-1)<<5)
+GAL_SYL         = $000          ; 990 (in BANK_NAMES): 2 bytes per market world (syllables or $80|port)
 
 ; RAM bank 3, offsets from $F000 (read) and $F400 (write).
 CHARTED         = $00           ; 32: a bit a quadrant, y * 16 + x

@@ -233,3 +233,89 @@ def test_the_market_overlay_needs_cargo_and_a_buyer():
     m, gd, pr = g.heard_market(buyers[0].pos)
     assert gd == M.GRAIN and m == pr - M.BASE[M.GRAIN]
     assert pr == g.known_price(buyers[0], M.GRAIN)[0] or len(g.quad(buyers[0].pos).worlds) > 1
+
+
+def test_low_harbour_is_a_drift_yard():
+    g = GM.Game(rng.START)
+    lh = G.written_world(g.seed, "LOW HARBOUR")
+    assert lh.kind == G.YARD and lh.tech == 6 and lh.power == "drift"
+    g.rep["concord"] = 0
+    g.pos, g.docked, g.credit = lh.pos, lh, 5000
+    assert g.can_dock(lh)
+    for what in ("tank", "hold", "shield", "gun", "drive", "scanner"):
+        assert g.allowed(("upgrade", what)), what
+
+
+def test_drift_route_finishes_without_concord():
+    """Once Concord ports are shut (rep_c = 0), Low Harbour and Saltmarch
+    still carry the captain through the rest of the search."""
+    g = GM.Game(rng.START)
+    g.flags.update({"log", "lastport"})
+    g.rep["concord"] = 0
+    g.rep["drift"] = 3
+    g.docked = None
+    p = P.Story(g.seed)
+    for _ in range(20000):
+        if g.over or g.day >= 1500:
+            break
+        g.act(p.choose(g))
+    assert g.over == GM.FOUND and g.rep["concord"] == 0
+
+
+def test_scanner_reveals_prices_and_signals():
+    g = GM.Game(7)
+    home = g.docked
+    g.act(("leave",))
+    basic = g.scan_world(home)
+    assert basic["prices"] is None and basic["kind"] == home.kind
+    assert g.allowed(("scan", home))
+    g.act(("scan", home))
+    assert not g.allowed(("scan", home))
+    g.up["scanner"] = 1
+    detailed = g.scan_world(home)
+    assert detailed["prices"] and all(detailed["prices"][k] == g.price(home, k) for k in detailed["prices"])
+    marrow = G.written_world(g.seed, "MARROW")
+    assert "SHIELDS" in g.scan_world(marrow)["signal"]
+
+
+def test_relight_cinder_and_early_lantern():
+    g = GM.Game(5)
+    g.docked = None
+    g.pos = G.CINDER_POS
+    g.goods[M.PARTS] = 2
+    assert g.allowed(("relight",))
+    rep_d = g.rep["drift"]
+    g.act(("relight",))
+    assert G.CINDER_POS in g.lit and g.goods[M.PARTS] == 0
+    assert g.rep["drift"] == max(0, rep_d - 1)
+    assert (0, 11) in g.charted
+    # Relighting Lantern Reach early avoids paying parts again on spine waypoint 4
+    g.pos = G.LANTERN_POS
+    g.goods[M.PARTS] = 2
+    g.act(("relight",))
+    assert G.LANTERN_POS in g.lit and g.goods[M.PARTS] == 0
+    g.flags.update({"log", "lastport", "follower1"})
+    assert g.allowed(("spine",))
+    g.act(("spine",))
+    assert "beacon" in g.flags
+
+
+def test_lantern_reach_early_news():
+    g = GM.Game(5)
+    g.day = 40
+    near = G.LANTERN_POS
+    edge = (G.LANTERN_POS[0] - 2, G.LANTERN_POS[1])
+    outside = (G.LANTERN_POS[0] - 3, G.LANTERN_POS[1])
+    assert g.delay(near) >= 0
+    g.lit.add(G.LANTERN_POS)
+    assert g.delay(near) == -1 and g.seen_day(near) == 41 and g.fresh(near)
+    assert g.delay(edge) == -1 and g.seen_day(edge) == 41
+    assert g.delay(outside) >= 0
+    assert g.delay(G.BLIND_HEART) >= 0
+
+
+def test_waypoint_hints_for_early_visits():
+    g = GM.Game(9)
+    for name in ("MARROW", "LANTERN REACH", "CINDER", "LAST LIGHT", "THRESHOLD"):
+        w = G.written_world(g.seed, name)
+        assert g.waypoint_hint(w.pos), name

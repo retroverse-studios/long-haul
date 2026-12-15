@@ -36,8 +36,8 @@ WRITTEN = [
     ("K-11", "BRIGHTWATER", "port", FARM, 5, "concord", "grain, and the cheapest fuel"),
     ("E-10", "KESTREL STATION", "port", OUTPOST, 4, "concord", "the dealer: the torn log (waypoint 1)"),
     ("I-4", "NINEFOLD", "port", MINE, 5, "concord", "the cartographer's last port (waypoint 2)"),
-    ("D-13", "SALTMARCH", "port", FREEPORT, 3, "drift", "the dealer again; contraband"),
-    ("B-3", "LOW HARBOUR", "port", FREEPORT, 4, "drift", "the Drift's yard; no questions"),
+    ("D-13", "SALTMARCH", "port", FREEPORT, 3, "drift", "the dealer again; Drift reader (waypoint 5)"),
+    ("B-3", "LOW HARBOUR", "port", YARD, 6, "drift", "the Drift's yard; drives, shields, no questions"),
     ("C-8", "THE CHANDLERY", "wild", None, 0, "drift", "a wreck yard: salvage"),
     ("L-6", "LANTERN REACH", "wild", None, 0, "concord", "the dark beacon (waypoint 4)"),
     ("G-14", "COLDWELL", "wild", None, 0, "drift", "a frozen station"),
@@ -61,6 +61,9 @@ BLIND_HEART = (12, 3)                              # M-4: where the ship goes in
 # Relay beacons: (code, lit at the start, who keeps it)
 BEACONS = [("F-8", True, "concord"), ("J-9", True, "concord"), ("H-5", True, "concord"),
            ("K-12", True, "concord"), ("L-6", False, "concord"), ("A-11", False, "drift")]
+LANTERN_POS = (11, 5)           # L-6: carries -1 day early news when lit
+CINDER_POS = (0, 10)            # A-11: dark Drift beacon
+LANTERN_REACH = 2               # Chebyshev radius of Lantern Reach's early news
 
 
 def code(x, y):

@@ -226,10 +226,10 @@ PicPut  ldx #RAM_PIC
         stx $3F
         rts
 
-; StRead: A = RAM bank 3's byte at (mw),y. Keeps X and Y.
+; StRead: A = RAM bank 3's byte at (mw),y. BankRd: same for RAM bank A. Keeps X and Y.
         SUBROUTINE
 StRead  lda #STATE
-        sta $3E
+BankRd  sta $3E
         lda (mw),y
         pha
         lda curslice
@@ -237,11 +237,19 @@ StRead  lda #STATE
         pla
         rts
 
-; StCopy: Y + 1 bytes from (mw), to read, to (tptr), to write, with RAM
-; bank 3 mapped in (either may be zero page).
+; BankWr: write X to (tptr),y in RAM bank A. Keeps Y.
+        SUBROUTINE
+BankWr  sta $3E
+        txa
+        sta (tptr),y
+        lda curslice
+        sta $3F
+        rts
+
+; StCopy: Y + 1 bytes from (mw) to (tptr) with RAM bank 3 (BankCp: bank A) mapped in.
         SUBROUTINE
 StCopy  lda #STATE
-        sta $3E
+BankCp  sta $3E
 .l      lda (mw),y
         sta (tptr),y
         dey
