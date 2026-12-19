@@ -6,6 +6,10 @@ Long Haul is made with the help of generative AI models. This page says what the
 
 The game is Michael Borck's: the idea, its direction, and every decision about what goes in. The spec, the Python model, the 6507 assembly, the test programs, the tools that draw the mock-ups and the pictures, and most of the writing (the README, the decision notes, the landing page and this page) are developed with generative AI models, working under his direction. He reviews, edits and approves all of it, and decides what goes into the game. He checks the work by playing it and does not review the code line by line; the automated checks do that job. Where the AI recommends something, he makes the call.
 
+## The song
+
+*As Old as the Trip*, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the spec and the landing page, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps a song for each game.
+
 ## How the work is checked
 
 He has played Long Haul, as far as it is built, in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, at each stage as it was built. He also has an UnoCart and a Wi-Fi cartridge, and will test on those next.
