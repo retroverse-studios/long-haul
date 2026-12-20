@@ -23,8 +23,7 @@ MSG_RANGE       = C_OUTRANGE+1  ; line 1 shows a message by its string's number,
 MSG_FUEL        = C_NOFUEL+1
 MSG_SEALED      = C_CONCORD+1
 COPY_TICKS      = 38            ; 64 bytes: 35.4 measured in Collateral
-NEW_TICKS       = 36            ; a stage of a new game: a row charted, 31 measured
-GALBUILD_TICKS  = 44            ; a quadrant decoded into BANK_GAL/BANK_NAMES (~2,300 cycles max)
+NEW_TICKS       = 36            ; a stage of a new game: clear, ship, row charted, or world built
 SCAN_TICKS      = 31            ; two quadrants of a row: GalScan2, 25.1 measured at most, and its FarCall
 WRITE_TICKS     = 24            ; a row written into the kernel: 21 measured
 BUILD_TICKS     = 46            ; half a line of text, built or drawn
@@ -102,8 +101,9 @@ ChUnits lda ckstep
         bit newgame             ; $FF: a new game is being dealt
         bmi .new
         lda scan
-        beq .text
-        cmp #SCAN_WRITE
+        bne .scan
+        jmp .text
+.scan   cmp #SCAN_WRITE
         bcs .write
         TIME_LEFT SCAN_TICKS
         bcc .k
@@ -126,14 +126,7 @@ ChUnits lda ckstep
         bcc .k
 .c2     jsr CkChunk
         jmp .units
-.new    lda nstage
-        cmp #17
-        beq .newb
-        TIME_LEFT NEW_TICKS
-        bcc .k
-        jsr ChNewGame
-        jmp .units
-.newb   TIME_LEFT GALBUILD_TICKS
+.new    TIME_LEFT NEW_TICKS
         bcc .k
         jsr ChNewGame
         jmp .units
@@ -235,16 +228,18 @@ CkChunk ldx ckstep
         jsr CkFrame
 .x      rts
 
-; ChNewGame: a stage of a new game. 0 deals the ship and the seed; 1-16 chart
-; the Concord, a row a stage; 17 builds multi-seed BANK_GAL and BANK_NAMES
-; (1 quadrant a unit); 18 finishes and starts the chart scan.
+; ChNewGame: a stage of a new game. 0 clears RAM and sets seed; 1 copies
+; ShipNew and coin; 2-17 chart the Concord (row nstage-2); 18 builds
+; multi-seed BANK_GAL and BANK_NAMES (1 step/unit); 19 starts the scan.
         SUBROUTINE
 ChNewGame
         ldx nstage
-        cpx #1
-        bcc .deal
-        cpx #17
-        bcc .jchart
+        beq .deal0
+        dex
+        bne .n1
+        jmp .deal1
+.n1     cpx #17
+        bcc .jchart             ; X = 1..16 -> row X-1 (0..15)
         beq .galb
 .dealt  jsr MkStart
         lda #0                  ; dealt: the chart can be drawn
@@ -260,11 +255,11 @@ ChNewGame
         sta ldirty
         rts
 .jchart jmp .chart
-.galb   FAR GalBuild1, SL_RULES ; 1 quadrant into BANK_GAL / BANK_NAMES
+.galb   FAR GalBuild1, SL_RULES ; 1 step into BANK_GAL / BANK_NAMES
         bcc .gx
-        inc nstage              ; all 256 quadrants built -> stage 18 (.dealt)
+        inc nstage              ; all 256 quadrants built -> stage 19 (.dealt)
 .gx     rts
-.deal   lda seed                ; keep seed if already chosen; default to $ACE1 on power-on
+.deal0  lda seed                ; keep seed if already chosen; default to $ACE1 on power-on
         ora seed+1
         bne .hasseed
         lda #SEED_LO
@@ -288,22 +283,15 @@ ChNewGame
         sta ovl
         sta msg
         sta lstate
+        sta scol                ; GalBuild1 step: 0 = start quadrant
         sta nwq                 ; multi-seed build cursor & count
         sta nwi
         sta nwi+1
         jsr ChColours
         jsr StClear
-        lda #<(GAL_PORTMAP+$F400) ; clear GAL_PORTMAP (32) and GAL_NW_N (2) in BANK_GAL
-        sta tptr
-        lda #>(GAL_PORTMAP+$F400)
-        sta tptr+1
-        ldy #33
-        ldx #0
-.clrg   lda #BANK_GAL
-        jsr BankWr
-        dey
-        bpl .clrg
-        lda #LIT_START          ; the Concord's beacons lit
+        inc nstage
+        rts
+.deal1  lda #LIT_START          ; the Concord's beacons lit
         ldy #LIT_O
         jsr StPut
         lda #<ShipNew           ; the ship as it sets out, from this slice

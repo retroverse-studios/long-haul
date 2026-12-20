@@ -313,6 +313,13 @@ StClear ldx #STATE
         lda #$FF
         sta TAKEN_P+$F400
         sta TAKEN_P+1+$F400
+        ldx #BANK_GAL           ; clear GAL_PORTMAP (32) and GAL_NW_N (2) in BANK_GAL
+        stx $3E
+        ldy #33
+        lda #0
+.g      sta GAL_PORTMAP+$F400,y
+        dey
+        bpl .g
         ldx curslice
         stx $3F
         rts

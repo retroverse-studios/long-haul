@@ -80,11 +80,7 @@ GalSeek ldx #SEEK_QUADS
         cmp seekq
         beq .done
         bcs .back
-        ldy #8
-.fs     jsr GalStep
-        dey
-        bne .fs
-        inc regq
+        jsr GalStep8
         jmp .n
 .back   ldy #8
 .bs     jsr GalBack
@@ -370,7 +366,11 @@ GalQuadW tax
         sta qr_kt,y
         tya
         asl
-        tax                     ; the world's two syllable bytes
+        clc
+        adc #qr_syl
+        tax                     ; ZP destination: qr_syl + 2*y
+; GalPackSyl: pack syllables of mix (mw) into ZP $00,x (s0|third<<5) and $01,x (s1|s2<<5).
+GalPackSyl
         lda mix+1               ; galaxy.name_from(h >> 3): s0 = (h >> 4) & 31
         lsr
         lda mix
@@ -378,7 +378,7 @@ GalQuadW tax
         lsr
         lsr
         lsr
-        sta qr_syl,x
+        sta $00,x
         lda mix+1               ; s1 = (h >> 9) & 31
         lsr
         and #31
@@ -387,17 +387,17 @@ GalQuadW tax
         and #$C0
         lsr
         ora t0
-        sta qr_syl+1,x
+        sta $01,x
         lda mix
         and #8                  ; three syllables if (h >> 3) & 1 ...
         beq .x
-        ldy qr_syl,x            ; ... and the three fit in eight letters
+        ldy $00,x               ; ... and the three fit in eight letters
         lda SylLen,y
         ldy t0
         clc
         adc SylLen,y
         sta t0
-        lda qr_syl+1,x
+        lda $01,x
         lsr
         lsr
         lsr
@@ -409,9 +409,9 @@ GalQuadW tax
         adc t0
         cmp #NAME_MAX+1
         bcs .x
-        lda qr_syl,x
+        lda $00,x
         ora #$20
-        sta qr_syl,x
+        sta $00,x
 .x      rts
 
 ; ------------------------------------------------------------------ the scan
@@ -452,11 +452,7 @@ GalScan2
         sta scol
 .seed   jsr GalSeed
         jmp .lvl
-.fwd    ldx #8
-.s      jsr GalStep
-        dex
-        bne .s
-        inc regq
+.fwd    jsr GalStep8
 ; Its danger into RAM bank 3, charted or not; then its level, 0-2, for the
 ; overlay ovl, into Y
 .lvl    jsr GalDanger
@@ -468,7 +464,7 @@ GalScan2
         bne .ch
         pla
         lda #0                  ; uncharted: black
-        beq .got
+        jmp .got
 .ch     pla
         ldx ovl
         beq .reach
@@ -476,9 +472,10 @@ GalScan2
         beq .danger
         dex
         bne .market
-        lda regq                ; the news: fresh (<= 2 or -1 ahead), or old
+        lda regq                ; the news: fresh (<= 2 or $FF = -1 ahead), or old
         jsr GalDelay
-        bmi .two
+        cmp #$FF
+        beq .two
         cmp #NEWS_FRESH+1
         bcc .two
         bcs .one
@@ -623,6 +620,16 @@ GalBlind
 .no     clc
         rts
 
+; GalStep8: advance reg 8 steps and increment regq. Keeps X.
+        SUBROUTINE
+GalStep8
+        ldy #8
+.s      jsr GalStep
+        dey
+        bne .s
+        inc regq
+        rts
+
 ; GalDangerPut: A = danger 0-3 of quadrant X into RAM bank 3 DANGERS.
         SUBROUTINE
 GalDangerPut
@@ -648,21 +655,19 @@ GalDangerPut
         bne .l
 .s      jmp StDangerPut
 
-; GalBuild1: decode quadrant nwq (0-255) into RAM banks BANK_GAL (GAL_PORTMAP,
-; GAL_MKT, GAL_NW_N) and BANK_NAMES (GAL_SYL) for any 16-bit seed. Runs during
-; ChNewGame when buf is idle: buf+0 = has_port, buf+1 = gen limit, buf+2 = gen i,
-; buf+3..6 = entry bytes (quad, meta, syl0, syl1). Carry set when quadrant 255 finishes.
+; GalBuild1: one unit of decoding quadrant nwq (0-255) into RAM banks BANK_GAL
+; and BANK_NAMES for any 16-bit seed. scol=0 starts quadrant nwq (register,
+; blind/written check); scol=1..buf+1 decodes generated world (scol-1) (~1,900
+; cycles worst case). Carry set when quadrant 255 finishes.
         SUBROUTINE
 GalBuild1
+        lda scol
+        bne .genw
         lda nwq
         bne .step
         jsr GalSeed             ; quadrant 0: start register from seed
         jmp .chkbl
-.step   ldx #8
-.st     jsr GalStep
-        dex
-        bne .st
-        inc regq
+.step   jsr GalStep8
 .chkbl  lda #0
         sta buf                 ; has_port = 0
         lda nwq
@@ -686,14 +691,14 @@ GalBuild1
         inx
         cpx #N_WRITTEN
         bne .wloop
-        beq .genstart
+        beq .chkgen
 .wfound lda buf+1               ; written world takes slot 0: cap generated to <= 2
         cmp #3
         bcc .wlim
         lda #2
         sta buf+1
 .wlim   lda Written+2,y         ; kind + 1 (0 for wild/edge: no market)
-        beq .genstart
+        beq .chkgen
         sec
         sbc #1                  ; kind 0..5
         asl
@@ -716,12 +721,15 @@ GalBuild1
         lda #0
         sta buf+6               ; syl1 = 0
         jsr .append
-.genstart
-        lda #0
-        sta buf+2               ; i = 0
-.gloop  lda buf+2
-        cmp buf+1
-        bcs .portbit
+.chkgen lda buf+1               ; any generated worlds to decode?
+        beq .portbit            ; none: finish quadrant in this same unit
+        lda #1
+        sta scol
+        clc
+        rts
+.genw   sec                     ; decode generated world i = scol - 1
+        sbc #1
+        sta buf+2
         jsr GalMix              ; mix(seed, regq, i) -> mw (mix)
         lda mix
         and #7
@@ -740,51 +748,17 @@ GalBuild1
         asl
         ora buf+4
         sta buf+4               ; meta byte
-        ; Syllables: exact same encoding as GalQuadW (galaxy.name_from(h >> 3))
-        lda mix+1               ; s0 = (h >> 4) & 31
-        lsr
-        lda mix
-        ror
-        lsr
-        lsr
-        lsr
-        sta buf+5
-        lda mix+1               ; s1 = (h >> 9) & 31
-        lsr
-        and #31
-        sta t0
-        lda mix+1               ; s2 = h >> 14, into bits 5-6
-        and #$C0
-        lsr
-        ora t0
-        sta buf+6
-        lda mix
-        and #8                  ; 3rd syllable if (h >> 3) & 1 and total <= 8 letters
-        beq .gapp
-        ldy buf+5
-        lda SylLen,y
-        ldy t0
+        ldx #buf+5              ; pack syllables into buf+5, buf+6 (shared with GalQuadW)
+        jsr GalPackSyl
+        jsr .append
+.gnext  lda scol
+        cmp buf+1
+        bcs .gdone
+        inc scol
         clc
-        adc SylLen,y
-        sta t0
-        lda buf+6
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        tay
-        lda SylLen,y
-        clc
-        adc t0
-        cmp #NAME_MAX+1
-        bcs .gapp
-        lda buf+5
-        ora #$20
-        sta buf+5
-.gapp   jsr .append
-.gnext  inc buf+2
-        bne .gloop
+        rts
+.gdone  lda #0
+        sta scol
 .portbit
         lda buf
         beq .nextq

@@ -65,7 +65,8 @@ LIT_O           = LIT - SHIP    ; the lit beacons' byte, as StGet reads it
 
 ; A = a quadrant, mw and mw+1 its x and y: A = the nearest lit beacon's
 ; distance, or $FF if measuring the quadrant (r1 < 0) and Lantern Reach is lit
-; within LANTERN_REACH (and not in the blind spot).
+; within LANTERN_REACH (and not in the blind spot). Unrolled over the 2 dark
+; beacons (BCN_FIXED = Lantern Reach, BCN_FIXED+1 = Cinder) for speed & stack.
 .near   lsr
         tay
         lda {1},y
@@ -76,43 +77,37 @@ LIT_O           = LIT - SHIP    ; the lit beacons' byte, as StGet reads it
         lsr
 .lo     and #15
         sta r2
-        lda ga                  ; the beacons after the Concord's four
-        ldx #BCN_FIXED
-.b      lsr
-        bcc .nb
-        pha                     ; the bits still to look at
-        txa
-        pha                     ; and this beacon
-        ldy {2},x               ; its x
-        lda {2}+N_BEACONS,x     ; its y
-        tax
-        tya
+        lda ga                  ; bit 0 = Lantern Reach, bit 1 = Cinder
+        beq .ndone
+        lsr
+        bcc .cinder
+        lda {2}+BCN_FIXED
+        ldx {2}+N_BEACONS+BCN_FIXED
         jsr .dist
-        cmp r2
-        bcs .lr
-        sta r2
-.lr     ldy r1                  ; quadrant pass (r1 < 0) & Lantern Reach (beacon BCN_FIXED)?
-        bpl .far
-        cmp #LANTERN_REACH+1    ; A is still exact dist(q, beacon x)
-        bcs .far
-        pla
+        bit r1                  ; quadrant pass (r1 < 0)?
+        bpl .lrmin
+        cmp #LANTERN_REACH+1
+        bcs .lrmin
         pha
-        cmp #BCN_FIXED
-        bne .far
         lda r0
         jsr GalBlindQ
-        bcs .far
-        pla                     ; inside Lantern Reach and not blind: -1 day!
         pla
-        lda #$FF
+        bcs .lrmin
+        lda #$FF                ; -1 day ahead!
         rts
-.far    pla
-        tax
-        pla
-.nb     inx
-        cpx #N_BEACONS
-        bcc .b
-        lda r2
+.lrmin  cmp r2
+        bcs .cinder
+        sta r2
+.cinder lda ga
+        and #2
+        beq .ndone
+        lda {2}+BCN_FIXED+1
+        ldx {2}+N_BEACONS+BCN_FIXED+1
+        jsr .dist
+        cmp r2
+        bcs .ndone
+        sta r2
+.ndone  lda r2
         rts
 
 ; A = x, X = y: A = the quadrants from (mw, mw+1) to there, the diagonal one.

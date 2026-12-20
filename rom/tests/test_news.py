@@ -50,7 +50,7 @@ def main():
                 for q in range(256):
                     c = call(lab, label, lab.sym[sl], a=q)
                     most = max(most, c)
-                    got, want = lab.regs[0], g.delay((q & 15, q >> 4))
+                    got, want = lab.regs[0], g.delay((q & 15, q >> 4)) & 0xFF
                     n += 1
                     if got != want and len(bad) < 3:
                         bad.append(f"{what}, ship {GAL.code(sx, sy)}: {GAL.code(q & 15, q >> 4)} {got}, the model's {want}")
@@ -62,7 +62,7 @@ def main():
 
 
 def age_text(d):
-    return "TODAY" if d == 0 else f"{d} DAY OLD" if d == 1 else f"{d} DAYS OLD"
+    return "1 DAY AHEAD" if d < 0 else "TODAY" if d == 0 else f"{d} DAY OLD" if d == 1 else f"{d} DAYS OLD"
 
 
 def chart(r):
@@ -94,6 +94,23 @@ def chart(r):
             wrong.append(f"\"{got}\", want \"{want}\"")
     r.append((not wrong, f"the line under the cursor, {lines} places: how old the news is ({fresh} fresh at the start)"
               + ("; " + "; ".join(wrong[:3]) if wrong else "")))
+    # Light Lantern Reach (bit 4) and chart L-6: verify 1 DAY AHEAD text & bright colour
+    st = lab.m.e3ram[lab.sym["STATE"]]
+    st[lab.sym["LIT"]] = 0x1F
+    lx, ly = GAL.LANTERN_POS
+    lq = ly * 16 + lx
+    st[lab.sym["CHARTED"] + (lq >> 3)] |= 0x80 >> (lq & 7)
+    lab.poke("curx", lx)
+    lab.poke("cury", ly)
+    lab.poke("scanrow", 0)
+    lab.poke("scol", 0)
+    lab.poke("scan", 1)
+    lab.poke("ldirty", 3)
+    lab.until(lab.chart_ready, 900, "Lantern Reach lit news overlay")
+    got_lr = lab.text(lab.sym["ST_ROW"])
+    bad_lr = chart_ok(lab, gal)
+    r.append((got_lr == as_seen("NEWS L-6 1 DAY AHEAD".ljust(24)) and not bad_lr,
+              f"Lantern Reach lit: \"{got_lr}\", overlay matches model ({len(bad_lr)} bad)"))
     lab.finish(r)
 
 

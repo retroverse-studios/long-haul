@@ -35,7 +35,16 @@ Not yet: bars and their cards, the dealer and ORRY, side quests beyond the
 boards, the written worlds' own one-off things, the blind spot's reply, and
 the two endings' words. Those are M5 and M6.
 
-## Where the numbers stand, 2026-12-12
+## Where the numbers stand, 2026-12-13 (Pass 2)
+
+Pass 2 added Drift routes (`LOW HARBOUR` as a Drift yard selling drives and scanners, `SALTMARCH` as the Drift reader alternate for waypoint 5), a real `SCANNER` orbit mechanic, relighting `CINDER` (`A-11`) and early `LANTERN REACH` (`L-6`), soft-gated `waypoint_hint` readings, and Lantern Reach's `-1 day` capped early news.
+
+| Captain, seeds | Ending | Days | Credits |
+| --- | --- | --- | --- |
+| Story, 500 | FOUND 492, STRANDED 7, DESTROYED 1 | 63 to 270, median 152 | 0 to 3,807, median 877 |
+| Trader, 100 (400-day cap) | still flying 100 | 400 to 405 | 14,063 to 38,766, median 25,134 |
+
+## Where the numbers stood, 2026-12-12
 
 The prices now overlap (`ASK`, `PAY` and `DRIFT` in `market.py`), so old news
 can lose: in ten trader games about a third of its sales made less than the

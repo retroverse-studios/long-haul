@@ -65,7 +65,7 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
 ### Where it stands
 
 - **M0, the three test ROMs** (`m0/`): done, judged by Michael.
-- **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 497 seeds of 500, median 138 days (since trades can lose, 2026-12-08; 500 of 500, median 106, before).
+- **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 492 seeds of 500, median 152 days (since Pass 2 added Drift routes, scanner, Cinder relighting, and Lantern Reach `-1 day` early news; 497 of 500, median 138, before).
 - **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 32K 3E cartridge on the lab kit with two rooms:
   - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger; news and market from M4), fire jumps;
   - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text.
@@ -95,7 +95,7 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
-| ROM against the model (seven files) | `make test` | `rom/` |
+| ROM against the model (eight files) | `make test` | `rom/` |
 | Frame timing and screenshots | `make check` | `rom/` |
 | Play it | `stella build/longhaul.bin` | `rom/` |
 | The atlas of a seed (`docs/atlas.html`) | `python3 tools/atlas.py --seed N --out FILE` | the root |
@@ -127,9 +127,9 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 ### Known and not yet fixed
 
 - **The 260-line frame at start-up.** The checker sees it at frame 51; the kit's own emulator sees 262 on every frame, so `make test` cannot. The cause is not found.
-- **Zero-page & slice headroom (64K 3E):** After Pass 1, the 8 unused multiply ZP bytes (`pSL..pDH`) are reclaimed when `KIT_NO_MULTIPLY = 1` (leaving 12/9/16/9 bytes free in Chart/Quad/Orbit/Port), the fixed slice has **129 bytes** free, Port (Slice 8) has **607 bytes** free with its text in paired Slice 12 (`SL_PTEXT`, 1155 bytes free), and Slices 2 and 13–30 plus RAM banks 4–31 are empty.
+- **Zero-page & slice headroom (64K 3E):** After Pass 2, the 8 unused multiply ZP bytes (`pSL..pDH`) are reclaimed when `KIT_NO_MULTIPLY = 1` (leaving 12/9/16/9 bytes free in Chart/Quad/Orbit/Port), the fixed slice has **105 bytes** free, Port (Slice 8) has **607 bytes** free (`SL_PTEXT` Slice 12 has 1155 B), `SL_JOBW` (Slice 10) has **1539 bytes** free, `SL_CHTEXT` (Slice 11) has **460 bytes** free, `SL_RULES` (Slice 4) is full (0 B free), and Slices 2 and 13–30 plus RAM banks 6–31 are empty.
+- **Multi-seed RAM banks 4–5:** `BANK_GAL` (RAM bank 4: `GAL_PORTMAP`, `GAL_NW_N`, `GAL_MKT`) and `BANK_NAMES` (RAM bank 5: `GAL_SYL`) are built dynamically on new game for any 16-bit seed (defaulting to `$ACE1`), replacing the baked `$ACE1` tables.
 - **Chart gotchas:** `mk_*` shares zero page with `buf` (market work runs only while scan and text are idle), and `ChQuad` overwrites `X`.
-- **Multi-seed tables queued for Pass 2:** `$ACE1` is currently baked into `PORTMAP`/`Jw*`/`NW_TABLE` (to be built dynamically in RAM bank 4+ for true multi-seed support).
 - **Text has no time to spare.** Half a quadrant line with a word moved to page two takes up to 2,870 cycles of the 2,944 it is given; a quarter of a job line up to 3,410 of 3,456 (at the largest day numbers). The tests check both.
 - **Holding the stick does not repeat** in the port's amount. The amount starts at the most, so it is rarely far from what is wanted.
 - **The kit's 3E test on real cartridges is not yet run.** The game has been played from a Harmony cartridge on a real Atari 2600. `kit/tests/3e/HARDWARE.md` has the test for the UnoCart, PlusCart and Harmony, with its table still empty.
@@ -137,11 +137,8 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 
 ### Next
 
-1. **Model update & multi-seed RAM tables (Pass 2, before M5):**
-   - Update `model/` first: Drift routes (`LOW HARBOUR` as a real Drift yard + Drift reader at `SALTMARCH`), a real `SCANNER` mechanic, `CINDER` (`A-11`) relighting, soft-gated early visits to wild-space waypoints, and Lantern Reach's `-1 day` early news.
-   - Open RAM bank 4+ for dynamic multi-seed galaxy tables (`PORTMAP`, market worlds, names) and M5/M6 state.
-2. **Discoverability & core UX (`SPEC.md`, "Settled (2026-12-13)"):**
-   - Visible Blind Spot from turn 1, chart markers for active jobs/beacons/discovered sites, the Bridge/Status room, and Title + Options/Seed (defaulting to canonical Almanac seed `$ACE1`, or any 16-bit seed) + live `SCANLINES / FLICKER` toggle.
-3. **M5, people:** bars (including rumours that pin wild-space sites onto the chart), side quests, ORRY and the dealer, raiders as cards (and raiders as heard on the chart), rank and reputation.
-4. **M6, the search:** illustrated 96 by 48 cut scenes for the 8 waypoints and both endings, relighting dark beacons, Lantern Reach's early news, and the Blind Spot.
-5. **M7, finish:** Port 2 SaveKey / AtariVox full-state save (password dropped for now), dedicated TIA audio slice (`SL_AUDIO`), `MANUAL.md`, `COMPANION-BOOK.md` (written for canonical seed `$ACE1`), `HINT-BOOK.md`, and real hardware verification.
+1. **Discoverability & core UX (Pass 3 — `SPEC.md`, "Settled (2026-12-13)"):**
+   - Title + Options/Seed (defaulting to canonical Almanac seed `$ACE1`, or roll/enter any 16-bit seed) + live `SCANLINES / FLICKER` toggle (`KIT_DISPLAY_SWITCH`); the Bridge/Status room; chart markers for active jobs, beacons, and discovered sites.
+2. **M5, people:** bars (including rumours that pin wild-space sites onto the chart), side quests, ORRY and the dealer, raiders as cards (and raiders as heard on the chart), rank and reputation.
+3. **M6, the search:** illustrated 96 by 48 cut scenes for the 8 waypoints and both endings, relighting dark beacons, Lantern Reach's early news, and the Blind Spot.
+4. **M7, finish:** Port 2 SaveKey / AtariVox full-state save (password dropped for now), dedicated TIA audio slice (`SL_AUDIO`), `MANUAL.md`, `COMPANION-BOOK.md` (written for canonical seed `$ACE1`), `HINT-BOOK.md`, and real hardware verification.

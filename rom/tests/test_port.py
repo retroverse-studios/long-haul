@@ -300,6 +300,26 @@ def halcyon(lab, g, r):
     lab.until(lambda: ready(lab, ROOM_QUAD), 300, "the quadrant")
     lab.back()
     r.append((lab.z("crange1") == GM.DRIVE_RANGE[1] + 1, f"the chart's range, the new drive's: {lab.z('crange1') - 1}"))
+    # Low Harbour (B-3) is now a Drift yard selling drives and scanners too
+    lh = GAL.written_world(SEED, "LOW HARBOUR")
+    lab.look(*lh.pos)
+    g.pos = lh.pos
+    lab.press(fire=True)
+    lab.until(lambda: ready(lab, ROOM_ORBIT), 300, "orbit Low Harbour")
+    r.append((lab.z("omotion") == 2, f"Low Harbour orbit motion {lab.z('omotion')} (want 2 pulsing yard)"))
+    lab.press(fire=True)
+    g.act(("dock", lh))
+    p = Port(lab, g, r)
+    lab.until(p.ready, 300, "Low Harbour port")
+    r.append((lab.z("pyard") == 3, f"Low Harbour pyard {lab.z('pyard')} (want 3: yard + drives)"))
+    p.go(PI_DRIVE)
+    want_lh = f"> BUY DRIVE CR {g.upgrade_cost('drive')}"
+    r.append((p.lines()[1] == as_seen(want_lh.ljust(24)), f"Low Harbour sells drive: \"{p.lines()[1]}\""))
+    p.go(PI_LEAVE)
+    lab.press(fire=True)
+    g.act(("leave",))
+    lab.until(lambda: ready(lab, ROOM_QUAD), 300, "quadrant after Low Harbour")
+    lab.back()
     orbit_anims(lab, r)
 
 
