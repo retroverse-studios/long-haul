@@ -699,6 +699,8 @@ footer p { max-width: 54rem; }
   .pillars, .bridge-grid { grid-template-columns: 1fr; }
 }
 </style>
+<link rel="stylesheet" href="trailer/player.css">
+<script src="trailer/player.js" defer></script>
 </head>
 <body>
 <div class="bands"></div>
@@ -734,7 +736,7 @@ footer p { max-width: 54rem; }
       <p class="small">3E cartridge (32K through M4, expanding to 64K for M5&ndash;M7), pure 1.19&nbsp;MHz 6507 (no ARM coprocessor). Built on the Atari lab kit for browser play, Stella, Harmony, UnoCart and PlusCart.</p>
     </div>
 
-    <div class="crt-col">
+    <!-- trailer --><div class="rv-side"><a class="rv-card" data-trailer data-captions="trailer/long-haul.vtt" href="trailer/long-haul.mp4" aria-label="Watch the Long Haul trailer, 52 seconds"><img src="trailer/long-haul.jpg" width="1280" height="720" alt=""><span class="rv-play" aria-hidden="true"></span><span class="rv-label"><span>Watch the trailer</span><span>0:52</span></span></a><!-- /trailer --><div style="zoom:0.7"><div class="crt-col">
       <div class="crt-frame">
         <img id="hero-img" src="assets/walk.gif" width="480" height="318" alt="Real Atari 2600 capture from M0 test ROM 2: stars streaming outward during a jump between generated quadrants, followed by a blue giant star and three worlds appearing above quadrant code I-8">
       </div>
@@ -745,7 +747,7 @@ footer p { max-width: 54rem; }
         <button class="crt-tab" type="button" data-src="assets/tunnel-grey.gif" data-cap="Real 2600 capture (M0-1): 60fps grey warp rings and streaming stars tested on Stella and real hardware." aria-pressed="false">M0-1 Warp Rings</button>
       </div>
       <p class="crt-cap" id="hero-cap">Real 2600 capture (M0-2): jumping across generated quadrants from a 16-bit shift register. 262 scanlines every frame.</p>
-    </div>
+    </div></div><!-- trailer-end --></div><!-- /trailer-end -->
   </div>
 </div>
 
@@ -980,10 +982,10 @@ footer p { max-width: 54rem; }
   <ul class="facts">
     <li><span class="state done">Done</span><b>M0: Three test ROMs</b>The jump, walking the 16 by 16 generated galaxy, and a banded world beside 12 columns of text. All 262 lines every frame, judged by eye in Stella.</li>
     <li><span class="state done">Done</span><b>M1: The Python model &amp; Atlas</b>Whole games simulated in integers: seeded galaxy, 24 written worlds, news delay (including Lantern Reach's early news), trade, raiders, Drift routes, scanner, rank, reputation, the spine and the 28-character log. 492 of 500 seeds finish, in 63 to 270 days (median 152).</li>
-    <li><span class="state done">Built</span><b>M2: The galaxy in the ROM</b>A 32K 3E lab-kit cartridge draws the 16 by 16 chart with its overlays, cursor, fuel and day, jumps, and decodes each quadrant's star, worlds, station and nebula, all tested against the Python model.</li>
-    <li><span class="state done">Built</span><b>M3: Worlds and ports</b>Choosing a world, orbit (drifting bands, pulsing city/beacon lights, and an orbiting moon with occlusion), docking, the port's picture, trade, fuel, repairs, Halcyon Yard's drive and scanner, and the jobs board, with prices that move as you trade, all matching the model.</li>
-    <li><span class="state done">Built</span><b>M4: News</b>News worked out from the day, up to 30 days old, through the lit relay beacons. Two new chart overlays: how old each quadrant's news is, and where a world pays well, as heard, for what is in the hold. Repairing dark beacons moves to M6.</li>
-    <li><span class="state later">Planned</span><b>M5: People &amp; cards</b>64K 3E upgrade, Title/Options and Bridge screens, port bars with rumours that pin sites onto the chart, side quests, ORRY, the dealer, raiders as cards, Concord rank, Drift routes and faction reputation.</li>
+    <li><span class="state done">Built</span><b>M2: The galaxy in the ROM</b>A 64K 3E lab-kit cartridge with Title/Options (any 16-bit seed, live Scanlines/Flicker toggle), the Bridge status screen, the 16 by 16 chart with pulsing job/beacon/site markers, overlays, cursor, fuel and day, jumps, and dynamic multi-seed galaxy decoding, all tested against the Python model.</li>
+    <li><span class="state done">Built</span><b>M3: Worlds and ports</b>Choosing a world, orbit (drifting bands, pulsing city/beacon lights, and an orbiting moon with occlusion), docking, the port's picture, trade, fuel, repairs, Halcyon Yard and Low Harbour drives and scanners, and the jobs board, with prices that move as you trade, all matching the model.</li>
+    <li><span class="state done">Built</span><b>M4: News</b>News worked out from the day, up to 30 days old, through the lit relay beacons (including Lantern Reach's 1-day-ahead early news). Two chart overlays: how old each quadrant's news is (with pulsing beacon markers), and where a world pays well, as heard, for what is in the hold. Repairing dark beacons moves to M6.</li>
+    <li><span class="state later">Planned</span><b>M5: People &amp; cards</b>Port bars with rumours that pin sites onto the chart, side quests, ORRY, the dealer, raiders as cards, Concord rank, Drift story reader, and faction reputation.</li>
     <li><span class="state later">Planned</span><b>M6: The search</b>Illustrated 96 by 48 cut scenes for all eight waypoints and both endings of The Cartographer's Ghost, the blind spot, its reply, and relighting the dark relay beacons.</li>
     <li><span class="state later">Planned</span><b>M7: Finish</b>Port 2 SaveKey / AtariVox full-state save, dedicated TIA audio, manual, companion almanac (for survey seed $ACE1), hint book, and real Atari 2600 + CRT verification.</li>
   </ul>

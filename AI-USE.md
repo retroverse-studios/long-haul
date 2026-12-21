@@ -10,6 +10,10 @@ The game is Michael Borck's: the idea, its direction, and every decision about w
 
 *As Old as the Trip*, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the spec and the landing page, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps a song for each game.
 
+## The trailer
+
+The trailer at the top of the game's page was made with [Trailerwright](https://github.com/retroverse-studios/trailerwright). The gameplay in it is recorded from the cartridge, played by a program. Generative AI models wrote the narration and made the paintings, the music and the voice. Michael Borck chose the style, watched the first versions of the studio's trailers and asked for changes. [How the trailers are made](https://trailerwright.retroverse.studio/making-trailers.html).
+
 ## How the work is checked
 
 He has played Long Haul, as far as it is built, in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, at each stage as it was built. He also has an UnoCart and a Wi-Fi cartridge, and will test on those next.
