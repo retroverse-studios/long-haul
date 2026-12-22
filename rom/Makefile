@@ -62,6 +62,7 @@ test: $(ROM)
 	$(PY) tests/test_jobs.py
 	$(PY) tests/test_news.py
 	$(PY) tests/test_multiseed.py
+	$(PY) tests/test_pass3.py
 
 check: $(ROM)
 	$(CHECK) $(ROM) --cart 3E --frames 900 --shots 120,400,800

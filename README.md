@@ -66,9 +66,10 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
 
 - **M0, the three test ROMs** (`m0/`): done, judged by Michael.
 - **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 492 seeds of 500, median 152 days (since Pass 2 added Drift routes, scanner, Cinder relighting, and Lantern Reach `-1 day` early news; 497 of 500, median 138, before).
-- **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 32K 3E cartridge on the lab kit with two rooms:
-  - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger; news and market from M4), fire jumps;
-  - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text.
+- **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 64K 3E cartridge on the lab kit with six rooms (Title/Options, Chart, Quadrant, Bridge, Orbit, Port) and true multi-seed galaxies built dynamically into RAM banks 4–5:
+  - Title and Options/Seed screen: choose any 16-bit seed (defaulting to Almanac survey seed `$ACE1`, or roll random), `SET OUT` / `RESUME` / `NEW GAME`, and live `SCANLINES / FLICKER` display toggle synced with the left difficulty switch;
+  - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger; news and market from M4), fire jumps, pulsing markers and cursor labels for active job destinations, relay beacons, and discovered sites;
+  - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text, and `> BRIDGE` (reachable without docking) showing ship status, upgrades, rep, cargo, active jobs, and ORRY's current lead.
 - **M3, worlds and ports** (`rom/`): built and tested against the model. Two more rooms, and the ship's state in RAM bank 3:
   - on the quadrant screen the stick steps through the worlds and CHART, and fire acts;
   - orbit: the world large in its kind's colour, each moving by kind and written world (drifting bands for farms, pulsing city/beacon light for capitals, yards and Lantern Reach, orbiting moon with behind-disc occlusion for free ports and outposts, still for mines and barren rocks), DOCK and LEAVE; docking costs a day unless the ship is docked there already;
@@ -91,11 +92,11 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 
 | What | Command | From |
 | --- | --- | --- |
-| Model tests (23) | `python3 -m pytest model` | the root |
+| Model tests (29) | `python3 -m pytest model` | the root |
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
-| ROM against the model (eight files) | `make test` | `rom/` |
+| ROM against the model (nine files) | `make test` | `rom/` |
 | Frame timing and screenshots | `make check` | `rom/` |
 | Play it | `stella build/longhaul.bin` | `rom/` |
 | The atlas of a seed (`docs/atlas.html`) | `python3 tools/atlas.py --seed N --out FILE` | the root |

@@ -32,10 +32,15 @@ def decode_syl(b0, b1):
 
 
 def deal_seed(lab, seed):
-    """Poke a 16-bit seed and trigger RESET so ChNewGame builds banks 4 & 5."""
+    """Return to Title (if in play), poke a 16-bit seed, and press SET OUT."""
+    if lab.z("room") != lab.sym["ROOM_TITLE"]:
+        lab.press(reset=True)
+    lab.until(lab.title_ready, 200, f"title before seed ${seed:04X}")
     lab.poke("seed", seed & 0xFF)
     lab.poke("seed", seed >> 8, 1)
-    lab.press(reset=True)
+    lab.poke("hasgame", 0)
+    lab.poke("tsel", 0)
+    lab.press(fire=True)
     lab.until(lab.chart_ready, 900, f"deal seed ${seed:04X}")
 
 

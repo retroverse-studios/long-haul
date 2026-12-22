@@ -96,15 +96,32 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         beq .unch
         ldy gx
         jmp .open
-.unch   ldy gx
+.unch   lda ovl                 ; on Chart overlay, signpost uncharted jobs & discovered sites
+        bne .unchp
+        jsr ChQuad
+        jsr ChIsJob
+        bcc .undisc
+        ldy gx
+        ldx #0                  ; "JOB"
+        jsr CTag
+        jmp .pad
+.undisc jsr ChQuad
+        jsr ChIsDisc
+        bcc .unchp
+        ldy gx
+        ldx #4                  ; "SITE"
+        jsr CTag
+        jmp .pad
+.unchp  ldy gx
         lda #C_UNCHARTED
         jsr CTxtStr
         jmp .pad
 .open   lda ovl
         beq .inreach
         cmp #1
-        beq .danger
-        cmp #3
+        bne .ndng
+        jmp .danger
+.ndng   cmp #3
         bne .news
         jmp .market
 .news   jsr ChQuad              ; the news: how old (or $FF: 1 day ahead via Lantern Reach)
@@ -140,13 +157,51 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         bne .plain
 .reach  lda #C_INRANGE
         jsr CTxtStr
-        jmp .pad
+        jmp .tag
 .plain  lda #C_CHARTED
         jsr CTxtStr
+.tag    sty gx                  ; signpost active job or relay beacon on charted Chart quadrants
+        jsr ChQuad
+        jsr ChIsJob
+        bcc .tbcn
+        ldy gx
+        lda #' 
+        jsr TxtPut
+        ldx #0                  ; "JOB"
+        jsr CTag
         jmp .pad
-.danger jsr ChQuad
-        sty gx                  ; the column: these use Y, and a FarCall hands Y on
-        jsr StDangerGet
+.tbcn   jsr ChQuad
+        jsr ChIsBcn
+        ldy gx
+        bcc .tpad
+        lda #' 
+        jsr TxtPut
+        ldx #9                  ; "BCN"
+        jsr CTag
+.tpad   jmp .pad
+.danger jsr ChQuad              ; danger 0-3 from RAM bank 3 DANGERS (2 bits per quadrant)
+        sty gx
+        txa
+        lsr
+        lsr
+        tay
+        lda #<(DANGERS+$F000)
+        sta mw
+        lda #>(DANGERS+$F000)
+        sta mw+1
+        jsr StRead
+        pha
+        txa
+        and #3
+        tax
+        pla
+        cpx #0
+        beq .dm
+.dl     lsr
+        lsr
+        dex
+        bne .dl
+.dm     and #3
         ldy gx
         cmp #2
         bcc .calm
@@ -449,6 +504,22 @@ CS29     .byte 8
         .byte "SCANNING"
 CS30     .byte 11
         .byte "1 DAY AHEAD"
+        IF (* - CStrTab) > 255
+            ECHO "CStrTab exceeds 255 bytes"
+            ERR
+        ENDIF
+
+; CTag: X = offset into CTagTab (0="JOB", 4="SITE", 9="BCN").
+        SUBROUTINE
+CTag    lda CTagTab,x
+        sta t0
+.l      inx
+        lda CTagTab,x
+        jsr TxtPut
+        dec t0
+        bne .l
+        rts
+CTagTab .byte 3,"JOB", 4,"SITE", 3,"BCN"
 
 ; NwDelay: A = a quadrant: A = the days its news is old (news.inc).
         SUBROUTINE
@@ -627,3 +698,112 @@ NwUnit
 NwBuys  BUYS_TABLE
 NwBase  GOOD_BASE
 NwBit   .byte 1, 2, 4, 8, 16
+
+; ------------------------------------------------------------------ chart signposting
+; ChIsJob: A = quadrant. Carry set if an active held job goes there.
+; Clobbers A, X, Y, r0, r1, ga, t0 (keeps gx, tptr).
+        SUBROUTINE
+ChIsJob sta r1
+        lda #JOBS-SHIP
+        sta ga
+.jl     ldy ga
+        jsr StGet               ; flags
+        bpl .jn
+        iny
+        iny
+        iny
+        iny                     ; due lo
+        lda day
+        sta t0
+        jsr StGet
+        cmp t0
+        iny
+        jsr StGet
+        sbc day+1
+        bcc .jn                 ; expired
+        iny                     ; +6
+        iny                     ; +7
+        iny                     ; +8 (wid lo)
+        jsr StGet
+        sta r0
+        iny                     ; +9 (wid hi)
+        jsr StGet
+        lsr
+        ror r0
+        lsr
+        ror r0                  ; r0 = wid >> 2 = destination quadrant
+        lda r0
+        cmp r1
+        beq .hit
+.jn     lda ga
+        clc
+        adc #10
+        sta ga
+        cmp #[JOBS-SHIP]+30
+        bne .jl
+        clc
+        rts
+.hit    sec
+        rts
+
+; ChIsDisc: A = quadrant. Carry set if it is a discovered written site (BANK_EXT).
+; Clobbers A, X, Y, mw, r0 (keeps gx, tptr).
+        SUBROUTINE
+ChIsDisc
+        ldx #N_WRITTEN-1
+.l      cmp CkSiteQ,x
+        beq .f
+        dex
+        bpl .l
+        clc
+        rts
+.f      txa
+        lsr
+        lsr
+        lsr
+        tay                     ; byte 0..2
+        lda #<(DISCOVERED+$F000)
+        sta mw
+        lda #>(DISCOVERED+$F000)
+        sta mw+1
+        lda #BANK_EXT
+        jsr BankRd
+        sta r0
+        txa
+        and #7
+        tax
+        lda StBit,x
+        and r0
+        beq .no
+        sec
+        rts
+.no     clc
+        rts
+
+; ChIsBcn: A = quadrant. Carry set if it is one of the 6 relay beacons.
+; Clobbers A, X, r0, r1 (keeps Y, gx, tptr).
+        SUBROUTINE
+ChIsBcn sta r0
+        and #15
+        sta r1                  ; x
+        lda r0
+        lsr
+        lsr
+        lsr
+        lsr
+        sta r0                  ; y
+        ldx #N_BEACONS-1
+.l      lda NwBcn,x
+        cmp r1
+        bne .n
+        lda NwBcn+N_BEACONS,x
+        cmp r0
+        beq .hit
+.n      dex
+        bpl .l
+        clc
+        rts
+.hit    sec
+        rts
+
+CkSiteQ WRITTEN_QUADS

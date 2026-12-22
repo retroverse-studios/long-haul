@@ -14,7 +14,6 @@
 
 SLICES          = 32            ; 64K (32 slices of 2K, 3E)
 SL_CHART        = 0             ; the chart room, room 0, and the table of rooms
-SL_MENU         = SL_CHART      ; the kit's name for room 0's slice
 SL_CKA          = 1             ; the chart kernel's image, for RAM banks 1 and 2
 SL_QUAD         = 3             ; the quadrant room
 SL_RULES        = 4             ; the galaxy: the register, the mix, the decode, the chart's scan
@@ -26,6 +25,9 @@ SL_JOBS         = 9             ; the jobs board, and the port's picture code
 SL_JOBW         = 10            ; the market worlds, for the board, and their names
 SL_CHTEXT       = 11            ; the chart's text
 SL_PTEXT        = 12            ; the port's strings
+SL_TITLE        = 13            ; the title & options/seed room
+SL_BRIDGE       = 14            ; the bridge (ship status) room
+SL_MENU         = SL_TITLE      ; power-on boots into the title room
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
 ROOMTAB_SLICE   = SL_CHART
@@ -38,7 +40,9 @@ KIT_NO_CELLS    = 1
 KIT_NO_HELP     = 1
 KIT_NO_DOTS     = 1
 KIT_KEEP_SELECT = 1
+KIT_DISPLAY_SWITCH = 1
 
+ROOM_MENU       = 4             ; power-on room: ROOM_TITLE
         include "kit_defs.inc"
         include "text_const.inc"
         include "news_tables.inc"       ; the news's constants and tables, as macros (tools/news.py)
@@ -48,11 +52,17 @@ ROOM_CHART      = 0
 ROOM_QUAD       = 1
 ROOM_ORBIT      = 2
 ROOM_PORT       = 3
+ROOM_TITLE      = 4
+ROOM_BRIDGE     = 5
 BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
 BANK_B          = 2             ; 1 and 2 the chart's kernel,
 STATE           = 3             ; 3 the charted quadrants (32 bytes) and their danger (64)
 BANK_GAL        = 4             ; 4 multi-seed galaxy tables: PORTMAP (32), NW_N (2), MKT (495*2)
 BANK_NAMES      = 5             ; 5 multi-seed market world names: SYL (495*2)
+BANK_EXT        = 6             ; 6 extended state: DISCOVERED sites (3 bytes), M5+ state
+
+; RAM bank 6 (BANK_EXT), offsets from $F000 (read) / $F400 (write).
+DISCOVERED      = $000          ; 3: 24 bits, one per written world discovered via rumour/visit
 
 ; RAM bank 4 (BANK_GAL) and bank 5 (BANK_NAMES), offsets from $F000 (read) / $F400 (write).
 GAL_PORTMAP     = $000          ; 32: a bit per quadrant (1 = has a world with a market)
@@ -127,6 +137,9 @@ lend    = trow                  ; and lfrom + 12, while a line is built (trow is
 ckok    ds 1                    ; $A5 once the chart's kernel is in its RAM banks
 ga      ds 1                    ; the galaxy's two: whatever a rule has in hand
 gx      ds 1
+diffprev ds 1                   ; left difficulty switch (SWCHB & $40) for live display toggle
+hasgame ds 1                    ; non-zero once a game has been dealt (enables RESUME on Title)
+bret    ds 1                    ; room to return to from Bridge (ROOM_QUAD or ROOM_CHART)
 GAMEZP_END
 ; Each room's variables start here, over one another's.
         org GAMEZP_END
@@ -144,6 +157,12 @@ ORBITZP_END
         include "market_zp.inc"
         include "port_zp.inc"
 PORTZP_END
+        org GAMEZP_END
+        include "title_zp.inc"
+TITLEZP_END
+        org GAMEZP_END
+        include "bridge_zp.inc"
+BRIDGEZP_END
         IF mk_wid < buf || mk_h + 2 > buf + 22
             ECHO "the market's variables must fall on the chart's buf:", mk_wid, buf
             ERR
@@ -152,7 +171,7 @@ PORTZP_END
             ECHO "jb_pd overlaps port variables (JbTake writes jb_pd in the port):", jb_pd, pitem
             ERR
         ENDIF
-        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4
+        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4 || TITLEZP_END > $F4 || BRIDGEZP_END > $F4
             ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
             ERR
         ENDIF
@@ -253,9 +272,19 @@ GalWell GOOD_WELL                       ; the market overlay: a margin that pays
         include "ptext.inc"
         ECHO "slice 12, the port's words:", [$F800 - *]d, "bytes free"
 
-        org (SL_PTEXT + 1) * $800
+        org SL_TITLE * $800
         rorg $F000
-        ds (SLICES - 2 - SL_PTEXT) * $800, $FF
+        include "title.inc"
+        ECHO "slice 13, the title:", [$F800 - *]d, "bytes free"
+
+        org SL_BRIDGE * $800
+        rorg $F000
+        include "bridge.inc"
+        ECHO "slice 14, the bridge:", [$F800 - *]d, "bytes free"
+
+        org (SL_BRIDGE + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_BRIDGE) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

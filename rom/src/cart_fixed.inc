@@ -71,27 +71,6 @@ CkPatch lda ckcb
         sta $3F
         rts
 
-; CkBlindNoise: shimmer the blind spot's static dots in BANK_A (rows BLIND_Y,
-; BLIND_Y+1), keeping upper nibble (cols O, P). A = row 0 bits 0-2, X = row 1.
-        SUBROUTINE
-CkBlindNoise
-        sta t0
-        lda #BANK_A
-        sta $3E
-        lda CkDots+BLIND_Y*8+6
-        and #$F0
-        ora t0
-        sta CkDots+BLIND_Y*8+6+$400
-        txa
-        sta t0
-        lda CkDots+[BLIND_Y+1]*8+6
-        and #$F0
-        ora t0
-        sta CkDots+[BLIND_Y+1]*8+6+$400
-        lda curslice
-        sta $3F
-        rts
-
 ; The charted map, RAM bank 3: 32 bytes, a bit a quadrant, y * 16 + x.
 ; StCharted: X = a quadrant, A = 1 if it is charted, else 0.
         SUBROUTINE
@@ -114,25 +93,6 @@ StCharted
         ldx curslice
         stx $3F
         pla
-        rts
-
-; StSet: chart the quadrant X.
-        SUBROUTINE
-StSet   lda #STATE
-        sta $3E
-        txa
-        lsr
-        lsr
-        lsr
-        tay
-        txa
-        and #7
-        tax
-        lda StBit,x
-        ora CHARTED+$F000,y
-        sta CHARTED+$F400,y
-        lda curslice
-        sta $3F
         rts
 
 ; MkMatch (market.inc's MkImpacts): the ship's trades (IMPACTS, RAM bank 3)
@@ -320,6 +280,12 @@ StClear ldx #STATE
 .g      sta GAL_PORTMAP+$F400,y
         dey
         bpl .g
+        ldx #BANK_EXT           ; clear DISCOVERED (3 bytes) in BANK_EXT
+        stx $3E
+        ldy #2
+.e      sta DISCOVERED+$F400,y
+        dey
+        bpl .e
         ldx curslice
         stx $3F
         rts
@@ -350,32 +316,6 @@ StDangerPut
         sta DANGERS+$F400,y
         lda curslice
         sta $3F
-        rts
-
-; StDangerGet: X = a quadrant, A = its danger.
-        SUBROUTINE
-StDangerGet
-        lda #STATE
-        sta $3E
-        txa
-        lsr
-        lsr
-        tay                     ; its byte
-        txa
-        and #3
-        tax                     ; how many pairs of bits down
-        lda DANGERS+$F000,y
-        cpx #0
-        beq .m
-.l      lsr
-        lsr
-        dex
-        bne .l
-.m      and #3
-        pha
-        ldx curslice
-        stx $3F
-        pla
         rts
 
 StBit   = BitMask               ; shared with kit_fixed.inc ($80..$01)

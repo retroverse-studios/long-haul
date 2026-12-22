@@ -182,3 +182,196 @@ JwName  asl mw                  ; mw = GAL_SYL + $F000 + 2 * place
         dec t0
         bne .w
         rts
+
+; ------------------------------------------------------------------ chart markers
+; CkMarkers: pulse CkDots each frame (called from CkFrame when scan == 0) for:
+;   1. Active held job destinations (all overlays, 16f on / 16f off).
+;   2. Known relay beacons on News overlay (lit: 8f pulse; dark & charted: 32f pulse).
+;   3. Discovered rumour/story sites on Chart overlay (3 sites/frame, 16f pulse).
+        SUBROUTINE
+CkMarkers
+        lda scan
+        beq .go
+        rts
+.go     lda #JOBS-SHIP          ; 1. Active held jobs
+        sta ga
+.jl     ldy ga
+        jsr StGet
+        bpl .jn
+        iny
+        iny
+        iny
+        iny                     ; due lo
+        lda day
+        sta t0
+        jsr StGet
+        cmp t0
+        iny
+        jsr StGet
+        sbc day+1
+        bcc .jn
+        iny
+        iny
+        iny                     ; wid lo (+8)
+        jsr StGet
+        sta r0
+        iny                     ; wid hi (+9)
+        jsr StGet
+        lsr
+        ror r0
+        lsr
+        ror r0
+        lda #$10
+        jsr CkPhase
+        lda r0
+        jsr CkDotPulse
+.jn     lda ga
+        clc
+        adc #10
+        sta ga
+        cmp #[JOBS-SHIP]+30
+        bne .jl
+
+        lda ovl                 ; 2. Relay beacons on News overlay (ovl == 2)
+        cmp #2
+        bne .sites
+        ldy #LIT-SHIP
+        jsr StGet
+        sta r1                  ; lit bitmask
+        lda #0
+        sta r0                  ; beacon index 0..5
+.bl     ldx r0
+        lda CkBcn+N_BEACONS,x
+        asl
+        asl
+        asl
+        asl
+        ora CkBcn,x
+        sta ga                  ; beacon quadrant
+        lsr r1
+        bcc .bdark
+        lda #$08                ; lit beacon: fast pulse
+        jsr CkPhase
+        lda ga
+        jsr CkDotPulse
+        jmp .bn
+.bdark  ldx ga
+        jsr StCharted
+        beq .bn
+        lda #$20                ; dark charted beacon: slow pulse
+        jsr CkPhase
+        lda ga
+        jsr CkDotPulse
+.bn     inc r0
+        lda r0
+        cmp #N_BEACONS
+        bcc .bl
+        rts
+
+.sites  lda ovl                 ; 3. Discovered sites on Chart overlay (ovl == 0)
+        bne .x
+        lda frame               ; 3 sites/frame: s = (frame & 7) * 3 -> 0..21
+        and #7
+        sta ga
+        asl
+        clc
+        adc ga
+        sta ga
+        lda #3
+        sta r1
+        lda #$10
+        jsr CkPhase
+.sl     lda ga
+        lsr
+        lsr
+        lsr
+        tay                     ; byte 0..2 in DISCOVERED
+        lda #<(DISCOVERED+$F000)
+        sta mw
+        lda #>(DISCOVERED+$F000)
+        sta mw+1
+        lda #BANK_EXT
+        jsr BankRd
+        sta r0
+        lda ga
+        and #7
+        tax
+        lda StBit,x
+        and r0
+        beq .sn
+        ldx ga
+        lda CkSiteQ2,x
+        jsr CkDotPulse
+.sn     inc ga
+        dec r1
+        bne .sl
+.x      rts
+
+; CkPhase: A = blink bit mask ($08, $10, or $20). Sets t0 = $FF if (frame & A) == 0, else 0.
+        SUBROUTINE
+CkPhase and frame
+        beq .on
+        lda #0
+        sta t0
+        rts
+.on     lda #$FF
+        sta t0
+        rts
+
+; CkDotPulse: A = quadrant (y*16 + x), t0 = $FF set dot / 0 clear dot.
+; Clobbers A, X, Y, mb, mw, tptr (keeps r0, r1, ga, gx, t0).
+        SUBROUTINE
+CkDotPulse
+        pha
+        and #15
+        tax
+        lda CkCellBit,x
+        sta mb
+        lda CkCellByte,x
+        clc
+        adc #2
+        sta mw
+        pla
+        lsr
+        lsr
+        lsr
+        lsr
+        ldx #BANK_A
+        cmp #8
+        bcc .b
+        ldx #BANK_B
+        and #7
+.b      asl
+        asl
+        asl
+        clc
+        adc mw
+        clc
+        adc #<CkDots
+        sta mw
+        sta tptr
+        lda #>CkDots
+        adc #0
+        sta mw+1
+        clc
+        adc #4
+        sta tptr+1
+        ldy #0
+        txa
+        pha
+        jsr BankRd
+        bit t0
+        bmi .on
+        eor #$FF
+        ora mb
+        eor #$FF
+        jmp .wr
+.on     ora mb
+.wr     tax
+        pla
+        jmp BankWr
+
+CkCellByte .byte 0,0,0,0,1,1,1,2,2,3,3,3,4,4,4,4
+CkCellBit  .byte $40,$10,$04,$01,$04,$10,$40,$10,$80,$40,$10,$04,$01,$04,$10,$40
+CkBcn      BCN_TABLES
+CkSiteQ2   WRITTEN_QUADS

@@ -4,19 +4,19 @@ Where Long Haul stands, and what to do next. Written for a fresh session.
 
 ## Where it stands
 
-All work is committed and pushed to `main`. The last commits are:
+All work up through Pass 2 is committed and pushed to `main`; Pass 3 is built and tested in the working tree. Recent commits:
 
-- `110e162`: M4, the news and market overlays.
-- `f223d28`: the docs brought up to date.
+- `be3acb3`: Pass 1 — 64K 3E upgrade, fixed-slice trimming, `SL_PTEXT` split, M3/M4 fixes, orbit moon and pulsing beacon.
+- `d66a2d2`, `b17e681`: Pass 2 — Drift routes, scanner, Cinder & Lantern Reach `-1 day` news, multi-seed RAM banks 4–5.
 
 | Milestone | State |
 | --- | --- |
 | M0, test ROMs | Done |
 | M1, the model | Done. 492 of 500 games finish, median 152 days (with Drift routes, scanner, Cinder, Lantern Reach `-1 day`) |
-| M2, the galaxy in the ROM | Built and tested. Waiting for Michael to try it |
-| M3, worlds and ports | Built and tested (including orbit drift, pulsing light, and moon) |
-| M4, news | Built and tested. Waiting for Michael to try it |
-| M5 to M7 | Not started |
+| M2, the galaxy in the ROM | Built and tested (64K 3E, multi-seed RAM banks 4–5, Title/Options, Bridge, chart signposting) |
+| M3, worlds and ports | Built and tested (orbit drift, pulsing light, moon, Low Harbour Drift yard) |
+| M4, news | Built and tested (including Lantern Reach `1 DAY AHEAD` and pulsing beacon markers) |
+| M5 to M7 | Next (`M5, people` starts next) |
 
 The ROM is at `rom/build/longhaul.bin` (64K, 3E). It is not in git. To rebuild it, run `make` in `rom/`.
 
@@ -58,19 +58,20 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
 
 ## Constraints to know before changing anything
 
-- **The stack & headroom (after Pass 2):** Cartridge is **64K 3E** (`SLICES = 32`), `pSL..pDH` multiply ZP bytes are reclaimed when `KIT_NO_MULTIPLY = 1` (+8 B ZP per room), Port's text lives in `SL_PTEXT`, and multi-seed galaxy tables (`GAL_PORTMAP`, `GAL_NW_N`, `GAL_MKT`, `GAL_SYL`) are built dynamically into RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
+- **The stack & headroom (after Pass 3):** Cartridge is **64K 3E** (`SLICES = 32`), `KIT_DISPLAY_SWITCH = 1` (live `SCANLINES / FLICKER` toggle synced with left difficulty switch), 6 rooms (`ROOM_CHART = 0`, `ROOM_QUAD = 1`, `ROOM_ORBIT = 2`, `ROOM_PORT = 3`, `ROOM_TITLE = 4`, `ROOM_BRIDGE = 5`), multi-seed galaxy tables in RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`), and `DISCOVERED` site bits in RAM bank 6 (`BANK_EXT`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
 
   | Place | Free |
   | --- | --- |
-  | Fixed slice | 105 bytes (can free ~80 B more for `KIT_DISPLAY_SWITCH` in Pass 3) |
-  | Slice 8 (Port) / Slice 12 (`SL_PTEXT`) | 607 / 1155 bytes |
-  | Slice 10 (`SL_JOBW`) / Slice 11 (`SL_CHTEXT`) | 1539 / 460 bytes |
-  | Slice 3 (Quad) / Slice 7 (Orbit) | 60 / 64 bytes |
+  | Fixed slice | 30 bytes |
+  | Slice 8 (Port) / Slice 12 (`SL_PTEXT`) | 611 / 1155 bytes |
+  | Slice 10 (`SL_JOBW` + `CkMarkers`) / Slice 11 (`SL_CHTEXT`) | 1151 / 132 bytes |
+  | Slice 13 (`SL_TITLE`) / Slice 14 (`SL_BRIDGE`) | 911 / 751 bytes |
+  | Slice 3 (Quad) / Slice 7 (Orbit) | 44 / 64 bytes |
   | Slice 9 (Jobs) / Slice 4 (Galaxy) | 64 / 0 bytes |
-  | Slice 0 / 5 / 6 | 364 / 398 / 204 bytes |
-  | Empty slices in 64K | Slice 2 (2K), Slices 13–30 (36K), upper 1K of Slice 1 |
-  | Zero page (Chart / Quad / Orbit / Port) | 12 / 9 / 16 / 9 bytes |
-  | RAM bank 3 (`STATE`) | 1 byte (`$FF`); RAM banks 4–5 hold multi-seed galaxy tables; banks 6–31 are empty |
+  | Slice 0 (Chart) / Slice 5 (Words) / Slice 6 (Market) | 233 / 380 / 204 bytes |
+  | Empty slices in 64K | Slice 2 (2K), Slices 15–30 (32K), upper 1K of Slice 1 |
+  | Zero page (Chart / Quad / Orbit / Port) | 8 / 5 / 12 / 5 bytes |
+  | RAM banks | Bank 3 (`STATE`): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (`BANK_EXT`): 3 bytes used (`DISCOVERED`); Banks 7–31: empty |
 
 - **Shared zero page.** The market's variables (`mk_*`) share zero page with the chart's text buffer `buf`. The market work runs only while the scan and the text are idle.
 - **Time.** Every unit of work must fit inside its `TIME_LEFT` budget, or a frame runs long. Run `make test` after every change: it checks 262 lines a frame and the stack.
@@ -86,7 +87,12 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
    - Updated `model/` with Drift routes (`LOW HARBOUR` `B-3` as a Drift `YARD` tech 6 selling drives/scanners; `SALTMARCH` `D-13` Drift reader alternate for waypoint 5), `SCANNER` orbit scan mechanic, `CINDER` (`A-11`) & early `LANTERN REACH` (`L-6`) relighting, soft-gated `waypoint_hint` readings, and Lantern Reach's `-1 day` capped early news (29 model tests pass; 492/500 story games finish, median 152 days).
    - Synced ROM for `LOW HARBOUR` (yard + drives/scanners + pulsing orbit) and Lantern Reach `-1 day` / `1 DAY AHEAD` early news (`GalDelay`/`NwDelay` unrolled to 616 cycles max).
    - Built true multi-seed dynamic galaxy tables into RAM banks 4–5 (`BANK_GAL`: `GAL_PORTMAP`, `GAL_NW_N`, `GAL_MKT`; `BANK_NAMES`: `GAL_SYL`), removing all baked `$ACE1` tables from `chart.inc`, `chtext.inc`, and `jobw.inc`, verified across 4 seeds in `test_multiseed.py` (all 8 ROM test suites pass at 262 lines).
-3. **Pass 3 — Core UX & discoverability:** Title + Options/Seed + live `SCANLINES / FLICKER` toggle (`KIT_DISPLAY_SWITCH`); the Bridge/Status room; chart markers for active jobs, beacons, and discovered sites.
+3. **Pass 3 — Done:**
+   - Enabled `KIT_DISPLAY_SWITCH = 1` with live left-difficulty-switch (`SWCHB` bit 6) `SCANLINES / FLICKER` toggle across all rooms (including `QuadKern` and `OrbitKern`).
+   - Built Title & Options/Seed screen (`ROOM_TITLE = 4`, `SL_TITLE = 13`): power-on boot room, `SET OUT` / `RESUME` / `NEW GAME` / `OPTIONS`, 4-digit hex seed editor, random seed roll, canonical `$ACE1` restore, live display toggle, and RESET returning to Title from every room.
+   - Built the Bridge / Ship Status screen (`ROOM_BRIDGE = 5`, `SL_BRIDGE = 14`): reachable from Quadrant without docking (`> BRIDGE`), showing day, seed, credits, Concord rank, fuel/max, hull, hold/max, jump range, all 6 upgrades, Concord/Drift rep, cargo units, active job destinations & due days, and ORRY's 1-line lead.
+   - Added chart signposting (`CkMarkers` in `SL_JOBW`, cursor tags in `SL_CHTEXT`, `DISCOVERED` 3 bytes in `BANK_EXT`): pulsing markers & line-1 labels for active job destinations (`JOB`), relay beacons (`BCN` on Chart; fast/slow pulse on News overlay), and discovered rumour/story sites (`SITE`).
+   - Updated `rig.py` & `test_multiseed.py` and added `test_pass3.py` (all 9 ROM test files pass, every frame 262 lines, 0 bad reads/writes).
 4. **M5, people:** bars (with rumours that pin wild-space sites onto the chart), side quests, ORRY and the dealer, raiders as cards (and raiders as heard on the chart), rank and reputation.
 5. **M6, the search:** illustrated 96×48 cut scenes for all 8 waypoints and both endings, relighting dark beacons, Lantern Reach's early news, and the Blind Spot.
 6. **M7, finish:** Port 2 SaveKey / AtariVox full-state save, dedicated TIA audio slice (`SL_AUDIO`), `MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, and real console verification.

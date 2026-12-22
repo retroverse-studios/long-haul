@@ -13,6 +13,11 @@ Reset   sei
 .clr    sta 0,x                 ; the TIA and the RAM, $FF down to $01
         dex
         bne .clr
+    IFCONST KIT_DISPLAY_SWITCH
+        lda SWCHB               ; snapshot left difficulty switch so power-on starts in scanlines
+        and #$40
+        sta diffprev
+    ENDIF
     IFNCONST KIT_NO_MULTIPLY
         lda #>SqLo              ; MulQS's pointers: the high bytes never change
         sta pSL+1
@@ -335,6 +340,17 @@ ReadInput
         lda #ROOM_MENU
         sta nextroom
 .done
+    ENDIF
+    IFCONST KIT_DISPLAY_SWITCH
+        lda SWCHB               ; left difficulty switch (bit 6): toggle scanlines/flicker live
+        and #$40
+        cmp diffprev
+        beq .ndiff
+        sta diffprev
+        lda flicker
+        eor #1
+        sta flicker
+.ndiff
     ENDIF
         rts
 

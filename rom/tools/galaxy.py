@@ -104,6 +104,13 @@ def const(seed, home):
     w("; Each syllable's length (galaxy.SYL), for the eight-letter limit")
     w("SylLen")
     w("        .byte " + ",".join(str(len(s)) for s in G.SYL))
+    w("")
+    w("; The 24 written worlds' quadrants (for chart signposting in SL_CHTEXT)")
+    w("        MAC WRITTEN_QUADS")
+    qs = [f"${G.parse(c)[0] | (G.parse(c)[1] << 4):02X}" for c, *_ in G.WRITTEN]
+    w("        .byte " + ",".join(qs[:12]))
+    w("        .byte " + ",".join(qs[12:]))
+    w("        ENDM")
     return out
 
 

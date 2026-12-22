@@ -230,11 +230,9 @@ PoRedraw
 ; PoInput: the stick and fire, in the frame's first spell.
         SUBROUTINE
 PoInput lda btnNew
-        lsr                     ; RESET: a new game, on the chart
+        lsr                     ; RESET: back to Title (RESUME or NEW GAME)
         bcc .r
-        lda #$FF
-        sta newgame
-        lda #ROOM_CHART
+        lda #ROOM_TITLE
         sta nextroom
         rts
 .r      lda pmode

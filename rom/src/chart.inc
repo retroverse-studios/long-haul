@@ -178,6 +178,7 @@ ChUnits lda ckstep
         sta scanrow
         sta scol
         sta lstate
+        sta lhalf
         lda #SCAN_ROW
         sta scan
         lda #1
@@ -242,6 +243,8 @@ ChNewGame
         bcc .jchart             ; X = 1..16 -> row X-1 (0..15)
         beq .galb
 .dealt  jsr MkStart
+        lda #1                  ; game dealt: RESUME now available on Title
+        sta hasgame
         lda #0                  ; dealt: the chart can be drawn
         sta nstage
         sta newgame
@@ -483,13 +486,10 @@ CellBit  .byte $40,$10,$04,$01,$04,$10,$40,$10,$80,$40,$10,$04,$01,$04,$10,$40
 ; ------------------------------------------------------------------ input
         SUBROUTINE
 ChInput lda btnNew
-        lsr                     ; RESET: a new game
+        lsr                     ; RESET: back to Title (RESUME or NEW GAME)
         bcc .r
-        lda #$FF
-        sta newgame
-        lda #0
-        sta scan
-        sta nstage
+        lda #ROOM_TITLE
+        sta nextroom
         rts
 .r      lda newgame
         bne .x                  ; nothing while a new game is dealt
@@ -508,6 +508,7 @@ ChInput lda btnNew
         sta scanrow
         sta scol
         sta lstate
+        sta lhalf
         lda #SCAN_ROW
         sta scan
         lda #3
@@ -621,8 +622,28 @@ ChFire  lda #1
         jsr StGet
         adc #0
         jsr StPut
-.old    jsr ChQuad
-        jsr StSet
+.old    jsr ChQuad              ; chart quadrant X in RAM bank 3 (CHARTED)
+        txa
+        lsr
+        lsr
+        lsr
+        tay
+        txa
+        and #7
+        tax
+        lda #<(CHARTED+$F000)
+        sta mw
+        lda #>(CHARTED+$F000)
+        sta mw+1
+        lda #<(CHARTED+$F400)
+        sta tptr
+        lda #>(CHARTED+$F400)
+        sta tptr+1
+        jsr StRead
+        ora StBit,x
+        tax
+        lda #STATE
+        jsr BankWr
         ldy #SH_DOCK            ; in space
         lda #$FF
         jsr StPut
@@ -635,6 +656,12 @@ ChFire  lda #1
         jmp .msg
 .fuel  lda #MSG_FUEL
 .msg    sta msg
+        lda #0
+        sta lstate
+        sta lhalf
+        lda ldirty
+        ora #1
+        sta ldirty
         rts
 
 ; ------------------------------------------------------------------ the frame
@@ -688,20 +715,47 @@ CkFrame lda #$30                ; the missiles: one copy, 8 clocks wide
         sta WSYNC
         sta HMOVE
         sta HMCLR
-        lda frame               ; blind spot: shimmer static dots on M-4..N-5
+        lda frame               ; blind spot: shimmer static dots on M-4..N-5 via BankRd/BankWr
         lsr
         lsr
         and #3
         tax
         lda BlindPat,x
-        pha
-        txa
+        sta t0
+        lda #<(CkDots+BLIND_Y*8+6)
+        sta mw
+        lda #>(CkDots+BLIND_Y*8+6)
+        sta mw+1
+        lda #<(CkDots+BLIND_Y*8+6+$400)
+        sta tptr
+        lda #>(CkDots+BLIND_Y*8+6+$400)
+        sta tptr+1
+        ldy #0
+        lda #BANK_A
+        jsr BankRd
+        and #$F0
+        ora t0
+        tax
+        lda #BANK_A
+        jsr BankWr
+        lda frame
+        lsr
+        lsr
         eor #2
+        and #3
         tax
         lda BlindPat,x
+        sta t0
+        ldy #8
+        lda #BANK_A
+        jsr BankRd
+        and #$F0
+        ora t0
         tax
-        pla
-        jmp CkBlindNoise
+        lda #BANK_A
+        jsr BankWr
+        FAR CkMarkers, SL_JOBW
+        rts
 
 BlindPat .byte $05,$02,$06,$03  ; pixels 32-34 (inside M and N only)
 

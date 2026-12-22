@@ -177,11 +177,9 @@ OrbAnim lda omotion
         SUBROUTINE
 OrbInput
         lda btnNew
-        lsr                     ; RESET: a new game, on the chart
+        lsr                     ; RESET: back to Title (RESUME or NEW GAME)
         bcc .r
-        lda #$FF
-        sta newgame
-        lda #ROOM_CHART
+        lda #ROOM_TITLE
         sta nextroom
         rts
 .r      lda btnNew
@@ -282,10 +280,13 @@ OrbitKern
         sta COLUPF
         lda #$10
         sta CTRLPF
-        lda frame               ; and the players as the kit places them for its
-        and #1                  ; text, as QuadKern does
+        ldx #0                  ; scanlines: even place; flicker: alternate by frame
+        lda flicker
+        beq .opl
+        lda frame
+        and #1
         tax
-        ldy #2                  ; the lines 124-125
+.opl    ldy #2                  ; the lines 124-125
 .b      sta WSYNC
         dey
         bne .b

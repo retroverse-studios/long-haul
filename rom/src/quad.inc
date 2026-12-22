@@ -300,11 +300,9 @@ QuPlace lda #0                  ; deep space, or the record not yet decoded:
 ; ------------------------------------------------------------------ input
         SUBROUTINE
 QuInput lda btnNew
-        lsr                     ; RESET: a new game, on the chart
+        lsr                     ; RESET: back to Title (RESUME or NEW GAME)
         bcc .r
-        lda #$FF
-        sta newgame
-        lda #ROOM_CHART
+        lda #ROOM_TITLE
         sta nextroom
         rts
 .r      lda btnNew
@@ -322,10 +320,17 @@ QuInput lda btnNew
         lda qsel
         cmp qr_n
         bcc .orbit
+        bne .bridge
         lda #ROOM_CHART         ; fire on CHART: back to the chart
         sta nextroom
         rts
-.orbit  lda #<qr_star           ; fire on a world: into orbit, the record with it
+.bridge lda #ROOM_QUAD          ; fire on BRIDGE: save WREC and open ship status
+        sta bret
+        lda #ROOM_BRIDGE
+        bne .savew
+.orbit  lda #ROOM_ORBIT         ; fire on a world: into orbit, the record with it
+.savew  sta nextroom
+        lda #<qr_star
         sta mw
         lda #0
         sta mw+1
@@ -334,11 +339,8 @@ QuInput lda btnNew
         lda #>(WREC+$F400)
         sta tptr+1
         ldy #QREC_N-1
-        jsr StCopy
-        lda #ROOM_ORBIT
-        sta nextroom
-        rts
-.stick  lda phase               ; the stick steps the choice: the worlds, then CHART
+        jmp StCopy
+.stick  lda phase               ; the stick steps the choice: worlds, CHART, BRIDGE
         cmp #P_CRUISE
         bne .x
         lda qstep
@@ -346,8 +348,11 @@ QuInput lda btnNew
         lda joyNew
         asl                     ; right
         bcc .left
+        ldx qr_n
+        inx                     ; qr_n + 1 is BRIDGE
+        stx t0
         lda qsel
-        cmp qr_n
+        cmp t0
         bcs .x
         inc qsel
         bcc .moved
@@ -537,10 +542,13 @@ Quad    ldx qr_n                ; how many worlds, and their colour
         sta COLUPF
         lda #$10
         sta CTRLPF
-        lda frame               ; and the players as the kit places them for its text
+        ldx #0                  ; scanlines: even place; flicker: alternate by frame
+        lda flicker
+        beq .qpl
+        lda frame
         and #1
         tax
-        ldy #3                  ; the lines 122-124
+.qpl    ldy #3                  ; the lines 122-124
 .b      sta WSYNC
         dey
         bne .b

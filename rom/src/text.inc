@@ -184,12 +184,14 @@ Str24    .byte 6
         .byte "DOCKED"
 Str25    .byte 7
         .byte "NO PORT"
+Str26    .byte 6
+        .byte "BRIDGE"
 StrOff  .byte Str0-StrTab,Str1-StrTab,Str2-StrTab,Str3-StrTab,Str4-StrTab
         .byte Str5-StrTab,Str6-StrTab,Str7-StrTab,Str8-StrTab,Str9-StrTab
         .byte Str10-StrTab,Str11-StrTab,Str12-StrTab,Str13-StrTab,Str14-StrTab
         .byte Str15-StrTab,Str16-StrTab,Str17-StrTab,Str18-StrTab,Str19-StrTab
         .byte Str20-StrTab,Str21-StrTab,Str22-StrTab,Str23-StrTab,Str24-StrTab
-        .byte Str25-StrTab
+        .byte Str25-StrTab,Str26-StrTab
 
 ; ------------------------------------------------------------------ pages
 ; A line longer than 24 letters shows in pages, as a road sign does: its
@@ -451,7 +453,11 @@ QuBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
         lda qsel
         cmp qr_n
         bcc .wld
+        bne .brg
         lda #S_CHART
+        jsr TxtStr
+        jmp .sp
+.brg    lda #S_BRIDGE
         jsr TxtStr
         jmp .sp
 .wld    sta qj

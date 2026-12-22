@@ -47,7 +47,9 @@ KIT_FLICK       = 1
       ENDIF
     ENDIF
 RAM_PIC         = 0             ; the RAM bank that holds the picture
-ROOM_MENU       = 0             ; room 0 is always the menu
+    IFNCONST ROOM_MENU
+ROOM_MENU       = 0             ; room 0 is always the menu (overridable)
+    ENDIF
 
 VB_TIM          = 62            ; picture off from line 3 to line 55
 OS_TIM          = 52            ; and from line 217 to line 261

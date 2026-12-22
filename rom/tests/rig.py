@@ -25,7 +25,7 @@ from model import rng                    # noqa: E402
 ROM = os.path.join(ROM_DIR, "build", "longhaul.bin")
 SYM = os.path.join(ROM_DIR, "build", "longhaul.sym")
 SEED = rng.START                          # tools/galaxy.py deals this seed
-ROOM_CHART, ROOM_QUAD = 0, 1
+ROOM_CHART, ROOM_QUAD, ROOM_ORBIT, ROOM_PORT, ROOM_TITLE, ROOM_BRIDGE = 0, 1, 2, 3, 4, 5
 TIER = {"sea": 0, "port": 1, "wild": 2, "edge": 3}
 KIND_TEXT = ["FAR", "MIN", "YAR", "CAP", "OUT", "FRE", "WIL", "EDG"]
 
@@ -34,7 +34,7 @@ class Rom(Lab):
     def __init__(self):
         super().__init__(ROM, SYM)
 
-    ROOM_ENDS = ("CHARTZP_END", "QUADZP_END", "ORBITZP_END", "PORTZP_END")
+    ROOM_ENDS = ("CHARTZP_END", "QUADZP_END", "ORBITZP_END", "PORTZP_END", "TITLEZP_END", "BRIDGEZP_END")
 
     def frame(self, *a, **k):
         """A frame, and how deep the stack went in it, for the room it was in:
@@ -43,7 +43,7 @@ class Rom(Lab):
         room = self.z("room")
         self.m.sp_low = 0xFF
         got = super().frame(*a, **k)
-        end = max(self.sym[self.ROOM_ENDS[r]] for r in {room, self.z("room")} if r < 4)
+        end = max(self.sym[self.ROOM_ENDS[r]] for r in {room, self.z("room")} if r < len(self.ROOM_ENDS))
         if self.m.sp_low + 1 < end and not getattr(self, "stack_bad", None):
             self.stack_bad = (self.n, room, self.m.sp_low + 1, end)
         self.deepest = min(getattr(self, "deepest", 0x100), self.m.sp_low + 1)
@@ -79,8 +79,20 @@ class Rom(Lab):
         return (self.z("room") == ROOM_QUAD and self.z("clearing") == 0
                 and self.z("qstep") == 0 and self.z("qldirty") == 0)
 
+    def title_ready(self):
+        """On the title/options screen, all 8 rows drawn."""
+        return (self.z("room") == ROOM_TITLE and self.z("clearing") == 0
+                and self.z("tstep") == self.sym["TITLE_STEPS"])
+
+    def bridge_ready(self):
+        """On the bridge screen, all 10 rows drawn."""
+        return (self.z("room") == ROOM_BRIDGE and self.z("clearing") == 0
+                and self.z("bstep") == self.sym["BRIDGE_STEPS"])
+
     def boot(self):
-        self.until(self.chart_ready, 900, "the chart after power on")
+        self.until(self.title_ready, 200, "the title after power on")
+        self.press(fire=True)
+        self.until(self.chart_ready, 900, "the chart after SET OUT")
 
     def look(self, x, y):
         """From the chart: the ship to (x, y), and fire on it."""
