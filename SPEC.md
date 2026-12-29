@@ -234,8 +234,8 @@ All three, and still, one to a world by its kind (settled 2026-12-06).
 | M2 | The galaxy | The chart, the jump and the quadrant screen in the ROM, matching the model |
 | M3 | Worlds and ports | Orbit (drifting bands, pulsing light, orbiting moon), docking, trade, the yard, and the jobs board, matching the model. **Built 2026-12-13** |
 | M4 | News | The delay and the beacons in the ROM. **Built 2026-12-12**: the news and market overlays; lighting the dark beacons and Lantern Reach's early news moved to M6, raiders as heard to M5 |
-| M5 | People | Bars, side quests, the robot and the dealer, fights as cards, rank and reputation |
-| M6 | The search | The main story's waypoints, the blind spot, the endings |
+| M5 | People | Port Hub (Concourse, Exchange, Services/Yard, Bar with four scenes), Orbit SCAN, bars & rumours, story contacts, dynamic bar confrontations, raiders as cards, rank and reputation. **Built 2026-12-22** |
+| M6 | The search | Illustrated 96×48 cut scenes for wild/edge waypoints, dark beacon relighting (`CINDER`, early & story `LANTERN REACH`), unsealing & entering the Blind Spot (`M-4..N-5`), and both endings (`SEAL` and `OPEN`) with voyage summary. **Built 2026-12-29** |
 | M7 | Finish | The log, the sound, the manual, a real console |
 
 ## How it is tested
@@ -313,6 +313,11 @@ Revisited after the M4 audit and Last Spur's completion (M0–M7), to give Long 
 - **Port 2 SaveKey / AtariVox only (password dropped for now):** reuse Last Spur's VBLANK-chunked I2C SaveKey driver for full-state saves (cargo, jobs, charted map, impacts); works natively in Stella, Gopher2600, MiSTer, and real consoles with a SaveKey or AtariVox.
 - **Diegetic port beacon & dedicated TIA audio slice (`SL_AUDIO`):** the port picture's blinking beacon reflects local relay state (lit Concord, dark Drift, or relit Lantern Reach), and a dedicated 2K audio slice handles warp, docking, beacon, and ORRY telemetry cues.
 - **M7 companion pack:** `MANUAL.md` (with *"Your First Ten Days Out of Tollgate"*), spoiler-free in-world `COMPANION-BOOK.md` (*The Concord Shipping Almanac & Beacon Registry*), and progressive `HINT-BOOK.md` voiced by ORRY.
+
+## Settled (2026-12-22)
+
+- **Keep Long Haul's Chart -> Jump -> Quadrant -> Orbit travel loop; reshape Port into a 4-place Station Hub** (Michael, 2026-12-22): travel stays strategic across the 16 by 16 chart rather than a Last Spur horizon ride, while docking enters a Concourse with four distinct 96 by 64 scenes (`EXCHANGE`, `SERVICES`/`YARD`, `BAR`, `LAUNCH`) and animated details (including a diegetic Concourse relay beacon), plus `SELECT` in port to jump straight back to the chart.
+- **Raiders as tactical cards first; story-linked bar confrontations** (Michael, 2026-12-22): raiders resolve via the card room (`PAY` or `FIGHT` matching `model/game.py`), and bars feature story contacts (Dealer, Ninefold witness, Concord Scholar, Saltmarch Drift Reader), rumours (30 CR to pin wild-space sites onto the chart), and dynamic confrontations (Drift standoff, Concord marshal check, spacer's dice wager, salvage pilot) that feed reputation, credits, XP, and chart discovery.
 
 ## Open questions
 

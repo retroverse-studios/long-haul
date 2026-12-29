@@ -1,6 +1,6 @@
 # Long Haul
 
-A space trader for the Atari 2600, in progress: M0 through M4 are built and tested (now on a 64K 3E cartridge), and M5–M7 are next (`SPEC.md`, "Milestones"). The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
+A space trader for the Atari 2600, in progress: M0 through M6 are built and tested (on a 64K 3E cartridge), and M7 is next (`SPEC.md`, "Milestones"). The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
 
 `SPEC.md` is the first draft of the game. `m0/jump/` is the first test ROM: the jump, running on the 2600 (see its README). `rom/` is the cartridge itself (M2). `model/` is M1, the whole game in Python and the reference the cartridge is checked against: `python3 -m model.sim` plays and measures five hundred games, and `python3 -m pytest model` runs the tests. `python3 tools/mock.py mocks/` and `tools/mock2.py` draw the mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`), and `tools/jump_gif.py` the jump (`mocks/jump.gif`). They are drawn at 2600 geometry in the lab kit's font. They are not kernel output.
 
@@ -66,7 +66,7 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
 
 - **M0, the three test ROMs** (`m0/`): done, judged by Michael.
 - **M1, the model** (`model/`): done. Python plays whole games; the story captain finishes 492 seeds of 500, median 152 days (since Pass 2 added Drift routes, scanner, Cinder relighting, and Lantern Reach `-1 day` early news; 497 of 500, median 138, before).
-- **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 64K 3E cartridge on the lab kit with six rooms (Title/Options, Chart, Quadrant, Bridge, Orbit, Port) and true multi-seed galaxies built dynamically into RAM banks 4–5:
+- **M2, the galaxy in the cartridge** (`rom/`): built and tested against the model, waiting on Michael's eye. A 64K 3E cartridge on the lab kit with eight rooms (Title/Options, Chart, Quadrant, Bridge, Orbit, 4-place Port Hub, Illustrated Card Room, and Cut Scene Theater) and true multi-seed galaxies built dynamically into RAM banks 4–5:
   - Title and Options/Seed screen: choose any 16-bit seed (defaulting to Almanac survey seed `$ACE1`, or roll random), `SET OUT` / `RESUME` / `NEW GAME`, and live `SCANLINES / FLICKER` display toggle synced with the left difficulty switch;
   - the chart: 16 by 16 quadrants, the cursor, SELECT steps the overlays (charted and in reach; danger; news and market from M4), fire jumps, pulsing markers and cursor labels for active job destinations, relay beacons, and discovered sites;
   - the quadrant: the jump in, the star growing, the quadrant's worlds, station and nebula, two lines of text, and `> BRIDGE` (reachable without docking) showing ship status, upgrades, rep, cargo, active jobs, and ORRY's current lead.
@@ -84,7 +84,15 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
   - news: white where the news is two days old or less, grey where it is older. The age is the model's: the distance to the ship, or by way of the lit beacons if that is quicker, capped at 30 days. The line under the cursor says how old (TODAY, 1 DAY OLD, 6 DAYS OLD);
   - market: yellow where a world pays well, as the news has it, for something in the hold (more than a quarter above the usual price; about the best fifth of buyers), brown elsewhere. The line under the cursor gives the best good and price heard there, NO BUYER or HOLD EMPTY. The cartridge hears the prices in the background, one at a time, so the overlay lights up two or three seconds after it is chosen.
   Lighting the dark beacons and Lantern Reach's early news wait for M6, raiders as heard for M5.
-- **M5 to M7:** not started (`SPEC.md`, "Milestones").
+- **M5, people & cards** (`rom/`): built and tested against the model (`test_m5.py`):
+  - **4-place Port Hub:** docking lands on the Concourse (`EXCHANGE`, `SERVICES`/`YARD`, `BAR`, `LAUNCH`), each with its own 96×64 still scene and animated detail (diegetic relay beacon, price ticker lamp, welding spark, blinking neon bar sign), plus `SELECT` to undock straight to the Chart;
+  - **Orbit `SCAN`:** free orbital scan reveals live market prices when equipped with a Scanner, or ORRY wild-space clues (and logs discovered sites);
+  - **Illustrated 96×48 Card Room:** raiders on jump arrival matching `model/game.py` bit-for-bit (`PAY` or `FIGHT`, Drift rep 3 immunity), Bar Rumours (30 CR to pin undiscovered wild sites onto the Chart), written-port story contacts (Kestrel Dealer, Ninefold witness, Meridian Scholar, Saltmarch Drift Reader), and dynamic bar confrontations (Drift standoff, Concord marshal check, spacer's dice wager, salvage pilot).
+- **M6, the search** (`rom/`): built and tested against the model (`test_m6.py`):
+  - **Dark beacon relighting:** `CINDER` (`A-11`) and `LANTERN REACH` (`L-6`, early or on the spine) relight for 2 parts, charting every non-blind quadrant within radius 2 and activating Lantern Reach's `1 DAY AHEAD` early news;
+  - **All 8 waypoints & Cut Scene Theater:** five animated 96×48 cut scenes (`Wreck`, `Beacon`, `Edge`, `Seal`, `Open`) for `MARROW`, `LANTERN REACH`, `CINDER`, `LAST LIGHT`, `THRESHOLD`, and both Blind Spot endings (`SEAL` or `OPEN`) with final voyage stats;
+  - **Blind Spot unsealing:** completing `THRESHOLD` (`L-3`) unseals `M-4..N-5` on the Chart (`CHART M-4 OPEN`) so the ship can enter the finale.
+- **M7:** not started (`SPEC.md`, "Milestones").
 
 Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the second (2026-12-08) found six in its picture, which the tests of the record and the text could not see. All are fixed, and `rom/tests/test_picture.py` now checks the picture's variables and the chart's dots. The ship's log became 28 characters on 2026-12-08 (`SPEC.md`, "The ship's log").
 
@@ -96,7 +104,7 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
-| ROM against the model (nine files) | `make test` | `rom/` |
+| ROM against the model (eleven files) | `make test` | `rom/` |
 | Frame timing and screenshots | `make check` | `rom/` |
 | Play it | `stella build/longhaul.bin` | `rom/` |
 | The atlas of a seed (`docs/atlas.html`) | `python3 tools/atlas.py --seed N --out FILE` | the root |

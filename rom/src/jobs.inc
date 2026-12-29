@@ -961,54 +961,6 @@ JS7     .byte 8," NO ROOM"
 JStrOff .byte JS0-JStrTab, JS1-JStrTab, JS2-JStrTab, JS3-JStrTab
         .byte JS4-JStrTab, JS5-JStrTab, JS6-JStrTab, JS7-JStrTab
 
-; The port's picture (port.inc's, here for room): PoPic copies column ppic
-; in, PoLight blinks the beacon.
-; PoPic: column ppic of the picture into the picture's RAM.
-        SUBROUTINE
-PoPic   ldx ppic
-        lda PoColLo,x
-        sta wp
-        lda PoColHi,x
-        sta wp+1
-        lda PoSrcLo,x
-        sta tptr
-        lda PoSrcHi,x
-        sta tptr+1
-        ldx #SL_ORBIT
-        jsr PicCol
-        inc ppic
-        rts
-
-; PoLight: the beacon, lit or out by the frame.
-        SUBROUTINE
-PoLight lda #<(COL0+WOFF+LIGHT_COL/3*$100+LIGHT_COL%3*81)
-        sta wp
-        lda #>(COL0+WOFF+LIGHT_COL/3*$100+LIGHT_COL%3*81)
-        sta wp+1
-        lda frame
-        and #BLINK
-        beq .out
-        lda #LIGHT_BITS
-.out    ldy #79-LIGHT_TOP
-.l      jsr PicPut
-        dey
-        cpy #79-LIGHT_TOP-LIGHT_ROWS
-        bne .l
-        rts
-
-; The picture's columns: where each goes (rows 0-63 are indices 16-79) and
-; where it comes from.
-PoColLo .byte <(COL0+WOFF+16), <(COL1+WOFF+16), <(COL2+WOFF+16), <(COL3+WOFF+16)
-        .byte <(COL4+WOFF+16), <(COL5+WOFF+16), <(COL6+WOFF+16), <(COL7+WOFF+16)
-        .byte <(COL8+WOFF+16), <(COL9+WOFF+16), <(COL10+WOFF+16), <(COL11+WOFF+16)
-PoColHi .byte >(COL0+WOFF+16), >(COL1+WOFF+16), >(COL2+WOFF+16), >(COL3+WOFF+16)
-        .byte >(COL4+WOFF+16), >(COL5+WOFF+16), >(COL6+WOFF+16), >(COL7+WOFF+16)
-        .byte >(COL8+WOFF+16), >(COL9+WOFF+16), >(COL10+WOFF+16), >(COL11+WOFF+16)
-PoSrcLo .byte <(PortPic), <(PortPic+64), <(PortPic+128), <(PortPic+192), <(PortPic+256), <(PortPic+320)
-        .byte <(PortPic+384), <(PortPic+448), <(PortPic+512), <(PortPic+576), <(PortPic+640), <(PortPic+704)
-PoSrcHi .byte >(PortPic), >(PortPic+64), >(PortPic+128), >(PortPic+192), >(PortPic+256), >(PortPic+320)
-        .byte >(PortPic+384), >(PortPic+448), >(PortPic+512), >(PortPic+576), >(PortPic+640), >(PortPic+704)
-
 
 ; The port's world and its trades (port.inc's, here for room).
 ; PoWorld: the market's inputs for the world docked at: mk_wid, mk_kind,
@@ -1115,11 +1067,29 @@ PoStart
         lda #0
         sta ppic                ; the picture first, then the prices, a unit each
         sta pstep
-        sta pitem
         sta pmode
         sta qlstate
         sta qldirty
         sta pyard
+        ; Restore saved port place (when returning from Bar card) or start at Concourse (0)
+        lda #<(EXT_PORT_PLACE+$F000)
+        sta mw
+        lda #>(EXT_PORT_PLACE+$F000)
+        sta mw+1
+        ldy #0
+        lda #BANK_EXT
+        jsr BankRd
+        sta pplace
+        lda #<(EXT_PORT_PLACE+$F400)
+        sta tptr
+        lda #>(EXT_PORT_PLACE+$F400)
+        sta tptr+1
+        ldx #0
+        lda #BANK_EXT
+        jsr BankWr
+        ldx pplace
+        lda PoPlaceFirst,x
+        sta pitem
         ldx qsel
         lda qr_kt,x
         and #7
@@ -1144,3 +1114,4 @@ PoStart
         ora #2
         sta pyard
 .h      rts
+PoPlaceFirst .byte PI_HUB_EXCH, 0, PI_FUEL, PI_JOB

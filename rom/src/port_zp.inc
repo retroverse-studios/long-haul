@@ -11,3 +11,4 @@ pyard   ds 1                    ; bit 0: a yard of tech 5 or more; bit 1: Halcyo
 psells  ds 1                    ; bit g: the world sells good g (the ship buys it)
 pt      ds 2                    ; for a moment
 ppic    ds 1                    ; the picture's columns copied in, 0-12
+pplace  ds 1                    ; port hub place: 0 Concourse, 1 Exchange, 2 Services/Yard, 3 Bar

@@ -63,7 +63,7 @@ BrInput lda btnNew
 .back   lda bret
         cmp #ROOM_QUAD
         bne .ret
-        lda #1                  ; returning to Quadrant: skip jump, reload WREC
+        lda #0                  ; returning to Quadrant: skip jump, reset qsel=0 (bbuf overwrote qrec_zp)
         sta arrive
         lda bret
 .ret    sta nextroom

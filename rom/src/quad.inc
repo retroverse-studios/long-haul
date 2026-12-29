@@ -129,7 +129,16 @@ QuadWork
         sta qlstate
         lda #3
         sta qldirty
-.text   TIME_LEFT BUILD_TICKS
+.text   bit arrive              ; on jump arrival (arrive=$FF, phase=CRUISE): check raiders
+        bpl .tx
+        lda phase
+        cmp #P_CRUISE
+        bne .tx
+        TIME_LEFT 32
+        bcc .out
+        FAR CardCheckRaid, SL_CARD
+        bcs .out
+.tx     TIME_LEFT BUILD_TICKS
         bcc .out
         FAR QuadText, SL_TEXT  ; the words are the galaxy's slice's; or a page turned
 .out    rts

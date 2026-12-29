@@ -144,14 +144,14 @@ PoBuild ldy #0
         lda #P_LOWCR            ; unaffordable upgrade: say why
 .l2p    jsr PtStr
         jmp .done
-.item   lda #'>                 ; > BUY GRAIN CR 14, > REPAIR CR 8 HULL 15/20
+.item   lda #'>                 ; > EXCHANGE, > BUY GRAIN CR 14, > REPAIR CR 8 HULL 15/20
         jsr TxtPut
         lda #' 
         jsr TxtPut
         lda pitem
         cmp #PI_LEAVE
-        bne .nlv
-        jmp .lv
+        bcc .nlv
+        jmp .hubtxt
 .nlv    cmp #PI_REPAIR
         bne .nrp
         jmp .rp
@@ -219,6 +219,15 @@ PoBuild ldy #0
         jsr PtStr
         lda #HULL_MAX
         jsr TxtU8
+        jmp .done
+.hubtxt sec                     ; PI_LEAVE (17)..PI_BACK (23): Port Hub & Bar strings
+        sbc #PI_LEAVE
+        cmp #2                  ; PI_HUB_SERV: show YARD if pyard != 0
+        bne .hs1
+        ldx pyard
+        beq .hs1
+        lda #7                  ; "YARD"
+.hs1    jsr PtHubStr
         jmp .done
 .lv     lda #P_LEAVE
         jsr PtStr
@@ -428,3 +437,34 @@ PStrOff
         .byte PStr23-PStrTab
         .byte PStr24-PStrTab
         .byte PStr25-PStrTab
+        IF (* - PStrTab) > 255
+            ECHO "PStrTab exceeds 255 bytes"
+            ERR
+        ENDIF
+
+; PtHubStr: A = hub string index (0=LAUNCH, 1=EXCHANGE, 2=SERVICES, 3=BAR,
+; 4=RUMOUR CR 30, 5=TALK AT BAR, 6=BACK TO CONCOURSE, 7=YARD).
+        SUBROUTINE
+PtHubStr
+        tax
+        lda PHubOff,x
+        tax
+        lda PHubTab,x
+        sta t0
+.l      inx
+        lda PHubTab,x
+        jsr TxtPut
+        dec t0
+        bne .l
+        rts
+PHubTab
+PH0     .byte 6,"LAUNCH"
+PH1     .byte 8,"EXCHANGE"
+PH2     .byte 8,"SERVICES"
+PH3     .byte 3,"BAR"
+PH4     .byte 12,"RUMOUR CR 30"
+PH5     .byte 11,"TALK AT BAR"
+PH6     .byte 17,"BACK TO CONCOURSE"
+PH7     .byte 4,"YARD"
+PHubOff .byte PH0-PHubTab, PH1-PHubTab, PH2-PHubTab, PH3-PHubTab
+        .byte PH4-PHubTab, PH5-PHubTab, PH6-PHubTab, PH7-PHubTab

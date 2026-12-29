@@ -584,14 +584,20 @@ ChFire  lda #1
         jsr ChQuad
         jsr GalBlindQ
         bcc .open
+        ldy #SH_FLAGS           ; edge flag (bit 6) unseals the Blind Spot!
+        jsr StGet
+        and #$40
+        bne .open
         lda #MSG_SEALED
         jmp .msg
 .open   lda t0
         cmp crange1              ; the drive's range, + 1
-        bcs .far
-        cmp fuel
+        bcc .inrn
+        jmp .far
+.inrn   cmp fuel
         bcc .go
-        bne .fuel
+        beq .go
+        jmp .fuel
 .go     lda fuel                ; a fuel a quadrant
         sec
         sbc t0
@@ -608,7 +614,12 @@ ChFire  lda #1
         sta shipy
         lda #0
         sta msg
-        jsr ChQuad              ; charted on arrival: new, it is a point of experience
+        jsr ChQuad              ; entering unsealed Blind Spot -> Finale cut scene!
+        jsr GalBlindQ
+        bcc .normj
+        FAR ScEnterBlind, SL_SCENE
+        rts
+.normj  jsr ChQuad              ; charted on arrival: new, it is a point of experience
         tax
         jsr StCharted
         bne .old

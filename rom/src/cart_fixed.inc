@@ -280,9 +280,9 @@ StClear ldx #STATE
 .g      sta GAL_PORTMAP+$F400,y
         dey
         bpl .g
-        ldx #BANK_EXT           ; clear DISCOVERED (3 bytes) in BANK_EXT
+        ldx #BANK_EXT           ; clear BANK_EXT state ($000..EXT_END-1)
         stx $3E
-        ldy #2
+        ldy #EXT_END-1
 .e      sta DISCOVERED+$F400,y
         dey
         bpl .e

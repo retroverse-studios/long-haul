@@ -26,6 +26,7 @@ import port_pic as PP                    # noqa: E402
 
 ROOM_QUAD, ROOM_ORBIT, ROOM_PORT = 1, 2, 3
 PI_FUEL, PI_REPAIR, PI_SHIELD, PI_DRIVE, PI_SCANNER, PI_JOB, PI_LEAVE = 5, 6, 9, 11, 12, 13, 17
+PI_HUB_EXCH, PI_HUB_SERV, PI_HUB_BAR, PI_RUMOUR, PI_TALK, PI_BACK = 18, 19, 20, 21, 22, 23
 
 
 def ready(lab, room):
@@ -49,7 +50,7 @@ def main():
     lab.press(fire=True)                 # orbit
     lab.until(lambda: ready(lab, ROOM_ORBIT), 300, "orbit")
     l1, l2 = lab.text(lab.sym["ST_ROW"]), lab.text(lab.sym["KN_ROW"])
-    r.append((l1 == as_seen("ORBIT TOLLGATE CAP 7".ljust(24)) and l2 == as_seen(">DOCK   LEAVE".ljust(24)),
+    r.append((l1 == as_seen("ORBIT TOLLGATE CAP 7".ljust(24)) and l2 == as_seen(">DOCK   LEAVE   SCAN".ljust(24)),
               f"in orbit: \"{l1}\" / \"{l2}\""))
     r.append((lab.z("day") == 1, f"orbit costs nothing: day {lab.z('day')}"))
 
@@ -57,7 +58,7 @@ def main():
     l2 = lab.text(lab.sym["KN_ROW"])
     lab.press(fire=True)
     lab.until(lambda: ready(lab, ROOM_QUAD), 300, "the quadrant again")
-    r.append((l2 == as_seen(" DOCK  >LEAVE".ljust(24)) and lab.z("qsel") == 0,
+    r.append((l2 == as_seen(" DOCK  >LEAVE   SCAN".ljust(24)) and lab.z("qsel") == 0,
               f"LEAVE: \"{l2}\", then the quadrant with qsel {lab.z('qsel')}"))
 
     lab.press(fire=True)                 # orbit, and dock: docked here already, so free
@@ -67,10 +68,10 @@ def main():
     want = ship_of(g, 0)
     r.append((ship(lab) == want and lab.z("day") == g.day, f"docked at Tollgate, already there: day {lab.z('day')}, the model's {g.day}"))
 
-    lab.until(lambda: lab.z("pstep") == 6 and lab.z("qldirty") == 0, 300, "the port's prices")
-    lab.press("L")                       # leave the port: left from the first item is LEAVE
+    lab.until(lambda: lab.z("pstep") == 6 and lab.z("ppic") == 12 and lab.z("qldirty") == 0, 300, "the port's prices")
+    lab.press("L")                       # leave the port: left from EXCHANGE is LAUNCH
     lab.until(lambda: lab.z("qldirty") == 0, 300, "the port")
-    r.append((lab.text(lab.sym["KN_ROW"]) == as_seen("> LEAVE".ljust(24)), "left of the first item, LEAVE"))
+    r.append((lab.text(lab.sym["KN_ROW"]) == as_seen("> LAUNCH".ljust(24)), "left of the first item, LAUNCH"))
     lab.press(fire=True)
     g.act(("leave",))
     lab.until(lambda: ready(lab, ROOM_QUAD), 300, "the quadrant after the port")
@@ -108,15 +109,37 @@ class Port:
 
     def ready(self):
         z = self.lab.z
-        return z("room") == ROOM_PORT and z("clearing") == 0 and z("qldirty") == 0 and z("pstep") == 6
+        return z("room") == ROOM_PORT and z("clearing") == 0 and z("qldirty") == 0 and z("pstep") == 6 and z("ppic") == 12
 
-    def go(self, item):
+    def _place_of(self, item):
+        if item < PI_FUEL:
+            return 1
+        if item < PI_JOB:
+            return 2
+        if item in (PI_JOB, PI_JOB + 1, PI_JOB + 2, PI_JOB + 3, PI_RUMOUR, PI_TALK):
+            return 3
+        return 0
+
+    def _step_to(self, item):
         for _ in range(18):
             if self.lab.z("pitem") == item:
                 return
             self.lab.press("R")
             self.lab.until(self.ready, 300, "the port")
-        raise AssertionError(f"no item {item}")
+        raise AssertionError(f"no item {item} in place {self.lab.z('pplace')}")
+
+    def go(self, item):
+        want_place = self._place_of(item)
+        if self.lab.z("pplace") != want_place:
+            if self.lab.z("pplace") != 0:
+                self._step_to(PI_BACK)
+                self.lab.press(fire=True)
+                self.lab.until(self.ready, 300, "back to concourse")
+            if want_place != 0:
+                self._step_to(PI_LEAVE + want_place)
+                self.lab.press(fire=True)
+                self.lab.until(self.ready, 300, f"enter place {want_place}")
+        self._step_to(item)
 
     def do(self):
         """Fire on the item, and fire on the amount as it starts."""
@@ -138,12 +161,15 @@ def port(lab, g, r):
     p = Port(lab, g, r)
     lines, ready, go, same = p.lines, p.ready, p.go, p.same
 
-    lab.until(ready, 300, "the port's prices")    # the picture, every dot, and the beacon
+    lab.until(ready, 300, "the port's prices")    # the concourse picture, every dot, and the Concord beacon
+    dock_lit, (lc, lt, lb, lr) = PP.pic_dock()
+    dock_light = {(x, y) for y in range(lt, lt + lr)
+                  for x in range(lc * 8, lc * 8 + 8) if lb & (0x80 >> (x % 8))}
     seen = set()
-    for _ in range(70):
+    for _ in range(40):
         got = {(x, y) for x, y in lab.picture() if y < 64}
-        on = bool(lab.z("frame") & 32)
-        want = PP.picture() | (PP.light() if on else set())
+        on = bool(lab.z("frame") & 16)
+        want = dock_lit | (dock_light if on else set())
         if got != want:
             r.append((False, f"the port's picture: {len(got ^ want)} dots wrong, the beacon {'lit' if on else 'out'}"))
             break
@@ -284,6 +310,8 @@ def halcyon(lab, g, r):
     poke_ship(lab, "credit", 100)
     poke_ship(lab, "credit_hi", 0)
     p.go(PI_DRIVE)
+    lab.poke("qldirty", 3)
+    lab.until(p.ready, 300, "redraw low credits")
     want_low = f"> DRIVE CR {g.upgrade_cost('drive')} NO CR"
     r.append((p.lines()[1] == as_seen(want_low.ljust(24)), f"unaffordable drive line: \"{p.lines()[1]}\""))
     lab.press(fire=True)

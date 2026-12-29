@@ -27,6 +27,15 @@ SL_CHTEXT       = 11            ; the chart's text
 SL_PTEXT        = 12            ; the port's strings
 SL_TITLE        = 13            ; the title & options/seed room
 SL_BRIDGE       = 14            ; the bridge (ship status) room
+SL_PICS1        = 15            ; port pictures 1: Concourse (PortPic) & Exchange (ExchPic)
+SL_PICS2        = 16            ; port pictures 2: Services/Yard (YardPic) & Bar (BarPic)
+SL_CARD         = 17            ; the card encounter & bar room (ROOM_CARD)
+SL_CPICS        = 18            ; card pictures (96x48: Raid, Bar, Orry)
+SL_CTEXT        = 19            ; card text & strings
+SL_SCENE        = 20            ; cut scene theater & M6 search (ROOM_SCENE)
+SL_SPICS1       = 21            ; cut scene pictures 1 (96x48: Wreck, Beacon, Edge)
+SL_SPICS2       = 22            ; cut scene pictures 2 (96x48: Seal, Open endings)
+SL_STEXT        = 23            ; cut scene narrative & ending stats text
 SL_MENU         = SL_TITLE      ; power-on boots into the title room
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
@@ -54,6 +63,8 @@ ROOM_ORBIT      = 2
 ROOM_PORT       = 3
 ROOM_TITLE      = 4
 ROOM_BRIDGE     = 5
+ROOM_CARD       = 6
+ROOM_SCENE      = 7
 BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
 BANK_B          = 2             ; 1 and 2 the chart's kernel,
 STATE           = 3             ; 3 the charted quadrants (32 bytes) and their danger (64)
@@ -63,6 +74,19 @@ BANK_EXT        = 6             ; 6 extended state: DISCOVERED sites (3 bytes), 
 
 ; RAM bank 6 (BANK_EXT), offsets from $F000 (read) / $F400 (write).
 DISCOVERED      = $000          ; 3: 24 bits, one per written world discovered via rumour/visit
+EXT_CARD_ID     = $003          ; 1: active card ID for ROOM_CARD
+EXT_CARD_ARG    = $004          ; 1: card parameter (raider strength 1..3, site index, etc.)
+EXT_CARD_RET    = $005          ; 1: room to return to after ROOM_CARD
+EXT_BAR_DAY     = $006          ; 2: day of last Bar TALK (1 per port per day)
+EXT_BAR_WID     = $008          ; 2: wid of last Bar TALK
+EXT_PORT_PLACE  = $00A          ; 1: saved Port Hub place when returning from a Bar card
+EXT_SCAN_PRICES = $00B          ; 5: Orbit SCAN cached prices (goods 0..4)
+EXT_SCAN_SELLS  = $010          ; 1: Orbit SCAN cached sells bitmask
+EXT_SCAN_STEP   = $011          ; 1: Orbit SCAN state (0 idle, 1-5 scanning, $81-$83 result)
+EXT_SCENE_ID    = $012          ; 1: active cut scene ID for ROOM_SCENE (SC_*)
+EXT_SCENE_RET   = $013          ; 1: room to return to after ROOM_SCENE
+EXT_END         = $014          ; StClear clears $000..EXT_END-1 on new game
+EXT_ORB_SAVE    = $020          ; 32: temp save of orbit_zp across MkPrice during Orbit SCAN
 
 ; RAM bank 4 (BANK_GAL) and bank 5 (BANK_NAMES), offsets from $F000 (read) / $F400 (write).
 GAL_PORTMAP     = $000          ; 32: a bit per quadrant (1 = has a world with a market)
@@ -163,6 +187,12 @@ TITLEZP_END
         org GAMEZP_END
         include "bridge_zp.inc"
 BRIDGEZP_END
+        org GAMEZP_END
+        include "card_zp.inc"
+CARDZP_END
+        org GAMEZP_END
+        include "scene_zp.inc"
+SCENEZP_END
         IF mk_wid < buf || mk_h + 2 > buf + 22
             ECHO "the market's variables must fall on the chart's buf:", mk_wid, buf
             ERR
@@ -171,7 +201,7 @@ BRIDGEZP_END
             ECHO "jb_pd overlaps port variables (JbTake writes jb_pd in the port):", jb_pd, pitem
             ERR
         ENDIF
-        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4 || TITLEZP_END > $F4 || BRIDGEZP_END > $F4
+        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4 || TITLEZP_END > $F4 || BRIDGEZP_END > $F4 || CARDZP_END > $F4 || SCENEZP_END > $F4
             ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
             ERR
         ENDIF
@@ -244,7 +274,6 @@ GalWell GOOD_WELL                       ; the market overlay: a margin that pays
         rorg $F000
         include "orbit_tables.inc"
         include "orbit.inc"
-        include "port_pic.inc"          ; the port's picture: PicCol reads it here
         ECHO "slice 7, the orbit:", [$F800 - *]d, "bytes free"
 
         org SL_PORT * $800
@@ -282,9 +311,54 @@ GalWell GOOD_WELL                       ; the market overlay: a margin that pays
         include "bridge.inc"
         ECHO "slice 14, the bridge:", [$F800 - *]d, "bytes free"
 
-        org (SL_BRIDGE + 1) * $800
+        org SL_PICS1 * $800
         rorg $F000
-        ds (SLICES - 2 - SL_BRIDGE) * $800, $FF
+        include "pics1.inc"
+        ECHO "slice 15, port pics 1:", [$F800 - *]d, "bytes free"
+
+        org SL_PICS2 * $800
+        rorg $F000
+        include "pics2.inc"
+        ECHO "slice 16, port pics 2:", [$F800 - *]d, "bytes free"
+
+        org SL_CARD * $800
+        rorg $F000
+        include "card.inc"
+        ECHO "slice 17, the card:", [$F800 - *]d, "bytes free"
+
+        org SL_CPICS * $800
+        rorg $F000
+        include "cpics.inc"
+        ECHO "slice 18, card pics:", [$F800 - *]d, "bytes free"
+
+        org SL_CTEXT * $800
+        rorg $F000
+        include "ctext.inc"
+        ECHO "slice 19, card text:", [$F800 - *]d, "bytes free"
+
+        org SL_SCENE * $800
+        rorg $F000
+        include "scene.inc"
+        ECHO "slice 20, the scene:", [$F800 - *]d, "bytes free"
+
+        org SL_SPICS1 * $800
+        rorg $F000
+        include "spics1.inc"
+        ECHO "slice 21, scene pics 1:", [$F800 - *]d, "bytes free"
+
+        org SL_SPICS2 * $800
+        rorg $F000
+        include "spics2.inc"
+        ECHO "slice 22, scene pics 2:", [$F800 - *]d, "bytes free"
+
+        org SL_STEXT * $800
+        rorg $F000
+        include "stext.inc"
+        ECHO "slice 23, scene text:", [$F800 - *]d, "bytes free"
+
+        org (SL_STEXT + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_STEXT) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

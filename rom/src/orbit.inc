@@ -13,6 +13,7 @@
 DRIFT_MASK = 15                 ; the bands move a line every 16 frames
 DOCK_TICKS = 48                 ; a unit of the board's work: 2,900 cycles at most
 LINE_TICKS = 56                 ; a unit of the job lines: 3,450 at most (the first spell only)
+SCAN_PRICE_TICKS = 52           ; save orbit_zp + PoWorld + MkPrice + restore orbit_zp
 ORB_HIDE   = $80                ; oobjy value never matching y = 1..120 (y - $80 >= 129)
 PULSE_X    = 96                 ; city/beacon light on the right side of the disc
 PULSE_Y    = 66
@@ -68,7 +69,7 @@ OrbitInit
         sta ochoice             ; DOCK if it can, else LEAVE
         lda #3
         sta qldirty
-        rts
+        jmp OrbScanClr          ; clear previous Orbit SCAN display
 
 ; A = 0 in the frame's first spell, 1 in the second.
         SUBROUTINE
@@ -92,15 +93,233 @@ OrbitWork
         sta nextroom
         rts
 .orbit  tax
-        bne .text
+        bne .scan
         jsr OrbInput
         lda odock               ; if DOCK was just pressed, skip P0 placement
         bne .x
         jsr OrbAnim
+.scan   jsr OrbScanRd           ; active orbital price scan (1..5)?
+        beq .text
+        bmi .text
+        TIME_LEFT SCAN_PRICE_TICKS
+        bcc .x
+        jsr OrbScanStep
+        rts
 .text   TIME_LEFT BUILD_TICKS
         bcc .x
-        FAR QuadText, SL_TEXT   ; a line, or a page turned
+        lda qldirty             ; if scan reading active on line 1 and build needed, build locally
+        and #1
+        beq .qtxt
+        lda qlstate
+        lsr
+        bcs .qtxt
+        jsr OrbScanRd
+        bpl .qtxt
+        jmp OrScanBuild
+.qtxt   FAR QuadText, SL_TEXT   ; a line, or a page turned
 .x      rts
+
+; OrScanBuild: build Orbit SCAN line 1 directly into qbuf (keeps SL_TEXT small).
+; A = EXT_SCAN_STEP ($81 need scanner, $82 market prices, $83 wild/rock signal).
+        SUBROUTINE
+OrScanBuild
+        pha
+        lda #0
+        ldx qlstate
+        beq .hl
+        lda #12
+.hl     sta lfrom
+        clc
+        adc #12
+        sta lend
+        lda #<[qbuf+12]
+        sec
+        sbc lend
+        sta tptr
+        lda #>qbuf
+        sta tptr+1
+        ldy #0
+        pla
+        cmp #$81
+        beq .snosc
+        cmp #$82
+        beq .spric
+        ldx #1                  ; default: "BARREN ROCK: NO SIGNAL"
+        lda qr_flags
+        and #8
+        beq .swp
+        lda qsel
+        bne .swp
+        ldx #2                  ; default written: "WILD SITE SIGNAL LOGGED"
+        lda qr_wi
+        cmp #18                 ; CINDER A-11
+        beq .swc
+        cmp #9                  ; LANTERN REACH L-6
+        beq .swl
+        cmp #14                 ; MARROW E-2
+        beq .swm
+        cmp #21                 ; LAST LIGHT N-6
+        beq .swn
+        cmp #20                 ; THRESHOLD L-3
+        bne .swp
+        ldx #7
+        bne .swp
+.swc    ldx #3
+        bne .swp
+.swl    ldx #4
+        bne .swp
+.swm    ldx #5
+        bne .swp
+.swn    ldx #6
+.swp    jsr OrScanMsg
+        jmp .done
+.snosc  ldx #0
+        jsr OrScanMsg
+        jmp .done
+.spric  lda #0                  ; print traded prices from EXT_SCAN_PRICES[0..4]
+        sta ga
+.spl    sty gx
+        lda #<(EXT_SCAN_PRICES+$F000)
+        sta mw
+        lda #>(EXT_SCAN_PRICES+$F000)
+        sta mw+1
+        ldy ga
+        lda #BANK_EXT
+        jsr BankRd
+        ldy gx
+        cmp #0
+        beq .spn
+        pha
+        ldx ga
+        lda OrGoodC,x
+        jsr TxtPut
+        pla
+        jsr TxtU8
+        lda #' 
+        jsr TxtPut
+.spn    inc ga
+        lda ga
+        cmp #5
+        bcc .spl
+.done   lda #24
+        jsr TxtPad
+        ldy #TXT_LONG-SHIP      ; scan line is always 1 page (clear bit 0)
+        jsr StGet
+        and #$FE
+        jsr StPut
+        inc qlstate             ; mark built: next unit draws via QuadText
+        rts
+
+OrScanMsg
+        lda OrMsgOff,x
+        tax
+        lda OrMsgTab,x
+        sta t0
+.l      inx
+        lda OrMsgTab,x
+        jsr TxtPut
+        dec t0
+        bne .l
+        rts
+OrGoodC .byte "GOPML"
+OrMsgTab
+OM0     .byte 18,"SCAN: NEED SCANNER"
+OM1     .byte 22,"BARREN ROCK: NO SIGNAL"
+OM2     .byte 23,"WILD SITE SIGNAL LOGGED"
+OM3     .byte 20,"DARK BEACON: 2 PARTS"
+OM4     .byte 19,"DARK RELAY: 2 PARTS"
+OM5     .byte 19,"WRECK: NEED SHIELDS"
+OM6     .byte 22,"DATED TOMORROW: READER"
+OM7     .byte 21,"DRIVE DRAG: TOP DRIVE"
+OrMsgOff .byte OM0-OrMsgTab, OM1-OrMsgTab, OM2-OrMsgTab, OM3-OrMsgTab
+         .byte OM4-OrMsgTab, OM5-OrMsgTab, OM6-OrMsgTab, OM7-OrMsgTab
+
+; OrbScanClr / OrbScanRd / OrbScanWr: read/write EXT_SCAN_STEP in BANK_EXT.
+        SUBROUTINE
+OrbScanClr
+        ldx #0
+OrbScanWr
+        lda #<(EXT_SCAN_STEP+$F400)
+        sta tptr
+        lda #>(EXT_SCAN_STEP+$F400)
+        sta tptr+1
+        ldy #0
+        lda #BANK_EXT
+        jmp BankWr
+OrbScanRd
+        lda #<(EXT_SCAN_STEP+$F000)
+        sta mw
+        lda #>(EXT_SCAN_STEP+$F000)
+        sta mw+1
+        ldy #0
+        lda #BANK_EXT
+        jmp BankRd
+
+; OrbScanStep: compute today's price for good (EXT_SCAN_STEP - 1) without
+; clobbering orbit_zp (temporarily saved to BANK_EXT EXT_ORB_SAVE).
+        SUBROUTINE
+OrbScanStep
+        ; Save orbit_zp (QRECZP_END..ORBITZP_END-1) into BANK_EXT EXT_ORB_SAVE
+        lda #<QRECZP_END
+        sta mw
+        lda #0
+        sta mw+1
+        lda #<(EXT_ORB_SAVE+$F400)
+        sta tptr
+        lda #>(EXT_ORB_SAVE+$F400)
+        sta tptr+1
+        ldy #ORBITZP_END-QRECZP_END-1
+        lda #BANK_EXT
+        jsr BankCp
+        ; Compute good index (0..4) and price via PoWorld + MkPrice
+        jsr OrbScanRd
+        sec
+        sbc #1
+        pha                     ; good index on stack
+        FAR PoWorld, SL_JOBS
+        pla
+        pha
+        sta mk_g
+        FAR MkPrice, SL_MARKET
+        tax                     ; X = price
+        pla
+        pha
+        tay                     ; Y = good index 0..4
+        lda #<(EXT_SCAN_PRICES+$F400)
+        sta tptr
+        lda #>(EXT_SCAN_PRICES+$F400)
+        sta tptr+1
+        lda #BANK_EXT
+        jsr BankWr
+        ; Restore orbit_zp from BANK_EXT EXT_ORB_SAVE
+        lda #<(EXT_ORB_SAVE+$F000)
+        sta mw
+        lda #>(EXT_ORB_SAVE+$F000)
+        sta mw+1
+        lda #<QRECZP_END
+        sta tptr
+        lda #0
+        sta tptr+1
+        ldy #ORBITZP_END-QRECZP_END-1
+        lda #BANK_EXT
+        jsr BankCp
+        ; Advance scan step: 1..5 -> $82 when all 5 done, then redraw line 1
+        pla
+        clc
+        adc #2                  ; next step (2..6)
+        cmp #6
+        bcc .nxt
+        lda #$82                ; all 5 prices ready!
+        tax
+        jsr OrbScanWr
+        lda qldirty
+        ora #1
+        sta qldirty
+        lda #0
+        sta qlstate
+        rts
+.nxt    tax
+        jmp OrbScanWr
 
 ; OrbAnim: update band drift, pulsing light, or orbiting moon (spell 0, VBLANK).
         SUBROUTINE
@@ -183,10 +402,14 @@ OrbInput
         sta nextroom
         rts
 .r      lda btnNew
-        bpl .stick
-        lda ochoice
-        bne .leave
-        ldy #SH_DOCK            ; DOCK: a day, unless docked here already
+        bmi .fire
+        jmp .stick
+.fire   lda ochoice
+        beq .dock
+        cmp #1
+        beq .leave
+        jmp .doscan
+.dock   ldy #SH_DOCK            ; DOCK: a day, unless docked here already
         jsr StGet
         cmp qsel
         beq .port
@@ -210,15 +433,80 @@ OrbInput
         lda #ROOM_QUAD
         sta nextroom
         rts
-.stick  lda ocan
+.doscan lda ocan                ; SCAN (0 days, 0 fuel): market prices or wild signal
+        beq .swild
+        ldy #SH_SCANNER
+        jsr StGet
+        bne .shassc
+        ldx #$81                ; no scanner: prompt player to buy one
+        jsr OrbScanWr
+        jmp .sred
+.shassc ldx #1                  ; start 5-step orbital price scan
+        jsr OrbScanWr
+        rts
+.swild  FAR ScCheckWild, SL_SCENE ; M6: trigger ready wild/edge waypoint or dark beacon relight!
+        bcc .sw1
+        rts
+.sw1    lda qr_flags            ; otherwise log written site in DISCOVERED and show ORRY hint
+        and #8
+        beq .sw2
+        lda qsel
+        bne .sw2
+        lda qr_wi
+        lsr
+        lsr
+        lsr
+        tay
+        lda #<(DISCOVERED+$F000)
+        sta mw
+        lda #>(DISCOVERED+$F000)
+        sta mw+1
+        lda #BANK_EXT
+        jsr BankRd
+        sta t0
+        lda qr_wi
+        and #7
+        tax
+        lda StBit,x
+        ora t0
+        tax
+        lda #<(DISCOVERED+$F400)
+        sta tptr
+        lda #>(DISCOVERED+$F400)
+        sta tptr+1
+        lda #BANK_EXT
+        jsr BankWr
+.sw2    ldx #$83
+        jsr OrbScanWr
+.sred   lda qldirty
+        ora #1
+        sta qldirty
+        lda #0
+        sta qlstate
+        rts
+.stick  lda joyNew
+        and #$C0                ; right ($80) or left ($40)
         beq .x
-        lda joyNew
-        and #$C0                ; left or right: the other
-        beq .x
-        lda ochoice
-        eor #1
+        lda ocan
+        bne .s3
+        lda ochoice             ; non-market: toggle 1 (LEAVE) <-> 2 (SCAN)
+        eor #3
         sta ochoice
         jmp Line2Again
+.s3     lda joyNew              ; market: cycle 0 (DOCK) -> 1 (LEAVE) -> 2 (SCAN)
+        bmi .sr
+        dec ochoice
+        bpl .sgo
+        lda #2
+        sta ochoice
+        bne .sgo
+.sr     inc ochoice
+        lda ochoice
+        cmp #3
+        bcc .sgo
+        lda #0
+        sta ochoice
+.sgo    jmp Line2Again
 .x      rts
 
 ; The kernel: the disc, a line at a time, its band's colour, and P0 (moon or

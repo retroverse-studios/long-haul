@@ -87,8 +87,17 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         jsr ChQuad
         jsr GalBlindQ           ; in the fixed slice: it keeps Y
         bcc .notbl
+        sty gx
+        ldy #SH_FLAGS
+        jsr StGet
+        ldy gx
+        and #$40
+        bne .blopn
         lda #C_SEALED
         jsr CTxtStr
+        jmp .pad
+.blopn  ldx #13                 ; "OPEN"
+        jsr CTag
         jmp .pad
 .notbl  jsr ChQuad
         sty gx                  ; the column: these use Y, and a FarCall hands Y on
@@ -315,8 +324,14 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         beq .there
         jsr ChQuad
         jsr GalBlindQ           ; in the fixed slice: it keeps Y
-        bcs .no
-        lda ga
+        bcc .chkr
+        sty gx
+        ldy #SH_FLAGS
+        jsr StGet
+        ldy gx
+        and #$40
+        beq .no
+.chkr   lda ga
         cmp crange1              ; the drive's range, + 1
         bcs .no
         lda fuel                ; in reach if the fuel is at least the distance
@@ -519,7 +534,7 @@ CTag    lda CTagTab,x
         dec t0
         bne .l
         rts
-CTagTab .byte 3,"JOB", 4,"SITE", 3,"BCN"
+CTagTab .byte 3,"JOB", 4,"SITE", 3,"BCN", 4,"OPEN"
 
 ; NwDelay: A = a quadrant: A = the days its news is old (news.inc).
         SUBROUTINE

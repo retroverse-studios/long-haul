@@ -25,7 +25,7 @@ from model import rng                    # noqa: E402
 ROM = os.path.join(ROM_DIR, "build", "longhaul.bin")
 SYM = os.path.join(ROM_DIR, "build", "longhaul.sym")
 SEED = rng.START                          # tools/galaxy.py deals this seed
-ROOM_CHART, ROOM_QUAD, ROOM_ORBIT, ROOM_PORT, ROOM_TITLE, ROOM_BRIDGE = 0, 1, 2, 3, 4, 5
+ROOM_CHART, ROOM_QUAD, ROOM_ORBIT, ROOM_PORT, ROOM_TITLE, ROOM_BRIDGE, ROOM_CARD, ROOM_SCENE = 0, 1, 2, 3, 4, 5, 6, 7
 TIER = {"sea": 0, "port": 1, "wild": 2, "edge": 3}
 KIND_TEXT = ["FAR", "MIN", "YAR", "CAP", "OUT", "FRE", "WIL", "EDG"]
 
@@ -34,7 +34,7 @@ class Rom(Lab):
     def __init__(self):
         super().__init__(ROM, SYM)
 
-    ROOM_ENDS = ("CHARTZP_END", "QUADZP_END", "ORBITZP_END", "PORTZP_END", "TITLEZP_END", "BRIDGEZP_END")
+    ROOM_ENDS = ("CHARTZP_END", "QUADZP_END", "ORBITZP_END", "PORTZP_END", "TITLEZP_END", "BRIDGEZP_END", "CARDZP_END", "SCENEZP_END")
 
     def frame(self, *a, **k):
         """A frame, and how deep the stack went in it, for the room it was in:
@@ -88,6 +88,16 @@ class Rom(Lab):
         """On the bridge screen, all 10 rows drawn."""
         return (self.z("room") == ROOM_BRIDGE and self.z("clearing") == 0
                 and self.z("bstep") == self.sym["BRIDGE_STEPS"])
+
+    def card_ready(self):
+        """On the card screen, 96x48 picture and all 4 text rows drawn."""
+        return (self.z("room") == ROOM_CARD and self.z("clearing") == 0
+                and self.z("cpic") == 12 and self.z("cstep") == self.sym["CARD_STEPS"])
+
+    def scene_ready(self):
+        """On the cut scene theater, 96x48 picture and all 4 text rows drawn."""
+        return (self.z("room") == ROOM_SCENE and self.z("clearing") == 0
+                and self.z("spic") == 12 and self.z("sstep") == self.sym["SCENE_STEPS"])
 
     def boot(self):
         self.until(self.title_ready, 200, "the title after power on")

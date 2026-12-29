@@ -1,0 +1,193 @@
+# Journal
+
+What was asked, what came back, what was turned down and why, in the order it happened. Newest at the bottom. Michael's words are shortened and tidied; where they are in quotation marks, only spelling and slips are changed. "The model" is the generative AI model in the session. This is the raw material for a `MAKING-OF.md` later.
+
+The full record of earlier sessions is kept on Michael's machine in `journal-raw/retroverse-long-haul/`, which is not in git. Entries from 2026-12-02 to 2026-12-05 and 2026-12-08 to 2026-12-13 were reconstructed from the git history (`da85194` through `bd6703f`), `SPEC.md`'s dated decision sections, and `docs/handover.md`. The 2026-12-06 session comes directly from `journal-raw/retroverse-long-haul/2877050e-2a56-465e-9316-b945d9fe77bb.jsonl`, and entries from 2026-12-13 onward come directly from the working sessions.
+
+Each entry has: **asked**, **came back**, **turned down or changed**, **decided**, **mistakes / how the build went**, **open**.
+
+---
+
+## 2026-12-02: the idea, prior art, and M0 test ROMs
+
+### 1. From Collateral to a space trader (`da85194`–`74ffab5`)
+
+**Asked.** Can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it — plot a course, watch space go by, see a world come up, then dock? Collateral's square-by-square chart played well, but felt like a board game.
+
+**Came back.** First draft of [`SPEC.md`](SPEC.md), two sheets of 2600-geometry mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`, `mocks/jump.gif`), the vendored lab kit, and [`PRIOR-ART.md`](PRIOR-ART.md) tracing what *Long Haul* shares with *Stellar Track*, *Star Raiders*, *Starmaster*, *Phaser Patrol*, *Solaris*, *Pitfall!*, *Elite*, and *SunDog*, and what is new here: news at the speed of ships across a galaxy, a blind spot where news answers from ahead, and charting that brings the news closer.
+
+**Turned down or changed.**
+
+- **Dogfight cockpit (mock-up 9).** Dropped in favour of tactical cards so the game stays turn-based and matches the Python reference model.
+- **Four alternate story outlines** (*The Last Beacon*, *The Missing Crew*, *The Frequency*, *The Inheritance*). Turned down in favour of *The Cartographer's Ghost* (with *The Last Beacon*'s followers as derelicts), because the mystery sits on the chart from minute one and turns the news-delay rule inside out.
+- **8-bit Pitfall!-style shift register.** Replaced with a 16-bit Galois register (65,535 states) because an 8-bit register repeats at 255 steps and made `A-1` and `P-16` identical.
+
+**Decided by Michael.** Name: *Long Haul*. Open world, turn-based days, 256 quadrants from a seed with 24 hand-written worlds in three tiers (ports, wild space, the edge), Concord vs Drift powers, ORRY the robot as the ship's mind and interface, the Dealer as the recurring character, fights as cards.
+
+### 2. M0: three test ROMs judged by eye (`a43e79b`–`ca707d8`)
+
+**Asked.** Prove the three hardest screens on real 2600 scanline budgets before building the full game: the jump, walking a generated galaxy, and a banded world beside text.
+
+**Came back.**
+
+1. **Test ROM 1 (the jump):** three tunnels stepped by SELECT (rainbow, grid, rays), then grey rings.
+2. **Test ROM 2 (the galaxy):** walking all 256 quadrants from the 16-bit register, first with the tunnel and then without it (stars parting, deep space, flash, star growing in).
+3. **Test ROM 3 (orbit):** a banded playfield disc beside 12 columns of text, every frame 262 lines.
+
+**Turned down or changed.**
+
+- Rainbow, grid, and ray tunnels. Michael chose grey rings ("still has the darkness of space feel as you travel"), then preferred no rings for ordinary jumps (keeping rings in reserve for special jumps).
+
+**Decided by Michael.** All three M0 test ROMs judged and accepted ("feels good", "feel different enough", "looks good"). Orbit motion noted as next: drifting bands, pulsing light, or orbiting moon.
+
+---
+
+## 2026-12-03 to 2026-12-06: M1 Python model, M2 start, and first audit
+
+### 3. M1 reference model and the Astronomy Book (`3321a64`–`4b7a2ac`)
+
+**Asked.** Build the entire game in whole-number Python as the reference the 6507 cartridge will be tested against, plus a playable atlas generator for any seed and a landing page.
+
+**Came back.** `model/` playing full games (500/500 story seeds finished at median 106 days under the initial trade rules), `tools/atlas.py` generating `docs/atlas.html`, the start of M2's galaxy chart in `rom/`, and the initial `site/` landing page.
+
+**Decided by Michael (2026-12-03).** Three ways to find a world, none forced (price colours, job/story markers, or free roaming). Chart opens as the galaxy is explored. Screen-based zoom (Chart -> Quadrant -> Orbit) rather than continuous zoom. No printed chart of the sea because it changes with the seed.
+
+### 4. Orbit motion, Audit 1, and the story's four joints (`35d3342`–`89f4afa`, from `journal-raw`)
+
+**Asked.** After a status check, Michael asked about the remaining open questions: *"I don't mind the idea of having a compatible manual/webpage/poster, but also need to play standalone. Can we vary the 'orbit' depending on the world — sometimes drifting bands, other a moon, other time pulsing light, and then some static?"* Then he called for a full project audit: *"Can we do an audit over the project — are there any plot holes, suggestions for improvements, fixes, issues?"* Finally, *"Make sure all branches are merged, I want one single clean main line"*, and *"Please create some handover notes, I'm going to test a different harness."*
+
+**Came back.**
+
+- Orbit motion settled by world kind (drifting bands for farms, pulsing light for capitals/yards/Lantern Reach, orbiting moon for free ports/outposts, still for mines/rocks), and companion rules recorded so a poster never spoils the blind spot or waypoints (`35d3342`).
+- The audit uncovered **13 confirmed bugs in the M2 ROM** (plus **3 more** found while fixing them — 16 total, fixed in `8254562`, including crashes returning from jumps, register drift, world/name/station decode bugs, wrong stored dangers, a long frame, nested far calls, reach ignoring fuel, and missing arrival stars), a log day-limit mismatch (`22763b8`), and **4 plot holes** in the main story.
+- Four story joints proposed and adopted (`89f4afa`): (1) signals going *in* are drowned while signals coming *out* arrive a day early; (2) the cartographer sent the ship out instead of scuttling it because holding the seal is a vigil they want relieved of; (3) the Concord put out Lantern Reach because it relayed tomorrow's news into Concord trade; (4) the edge needs the top drive for power against the drowned signal's drag, not jump range.
+
+**Decided by Michael (2026-12-06).**
+
+- Orbit motion varies by world kind; companions are optional and never required.
+- Fix all 16 M2 ROM bugs and lock in automated lockstep testing against `model/`.
+- Adopt all four story joints.
+- Keep one single clean `main` branch and maintain handover notes for cross-harness sessions.
+
+---
+
+## 2026-12-08 to 2026-12-12: Audit 2, M3 ports & jobs, and M4 news
+
+### 5. Audit 2, 32K expansion, and M3 worlds & ports (`5d3c6be`–`4881dc4`)
+
+**Asked.** Audit what the record and text tests could not see (the actual picture), settle M3 controls, allow trades to lose money, and build orbit, docking, trade, Halcyon Yard, and the jobs board.
+
+**Came back.** Audit 2 found and fixed **6 bugs in the picture** (`4027314`), adding `test_picture.py`. The cartridge expanded to 32K (`1e7ac6d`). M3 shipped across `420fb94`–`4881dc4`: world selection, orbit, docking, market prices that move with the ship's last 8 trades, fuel, repairs, upgrades, the port's dock picture with blinking beacon, the jobs board, road-sign 2-page text wrapping for lines past 24 characters, and the browser player on the landing page (`447b5cc`).
+
+**Turned down or changed.**
+
+- 52-digit log password shortened to 28 characters (`5d3c6be`, later replaced by SaveKey).
+- Guaranteed-profit trades changed so a bad bet on old news can lose money (`fecfba2`; model simulation shifted to 497/500 finished, median 138 days).
+- Unskippable jumps changed so Fire skips deep space ("might get annoying" after a while, `a4bc2c2`).
+- Chart dots changed from "charted" (which colour already showed) to "charted quadrant with a port" (`087bca0`).
+
+### 6. AI transparency and M4 news overlays (`1e2f866`–`bd6703f`)
+
+**Asked.** Put clear AI-use documentation in place across the repo and landing page, then build M4's news and market overlays on the chart.
+
+**Came back.** [`AI-USE.md`](AI-USE.md) and matching notices (`1e2f866`–`5ce2e07`), and M4 (`110e162`): SELECT cycling all four overlays (Chart, Danger, News Age, Market Prices as heard in background units), verified in `test_news.py`, plus [`docs/handover.md`](docs/handover.md) (`bd6703f`).
+
+---
+
+## 2026-12-13 to 2026-12-20: post-M4 architecture review (Passes 1 & 2)
+
+### 7. Reviewing headroom before M5 and Pass 1 (`be3acb3`)
+
+**Asked.** Review the game after M4 and *Last Spur*'s completion, fix known M3/M4 rough edges, and start implementing Pass 1.
+
+**Turned down or changed.**
+
+- Staying inside 32K 3E. Expanded to **64K 3E** (`SLICES = 32`) so M5–M7 cards, cut scenes, bridge, audio, and save logic never cramp the fixed slice or force nested `FAR` calls.
+- Keeping the 28-character joystick password. Settled on Port 2 SaveKey / AtariVox for M7 (full state save; works automatically in Stella and on real hardware).
+
+**Came back.** Pass 1 (`be3acb3`): 64K 3E upgrade, reclaimed 8 unused multiply ZP bytes, trimmed `cart_fixed.inc`, split port text into paired slice `SL_PTEXT`, fixed `TAKEN_P = $FFFF` period-0 job bug, made the Blind Spot shimmer with static and read `SEALED` from turn 1, fixed `SH_TANK` chart fuel readout, marked unaffordable upgrades (`NO CR`) and hid maxed ones, added `SCANNING` + 1-frame empty-hold fast path on Market overlay, and finished M3 orbit animations (orbiting moon with behind-disc occlusion + pulsing city/beacon light).
+
+**Mistakes / how the build went.**
+
+- Moving `PoStr` alone into `SL_PTEXT` added nested `FAR` overhead that caused 266-line frames in `test_port.py`; moving the entire `PoBuild` into `SL_PTEXT` eliminated the overhead.
+- Adding orbit animation variables before `jb_pd` in `orbit_zp.inc` shifted `jb_pd` onto `port_zp.inc`'s `pitem`, corrupting `test_jobs.py`; moved after `jb_d` with a compile-time `IF jb_pd + 2 > pitem` guard in `main.asm`.
+- Using `$FF` as the hidden-sprite Y sentinel in `OrbitKern` wrapped at `y = 1` (`1 - $FF = 2 < 6`); fixed with `ORB_HIDE = $80`.
+
+### 8. Pass 2: Drift routes, Lantern Reach early news, and true multi-seed (`d66a2d2`, `b17e681`)
+
+**Asked.** Commit Pass 1 and move onto Pass 2: bring Drift routes, scanner, Cinder relighting, and Lantern Reach's early news into the model and ROM, and replace the baked `$ACE1` galaxy tables with dynamic multi-seed tables.
+
+**Came back.**
+
+- `model/` updated (`d66a2d2`): Low Harbour (`B-3`) as a Drift yard selling drives and scanners, Saltmarch (`D-13`) Drift reader alternate for waypoint 5, `SCANNER` orbit scan, Cinder (`A-11`) and early Lantern Reach relighting, soft-gated `waypoint_hint` readings, and Lantern Reach `-1 day` capped early news (29 model tests pass; 492/500 story games finish, median 152 days).
+- ROM updated (`b17e681`): dynamic multi-seed `GAL_PORTMAP`, `GAL_NW_N`, `GAL_MKT`, and `GAL_SYL` built into RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`) on every new game, unrolled `NDELAY` (616 cycles worst case), `1 DAY AHEAD` news text, and `test_multiseed.py` verifying 4 distinct seeds (`$ACE1`, `$0001`, `$1234`, `$BEEF`).
+
+**Mistakes / how the build went.**
+
+- Decoding 3 worlds per unit in `GalBuild1` exceeded `OS_TIM`; changed to 1 world per unit and split `ChNewGame` stage 0.
+- `cmp #MAX_DELAY+1` in `NDELAY` left the N flag set for delays < 31, falsely triggering `bmi` on the `-1 day` (`$FF`) check; fixed with explicit `cmp #$FF / beq`.
+
+---
+
+## 2026-12-22: Pass 3, UX rethink, and M5 (Port Hub & Cards)
+
+### 9. Pass 3: Title/Options, live display switch, Bridge, and chart signposting (`37bd6b4`)
+
+**Asked.** Commit Pass 2 and implement Pass 3.
+
+**Came back.** Enabled `KIT_DISPLAY_SWITCH = 1` with live left-difficulty-switch `SCANLINES / FLICKER` toggling across all rooms (including `QuadKern` and `OrbitKern`); added Title & Options/Seed screen (`ROOM_TITLE`, `SL_TITLE`: 4-digit hex seed editor, random roll, `$ACE1` restore, `RESUME`/`NEW GAME`); added the Bridge status screen (`ROOM_BRIDGE`, `SL_BRIDGE`) reachable from Quadrant without docking; added chart signposting (`CkMarkers` pulsing dots + `JOB`/`SITE`/`BCN` cursor labels + `DISCOVERED` in `BANK_EXT`); fixed a half-line redraw bug in `ChFire`/SELECT; added `test_pass3.py` (all 9 ROM test files passing at 262 lines).
+
+**Mistakes / how the build went.**
+
+- `BrGet` ended with `ldy ga`, clobbering the Z flag of `A` so `SH_TANK == 0` displayed `/30` on Bridge; fixed with `cmp #0`.
+- Both `CStrTab` (`chtext.inc`) and `TiStrTab` (`title.inc`) crossed 255 bytes and wrapped 8-bit offsets; fixed with `CTag` / 16-bit pointers and compile-time `> 255` guards.
+- Drawing row 7 with 3 active jobs + `DrawStr` in one Bridge unit ran 265–269 lines; split into 2-phase build/draw units (`BRIDGE_TICKS = 34`).
+
+### 10. Game flow check: travel, docking, dogfights, and bar encounters
+
+**Asked.** Michael played the cartridge and asked honestly why the UX felt like it was lacking something: "Is the only way to travel via the map? ... We have a horizon ride [in *Last Spur*]. When we dock, should we make it look more like *Last Spur* where we enter a town and can enter different buildings? ... Do we ever have dog-fights in space? Any other confrontations in town — arm wrestle, bar fight — or are these a distraction or good because they can contribute to the story?"
+
+**Came back.** Two separate recommendations:
+
+- **Keep Chart + Jump for travel** (do not replace with a *Last Spur* horizon ride): Long Haul's identity is strategic 2D navigation on old news across four overlays; what was missing in space was M5's in-transit encounters, Orbit `SCAN`, and audio.
+- **Reshape Port into a 4-place *Last Spur*-style Station Hub:** instead of one 16-item flat list on one dock picture, docking lands on a Concourse with four distinct 96×64 scenes (`EXCHANGE`, `SERVICES`/`YARD`, `BAR`, `LAUNCH`) and animated lights, plus `SELECT` to jump straight back to the chart.
+- **Keep raiders as tactical cards first in M5** (revisit an optional short crosshair skirmish later only if playtesting misses arcade action), and **add story-linked bar confrontations as cards** (Drift standoff, Concord marshal check, spacer's dice wager, loose-lipped salvage pilot) rather than disconnected button-mashing mini-games.
+
+**Decided by Michael.** "Let go with the recommendation." Commit and push Pass 3 (`37bd6b4`) and start M5.
+
+### 11. M5: 4-scene Port Hub, Orbit SCAN, and Illustrated Card Room (working tree)
+
+**Came back.**
+
+- Four 96×64 Port Hub scenes (`tools/port_pic.py` -> `SL_PICS1`/`SL_PICS2`: Concourse with diegetic relay beacon, Exchange hall with ticker lamp, Services/Yard hangar with welding spark, Spaceport Bar with blinking neon sign) — moving `port_pic` out of `SL_ORBIT` also freed 814 bytes in Orbit.
+- Orbit `SCAN` (0 days, 0 fuel): shows live port prices when equipped with a Scanner (preserving `orbit_zp` via `BANK_EXT`), or ORRY wild-space clues and site discovery.
+- Illustrated 96×48 Card Room (`ROOM_CARD`, `SL_CARD`/`SL_CPICS`/`SL_CTEXT` with 3 animated card scenes): bit-exact Raiders on jump arrival (`M.raiders`, `SH_COIN`, `RAID_FIND = 160`, `PAY`/`FIGHT`, Drift rep 3 immunity, `SHIP DESTROYED`), Bar Rumours (30 CR pinning undiscovered wild sites onto the Chart), written-port story contacts (Kestrel Dealer, Ninefold witness, Meridian Scholar, Saltmarch Drift Reader), and dynamic 1/port/day bar confrontations.
+- Added `test_m5.py` and updated `test_port.py`; all 10 ROM test files passed at 262 lines, 0 bad reads/writes.
+
+**Mistakes / how the build went.**
+
+- `OrbScanClr` clobbered `X` and `A` right before `cpx #1` in `OrbitInit`, making every world read `NO PORT`; moved to the end of `OrbitInit`.
+- Returning from `ROOM_CARD` to `ROOM_QUAD` with `arrive = 1` kept `qsel` after `cbuf` overlaid `qrec_zp`; fixed by setting `arrive = 0` on return from `ROOM_CARD` and `ROOM_BRIDGE`.
+- Exchange and Yard animated lights overlapped border/hull pixels; carved clear zones in `tools/port_pic.py`.
+
+---
+
+## 2026-12-25 to 2026-12-29: M6 (the search, beacons, and endings) and the journal
+
+### 12. M6: Cut Scene Theater, dark beacons, and both endings (in progress, working tree)
+
+**Asked.** "Continue" into M6, and check whether the project has been keeping a build journal matching the studio convention.
+
+**Came back.**
+
+- Built `ROOM_SCENE` (`SL_SCENE`, `SL_SPICS1`, `SL_SPICS2`, `SL_STEXT`) with five animated 96×48 cut scenes (`Wreck`, `Beacon`, `Edge`, `Seal`, `Open`).
+- Wired wild/edge waypoints (`MARROW E-2`, `LAST LIGHT N-6`, `THRESHOLD L-3`) and dark beacon relighting (`CINDER A-11`, early & story `LANTERN REACH L-6` with exact Chebyshev radius-2 charting) into Orbit `SCAN`.
+- Unsealing `M-4..N-5` on `SH_FLAGS` bit 6 (`CHART M-4 OPEN`) opens entry into the Blind Spot finale (`SEAL` vs `OPEN` choice + voyage summary stats + return to Title).
+- Checked sibling repos (`../journal-raw/`, `last-spur`, `twenty-seven-fields`, studio `CLAUDE.md`) and created this `JOURNAL.md` at the repo root to match the studio pattern.
+
+**Mistakes / how the build went.**
+
+- `ScCountCharted` inside `ScInput` (~3,680 cycles) overran VBLANK when picking `OPEN` ending; moved to its own `TIME_LEFT 36` unit with a 16-byte nibble popcount lookup (~1,500 cycles).
+- `ScChartRadius2` running all 256 quadrants inside `OrbInput` caused 294/314-line frames, and a first 5×5 rewrite checked `cmp #1` after `TIME_LEFT 36` (which clobbers `A` via `lda INTIM`); fixed by reloading `schart` after `TIME_LEFT 16` and charting 1 row of 5 quadrants per unit (~350 cycles).
+
+**Open.** M5 and M6 are built and verified (`test_m6.py` passes all 1,597 + 508 frames at 262 lines, 0 bad reads/writes, joining the 10 passing suites for 11 total). Awaiting Michael's review before committing M5 + M6 + `JOURNAL.md`. Next: **M7 (SaveKey / AtariVox, dedicated TIA audio slice, illustrated Title screen, manual, almanac, hint book, real 2600 testing)**.

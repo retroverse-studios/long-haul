@@ -24,8 +24,14 @@ PI_DRIVE        = 11            ; Halcyon Yard's
 PI_SCANNER      = 12
 PI_JOB          = 13            ; the board's job (jobs.inc)
 PI_HELD         = 14            ; the jobs held, three
-PI_LEAVE        = 17
-PI_N            = 18
+PI_LEAVE        = 17            ; LAUNCH (Concourse)
+PI_HUB_EXCH     = 18            ; Concourse -> Exchange (pplace 1)
+PI_HUB_SERV     = 19            ; Concourse -> Services / Yard (pplace 2)
+PI_HUB_BAR      = 20            ; Concourse -> Bar (pplace 3)
+PI_RUMOUR       = 21            ; Bar -> Buy rumour (30 CR)
+PI_TALK         = 22            ; Bar -> Talk / encounter card
+PI_BACK         = 23            ; Exchange / Services / Bar -> Concourse (pplace 0)
+PI_N            = 24
 P_LEAVE         = 13            ; LEAVE's word
 PO_PRICES       = PRICES - SHIP ; offsets for StGet and StPut
 PO_IMP          = IMPACTS - SHIP
@@ -71,7 +77,10 @@ PortWork
         sta pmode
         jsr PoRight
         jmp PoRedraw
-.in     lda pstep
+.in     lda ppic
+        cmp #12
+        bcc .units
+        lda pstep
         cmp #6
         bcc .units
         jsr PoInput
@@ -79,13 +88,23 @@ PortWork
 .spell2 lda ppic
         cmp #12
         bcc .units
-        FAR PoLight, SL_JOBS
+        lda pplace
+        cmp #2
+        bcs .lt2
+        FAR PoLight1, SL_PICS1
+        jmp .units
+.lt2    FAR PoLight2, SL_PICS2
 .units  lda ppic
         cmp #12
         bcs .prices
         TIME_LEFT PIC_TICKS
         bcc .y
-        FAR PoPic, SL_JOBS
+        lda pplace
+        cmp #2
+        bcs .pc2
+        FAR PoPic1, SL_PICS1
+        rts
+.pc2    FAR PoPic2, SL_PICS2
 .y      rts
 .prices lda pstep
         cmp #5
@@ -141,23 +160,50 @@ PoPrice lda pstep
 .n      inc pstep
         rts
 
-; PoAvail: A = an item: the carry set if the port offers it. Uses Y.
+; PoAvail: A = an item: the carry set if the current Port Hub place (pplace) offers it. Uses Y.
         SUBROUTINE
-PoAvail cmp #PI_FUEL
-        bcs .other
-        adc #PO_PRICES          ; a good: if it has a price here
+PoAvail ldx pplace
+        beq .p0
+        dex
+        beq .p1
+        dex
+        beq .p2
+        ; pplace == 3 (BAR): JOB, HELD, RUMOUR, TALK, BACK
+        cmp #PI_JOB
+        bcc .no
+        beq .job
+        cmp #PI_LEAVE
+        bcc .held
+        cmp #PI_RUMOUR
+        bcs .yes
+        bcc .no
+.p0     ; pplace == 0 (CONCOURSE): LAUNCH (17), EXCHANGE (18), SERVICES (19), BAR (20)
+        cmp #PI_LEAVE
+        bcc .no
+        cmp #PI_RUMOUR
+        bcc .yes
+        bcs .no
+.p1     ; pplace == 1 (EXCHANGE): traded goods 0..4, BACK (23)
+        cmp #PI_BACK
+        beq .yes
+        cmp #PI_FUEL
+        bcs .no
+        adc #PO_PRICES
         tay
         jsr StGet
         cmp #1
         rts
-.other  cmp #PI_TANK
+.p2     ; pplace == 2 (SERVICES / YARD): FUEL (5), REPAIR (6), upgrades (7..12), BACK (23)
+        cmp #PI_BACK
+        beq .yes
+        cmp #PI_FUEL
+        bcc .no
+        cmp #PI_TANK
         bcc .yes
-        cmp #PI_LEAVE
-        bcs .yes
         cmp #PI_JOB
         bcc .up
-        bne .held
-        ldy #JO_BOARD           ; the board's job: bit 7, there and not taken
+        bcs .no
+.job    ldy #JO_BOARD           ; the board's job: bit 7, there and not taken
         jsr StGet
         asl
         rts
@@ -168,7 +214,7 @@ PoAvail cmp #PI_FUEL
         and PoBit,x
         cmp #1
         rts
-.up     tax                     ; the upgrades: at a yard, or at Halcyon Yard, and not maxed
+.up     tax                     ; the upgrades: at a yard, or at Halcyon/Low Harbour, and not maxed
         cmp #PI_DRIVE
         lda pyard
         bcs .hal
@@ -187,11 +233,9 @@ PoAvail cmp #PI_FUEL
         jsr StGet
         cmp UpMax,x
         bcs .no
-        sec
+.yes    sec
         rts
 .no     clc
-        rts
-.yes    sec
         rts
 
 ; PoRight, PoLeft: the next item the port offers, or the one before.
@@ -238,6 +282,15 @@ PoInput lda btnNew
 .r      lda pmode
         bne .amt
         lda btnNew
+        and #2                  ; SELECT in Port: undock straight to Chart
+        beq .nsel
+        ldy #SH_DOCK
+        lda #$FF
+        jsr StPut
+        lda #ROOM_CHART
+        sta nextroom
+        rts
+.nsel   lda btnNew
         bpl .stick
         jmp PoOpen
 .stick  lda joyNew
@@ -417,13 +470,28 @@ PoUpCost
         bne .t
         rts
 
-; PoOpen: fire on an item: LEAVE leaves; anything else asks how many, from
-; the most that can be done.
+; PoGoPlace: switch Port Hub place (A = 0..3), start picture copy, pick first item.
+        SUBROUTINE
+PoGoPlace
+        sta pplace
+        lda #0
+        sta ppic
+        sta pmode
+        ldx pplace
+        lda PoFirst,x
+        sta pitem
+        jsr PoAvail
+        bcs .ok
+        jsr PoRight
+.ok     jmp PoRedraw
+PoFirst .byte PI_HUB_EXCH, 0, PI_FUEL, PI_JOB
+
+; PoOpen: fire on an item: hub places switch room; LAUNCH leaves; else trade/job/bar.
         SUBROUTINE
 PoOpen  lda pitem
         cmp #PI_LEAVE
-        bne .o
-        ldy #SH_DOCK            ; LEAVE: back to the quadrant, the ship in space
+        bne .hub
+        ldy #SH_DOCK            ; LAUNCH: back to the quadrant, the ship in space
         lda #$FF
         jsr StPut
         lda #1
@@ -431,9 +499,35 @@ PoOpen  lda pitem
         lda #ROOM_QUAD
         sta nextroom
         rts
-.o      cmp #PI_JOB
+.hub    cmp #PI_HUB_EXCH
+        bne .hs
+        lda #1
+        jmp PoGoPlace
+.hs     cmp #PI_HUB_SERV
+        bne .hb
+        lda #2
+        jmp PoGoPlace
+.hb     cmp #PI_HUB_BAR
+        bne .hbk
+        lda #3
+        jmp PoGoPlace
+.hbk    cmp #PI_BACK
+        bne .o
+        lda #0
+        jmp PoGoPlace
+.o      cmp #PI_RUMOUR
+        bcs .baract
+        cmp #PI_JOB
         bcc .trade
         bne .x                  ; a job held: nothing to do
+        jmp .jobopen
+.baract sec                     ; PI_RUMOUR (21) -> A=0, PI_TALK (22) -> A=1
+        sbc #PI_RUMOUR
+        FAR CardStartBar, SL_CARD
+        lda #ROOM_CARD
+        sta nextroom
+        rts
+.jobopen
         jsr PoUsed              ; the board's job: can it be taken? Room for it,
         sta mk_t                ; and fewer than three held
         jsr PoHoldMax

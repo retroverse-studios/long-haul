@@ -4,10 +4,11 @@ Where Long Haul stands, and what to do next. Written for a fresh session.
 
 ## Where it stands
 
-All work up through Pass 2 is committed and pushed to `main`; Pass 3 is built and tested in the working tree. Recent commits:
+All work up through Pass 3 is committed and pushed to `main`; M5, M6, and `JOURNAL.md` are built and tested in the working tree. Recent commits:
 
 - `be3acb3`: Pass 1 — 64K 3E upgrade, fixed-slice trimming, `SL_PTEXT` split, M3/M4 fixes, orbit moon and pulsing beacon.
 - `d66a2d2`, `b17e681`: Pass 2 — Drift routes, scanner, Cinder & Lantern Reach `-1 day` news, multi-seed RAM banks 4–5.
+- `37bd6b4`: Pass 3 — Title/Options/Seed, live Scanlines/Flicker switch, Bridge, and chart signposting.
 
 | Milestone | State |
 | --- | --- |
@@ -16,7 +17,9 @@ All work up through Pass 2 is committed and pushed to `main`; Pass 3 is built an
 | M2, the galaxy in the ROM | Built and tested (64K 3E, multi-seed RAM banks 4–5, Title/Options, Bridge, chart signposting) |
 | M3, worlds and ports | Built and tested (orbit drift, pulsing light, moon, Low Harbour Drift yard) |
 | M4, news | Built and tested (including Lantern Reach `1 DAY AHEAD` and pulsing beacon markers) |
-| M5 to M7 | Next (`M5, people` starts next) |
+| M5, people & cards | Built and tested (4-scene Port Hub, Orbit `SCAN`, illustrated `ROOM_CARD` raiders, rumours, story contacts & bar confrontations) |
+| M6, the search | Built and tested (5 animated 96×48 cut scenes, dark beacon relighting with radius-2 charting, all 8 waypoints, Blind Spot unsealing, SEAL & OPEN endings + summary) |
+| M7, finish | Next (`SaveKey / AtariVox`, dedicated `SL_AUDIO` TIA sound, illustrated Title screen, manual, almanac, hint book, real console) |
 
 The ROM is at `rom/build/longhaul.bin` (64K, 3E). It is not in git. To rebuild it, run `make` in `rom/`.
 
@@ -58,20 +61,23 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
 
 ## Constraints to know before changing anything
 
-- **The stack & headroom (after Pass 3):** Cartridge is **64K 3E** (`SLICES = 32`), `KIT_DISPLAY_SWITCH = 1` (live `SCANLINES / FLICKER` toggle synced with left difficulty switch), 6 rooms (`ROOM_CHART = 0`, `ROOM_QUAD = 1`, `ROOM_ORBIT = 2`, `ROOM_PORT = 3`, `ROOM_TITLE = 4`, `ROOM_BRIDGE = 5`), multi-seed galaxy tables in RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`), and `DISCOVERED` site bits in RAM bank 6 (`BANK_EXT`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
+- **The stack & headroom (after M6):** Cartridge is **64K 3E** (`SLICES = 32`), 8 rooms (`ROOM_CHART = 0`, `ROOM_QUAD = 1`, `ROOM_ORBIT = 2`, `ROOM_PORT = 3`, `ROOM_TITLE = 4`, `ROOM_BRIDGE = 5`, `ROOM_CARD = 6`, `ROOM_SCENE = 7`), multi-seed galaxy tables in RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`), and M5/M6 extended state in RAM bank 6 (`BANK_EXT`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
 
   | Place | Free |
   | --- | --- |
   | Fixed slice | 30 bytes |
-  | Slice 8 (Port) / Slice 12 (`SL_PTEXT`) | 611 / 1155 bytes |
-  | Slice 10 (`SL_JOBW` + `CkMarkers`) / Slice 11 (`SL_CHTEXT`) | 1151 / 132 bytes |
+  | Slice 8 (Port) / Slice 12 (`SL_PTEXT`) | 403 / 1029 bytes |
+  | Slice 10 (`SL_JOBW` + `CkMarkers`) / Slice 11 (`SL_CHTEXT`) | 1151 / 93 bytes |
   | Slice 13 (`SL_TITLE`) / Slice 14 (`SL_BRIDGE`) | 911 / 751 bytes |
-  | Slice 3 (Quad) / Slice 7 (Orbit) | 44 / 64 bytes |
-  | Slice 9 (Jobs) / Slice 4 (Galaxy) | 64 / 0 bytes |
-  | Slice 0 (Chart) / Slice 5 (Words) / Slice 6 (Market) | 233 / 380 / 204 bytes |
-  | Empty slices in 64K | Slice 2 (2K), Slices 15–30 (32K), upper 1K of Slice 1 |
-  | Zero page (Chart / Quad / Orbit / Port) | 8 / 5 / 12 / 5 bytes |
-  | RAM banks | Bank 3 (`STATE`): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (`BANK_EXT`): 3 bytes used (`DISCOVERED`); Banks 7–31: empty |
+  | Slice 15 (`SL_PICS1`) / Slice 16 (`SL_PICS2`) | 284 / 331 bytes |
+  | Slice 17 (`SL_CARD`) / Slice 18 (`SL_CPICS`) / Slice 19 (`SL_CTEXT`) | 73 / 94 / 94 bytes |
+  | Slice 20 (`SL_SCENE`) / Slice 21 (`SL_SPICS1`) / Slice 22 (`SL_SPICS2`) / Slice 23 (`SL_STEXT`) | 870 / 94 / 711 / 729 bytes |
+  | Slice 3 (Quad) / Slice 7 (Orbit) | 6 / 134 bytes |
+  | Slice 9 (Jobs) / Slice 4 (Galaxy) | 128 / 0 bytes |
+  | Slice 0 (Chart) / Slice 5 (Words) / Slice 6 (Market) | 180 / 334 / 204 bytes |
+  | Empty slices in 64K | Slice 2 (2K), Slices 24–30 (14K), upper 1K of Slice 1 (16K+ free for M7) |
+  | Zero page (Chart / Quad / Orbit / Port) | 8 / 5 / 12 / 4 bytes |
+  | RAM banks | Bank 3 (`STATE`): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (`BANK_EXT`): `$000..$03F` used; Banks 7–31: empty |
 
 - **Shared zero page.** The market's variables (`mk_*`) share zero page with the chart's text buffer `buf`. The market work runs only while the scan and the text are idle.
 - **Time.** Every unit of work must fit inside its `TIME_LEFT` budget, or a frame runs long. Run `make test` after every change: it checks 262 lines a frame and the stack.
@@ -93,8 +99,16 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
    - Built the Bridge / Ship Status screen (`ROOM_BRIDGE = 5`, `SL_BRIDGE = 14`): reachable from Quadrant without docking (`> BRIDGE`), showing day, seed, credits, Concord rank, fuel/max, hull, hold/max, jump range, all 6 upgrades, Concord/Drift rep, cargo units, active job destinations & due days, and ORRY's 1-line lead.
    - Added chart signposting (`CkMarkers` in `SL_JOBW`, cursor tags in `SL_CHTEXT`, `DISCOVERED` 3 bytes in `BANK_EXT`): pulsing markers & line-1 labels for active job destinations (`JOB`), relay beacons (`BCN` on Chart; fast/slow pulse on News overlay), and discovered rumour/story sites (`SITE`).
    - Updated `rig.py` & `test_multiseed.py` and added `test_pass3.py` (all 9 ROM test files pass, every frame 262 lines, 0 bad reads/writes).
-4. **M5, people:** bars (with rumours that pin wild-space sites onto the chart), side quests, ORRY and the dealer, raiders as cards (and raiders as heard on the chart), rank and reputation.
-5. **M6, the search:** illustrated 96×48 cut scenes for all 8 waypoints and both endings, relighting dark beacons, Lantern Reach's early news, and the Blind Spot.
+4. **M5, people & cards — Done (2026-12-22):**
+   - Reshaped `ROOM_PORT` into a 4-place Station Hub (`CONCOURSE`, `EXCHANGE`, `SERVICES`/`YARD`, `BAR`) with four distinct 96×64 pictures and animated lights in `SL_PICS1`/`SL_PICS2` (including a diegetic Concourse relay beacon and `SELECT` shortcut straight to Chart).
+   - Added Orbit `SCAN` (`orbit.inc`) at 0 days cost: shows live port prices with the Scanner upgrade (preserving `orbit_zp` via `BANK_EXT`), or ORRY wild-space waypoint clues and site discovery.
+   - Built illustrated 96×48 Card Room (`ROOM_CARD = 6`, `SL_CARD`, `SL_CPICS`, `SL_CTEXT`): bit-exact Raiders on jump arrival (`M.raiders`, `SH_COIN`, `RAID_FIND`, `PAY`/`FIGHT`, Drift rep 3 immunity, `SHIP DESTROYED`), Bar Rumours (30 CR pinning undiscovered wild sites onto the Chart), written-port story contacts (Kestrel Dealer, Ninefold witness, Meridian Concord Scholar, Saltmarch Drift Reader), and dynamic bar confrontations (Drift standoff, Concord marshal check, spacer's dice wager, salvage pilot — 1/port/day).
+   - Updated `rig.py` & `test_port.py` and added `test_m5.py` (all 10 ROM test files pass at 262 lines, 0 bad reads/writes).
+5. **M6, the search — Done (2026-12-29):**
+   - Built illustrated Cut Scene Theater (`ROOM_SCENE = 7`, `SL_SCENE`, `SL_SPICS1`, `SL_SPICS2`, `SL_STEXT`) with 5 animated 96×48 scenes (`Wreck`, `Beacon`, `Edge`, `Seal`, `Open`).
+   - Wired dark beacon relighting (`CINDER A-11`, early & story `LANTERN REACH L-6`, 1 row/unit radius-2 charting) and wild/edge story waypoints (`MARROW E-2`, `LAST LIGHT N-6`, `THRESHOLD L-3`) into Orbit `SCAN`.
+   - Unsealed Blind Spot (`M-4..N-5` reads `OPEN` when `SH_FLAGS & $40` is set), leading into the Blind Spot choice (`SEAL` vs `OPEN`) and ending voyage summary (`DAYS`, `CR`, `RANK`, `$SEED`, `MAP`, `BCN`).
+   - Added `test_m6.py` (all 11 ROM test files pass at 262 lines, 0 bad reads/writes) and created root `JOURNAL.md` matching the RetroVerse Studios convention.
 6. **M7, finish:** Port 2 SaveKey / AtariVox full-state save, dedicated TIA audio slice (`SL_AUDIO`), `MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, and real console verification.
 
 ## Working rules
