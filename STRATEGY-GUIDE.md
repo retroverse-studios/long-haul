@@ -37,7 +37,7 @@ You do **not** need a maxed-out ship to reach the Blind Spot. Only two upgrades 
 
 ### Path B — The Free Trader / Bounty Hunter (Snowball Build)
 1. **Days 1–15:** Flip high-margin **Medicine** and **Parts** inside the Concord Core until you pass **1,500 CR**. Pair every leg with a Bar **Job** heading in the same quadrant direction.
-2. **First Refits:** Buy **Hold 1 (`400 CR`)** and **Tank 1 (`300 CR`)** first. Expanding your hold from 20 to 30 units increases profit per trip by **+50%** immediately; expanding fuel from 20 to 30 lets you cross the Drift without detouring for fuel.
+2. **First Refits:** Buy **Hold 1 (`300 CR`)** and **Tank 1 (`300 CR`)** first. Expanding your hold from 20 to 30 units increases profit per trip by **+50%** immediately; expanding fuel from 20 to 30 lets you cross the Drift without detouring for fuel.
 3. **Combat or Immunity (Pick One):**
    - **Gunship:** Fit **Shield 3 (`1,500 CR` total)** + **Gun 3 (`1,200 CR` total)**. Your combat odds jump near the 240/256 ceiling, turning every Drift raider into a free `30–90 CR` + `5–15 XP` payday.
    - **Drift Diplomat:** Push **Drift Rep to 3** (visit Drover's Cross `H-1` for `+1`, win/buy a round at Drift bars, or evade Concord checks). At Drift Rep 3, raiders **never attack you** — you can fly an unarmed cargo hauler across `D3` space in complete peace.

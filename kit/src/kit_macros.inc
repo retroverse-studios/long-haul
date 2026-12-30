@@ -32,6 +32,37 @@
         sta GRP1                ; 57 / 60
         ENDM
 
+; CLINE: colourised 96 by 80 scanline (exact Many Worlds timing, no ball cursor).
+; Reads the row's zone from ZoneOf,y and its colour from ROWCOL,x in RAM_PIC,
+; setting COLUP0 and COLUP1 in HBLANK before the six strips land at cycles 40/47/50/57
+; (even) or 43/50/53/60 (odd).
+        MAC CLINE
+        ldx ZoneOf,y            ; 4
+        lda ROWCOL,x            ; 8
+        sta COLUP0              ; 11
+        IF {7}
+        sta COLUP1              ; 14
+        ELSE
+        sta.w COLUP1            ; 15
+        ENDIF
+        lda {1},y               ; 18 / 19
+        sta GRP0                ; 21 / 22
+        lda {2},y               ; 25 / 26
+        sta GRP1                ; 28 / 29
+        ldx {5},y               ; 32 / 33
+        IF {7}
+        nop
+        nop                     ; 36
+        ENDIF
+        lda {3},y               ; 37 / 40
+        sta GRP0                ; 40 / 43
+        lda {4},y               ; 44 / 47
+        sta GRP1                ; 47 / 50
+        stx GRP0                ; 50 / 53
+        lda {6},y               ; 54 / 57
+        sta GRP1                ; 57 / 60
+        ENDM
+
 ; PAIRROW: one row of two characters, g1 on the left, g2 on the right,
 ; from font table {1}, written at (wp),y; then up a row.
         MAC PAIRROW

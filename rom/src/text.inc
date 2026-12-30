@@ -448,7 +448,7 @@ QuBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
         jsr TxtStr
         jmp .pad
 
-.l2     lda qr_flags        ; the world chosen, or the chart; then the danger
+.l2     lda qr_flags        ; the world chosen and its danger; or the chart, or the bridge
         and #4
         beq .m
         jmp .pad                ; static: nothing to say of it, a blank line
@@ -461,11 +461,20 @@ QuBuild lda qlstate             ; the window: lfrom to lend, tptr = qbuf - lfrom
         bcc .wld
         bne .brg
         lda #S_CHART
-        jsr TxtStr
-        jmp .sp
+        beq .way                ; (it is 0)
 .brg    lda #S_BRIDGE
+.way    jsr TxtStr
+        lda qr_danger           ; a way out, not a world: the danger in words, if there is any
+        beq .pad
+        lda #' 
+        jsr TxtPut
+        lda #S_DANGER
         jsr TxtStr
-        jmp .sp
+        lda #' 
+        jsr TxtPut
+        lda qr_danger
+        jsr TxtU8
+        jmp .pad
 .wld    sta qj
         jsr TxtName
         sty tcol                ; what follows the name may turn a page

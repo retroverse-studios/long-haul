@@ -3,6 +3,7 @@
 ;   Channel 0: one-shot SFX triggered via `lda #SFX_* / FAR AudioPlay, SL_AUDIO`.
 ;   Channel 1: subtle ambient layer:
 ;     - ROOM_QUAD during jump (phase < P_CRUISE): warp engine hum -> flash -> wind-down
+;     - ROOM_RINGS: a roar that rises to the flash
 ;     - ROOM_TITLE (tmode == 0): slow lonely deep-space ostinato
 ;     - everywhere else: silent
 ;
@@ -73,7 +74,13 @@ AudioColdInit
         iny
         lda #BANK_EXT
         jsr BankWr              ; EXT_MUTE = 0 (Sound ON by default)
-        rts
+        lda #>(LH_OK+$F400)     ; and there is no voyage to report
+        sta tptr+1
+        lda #<(LH_OK+$F400)
+        sta tptr
+        tay
+        lda #RAM_LGH
+        jmp BankWr
 
 ; AudioTick: called once per frame in Overscan (after Work).
 ; Uses only scratch ZP (mw, tptr, t0).
@@ -126,6 +133,9 @@ AudioTick
         beq .quad
         cmp #ROOM_TITLE
         beq .title
+        cmp #ROOM_RINGS
+        bne .ch1off
+        jmp .rings
 .ch1off lda #0
         sta AUDV1
         rts
@@ -206,6 +216,38 @@ AudioTick
         lsr
         lsr                     ; 0..2
         eor #3                  ; 3..1 gentle decay
+        sta AUDV1
+        rts
+
+.rings  lda #8                  ; ROOM_RINGS: a roar that rises to the flash
+        sta AUDC1
+        lda rtime
+        cmp #RING_FRAMES
+        bcs .rfl
+        lsr
+        lsr
+        lsr
+        lsr                     ; 0-9
+        eor #$FF
+        sec
+        adc #28
+        sta AUDF1
+        lda rtime
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr                     ; 0-2
+        clc
+        adc #4
+        sta AUDV1
+        rts
+.rfl    lda #3
+        sta AUDF1
+        lda #RING_FRAMES+15     ; the flash: loud, and fading
+        sec
+        sbc rtime
         sta AUDV1
         rts
 

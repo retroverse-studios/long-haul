@@ -1,6 +1,8 @@
 # Long Haul
 
-A space trader for the Atari 2600: M0 through M7 are built and verified on a 64K 3E cartridge (`SPEC.md`, "Milestones"), with 12 automated ROM test suites locked to 262 scanlines. The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
+A space trader for the Atari 2600: M0 through M7 are built and verified on a 64K 3E cartridge (`SPEC.md`, "Milestones"), with 16 automated ROM test suites locked to 262 scanlines. The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
+
+**Play it, and the documents as pages:** https://long-haul.retroverse.studio/
 
 **Companion Pack:** [`MANUAL.md`](MANUAL.md) · [`COMPANION-BOOK.md`](COMPANION-BOOK.md) (*The Concord Shipping Almanac*) · [`HINT-BOOK.md`](HINT-BOOK.md) (*ORRY's Sealed Hint Book*) · [`STRATEGY-GUIDE.md`](STRATEGY-GUIDE.md) (*Captain's Strategy Guide & Worked Voyages*) · [`MAKING-OF.md`](MAKING-OF.md) · [`JOURNAL.md`](JOURNAL.md) · [`AI-USE.md`](AI-USE.md)
 
@@ -94,14 +96,16 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
   - **Dark beacon relighting:** `CINDER` (`A-11`) and `LANTERN REACH` (`L-6`, early or on the spine) relight for 2 parts, charting every non-blind quadrant within radius 2 and activating Lantern Reach's `1 DAY AHEAD` early news;
   - **All 8 waypoints & Cut Scene Theater:** five animated 96×48 cut scenes (`Wreck`, `Beacon`, `Edge`, `Seal`, `Open`) for `MARROW`, `LANTERN REACH`, `CINDER`, `LAST LIGHT`, `THRESHOLD`, and both Blind Spot endings (`SEAL` or `OPEN`) with final voyage stats;
   - **Blind Spot unsealing:** completing `THRESHOLD` (`L-3`) unseals `M-4..N-5` on the Chart (`CHART M-4 OPEN`) so the ship can enter the finale.
-- **M7, finish** (`rom/`): built and tested (`test_m7.py`; all 12 ROM test suites pass at 262 scanlines):
+- **M7, finish** (`rom/`): built and tested (`test_m7.py`; all 12 ROM test suites passed at 262 scanlines when it was done):
   - **Illustrated Title Screen & In-Game Options (`SL_TPIC`, `SL_TITLE`):** 96×40 pixel-art `LONG HAUL` freighter/horizon banner with twinkling relay beacon, live status strip (`$ACE1 SCAN SFX ON`), `SET OUT` / `RESUME` / `NEW GAME` / `LOAD GAME` / `OPTIONS`, 4-digit hex seed editor, random seed roll, Almanac `$ACE1` restore, live `SCANLINES / FLICKER` toggle, and live `SOUND ON / OFF` toggle;
   - **Pure 60 Hz TIA Audio (`SL_AUDIO`):** 2-channel sound engine with warp hum (deep-space drone, flash burst, decelerating arrival wind-down), quiet Title cosmic ostinato, docking chime, trade/upgrade/job blips, menu ticks, raider klaxon, beacon ignition chord, ORRY telemetry chirps, ending fanfare, and SaveKey data chime — all silenced cleanly by `SOUND OFF`;
   - **Port 2 SaveKey / AtariVox (`SL_SAVE`):** full 128-byte voyage save/load over open-drain 24LC256 I2C at EEPROM `$3100..$317F` (`SAVE` on Bridge, `LOAD GAME` on Title, rebuilding multi-seed `BANK_GAL`/`BANK_NAMES` on load);
   - **Wild Site Discovery Rewards & Emergency Tow:** all 11 non-spine written wild/edge worlds grant one-time illustrated Orbit `SCAN` rewards (`EXT_VISITED`), and hitting 0 fuel in a portless quadrant triggers Concord Emergency Tow (`-50 CR`, `+5 days`, back to Tollgate with 6 fuel) or a clean `STRANDED` ending;
   - **Companion Pack & Trailer:** `MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, `STRATEGY-GUIDE.md` (with two real simulated voyages from `model/sim.py`), `MAKING-OF.md`, and refreshed `site/trailer/long-haul.mp4`.
 
-Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the second (2026-12-08) found six in its picture, which the tests of the record and the text could not see. All are fixed, and `rom/tests/test_picture.py` now checks the picture's variables and the chart's dots. The ship's log became 28 characters on 2026-12-08 (`SPEC.md`, "The ship's log").
+- **After M7** (`rom/`, 2026-12-30): colour a row at a time on every screen; `CHARTING THE GALAXY` and a quicker start; `HOW TO PLAY` with a code for the manual (`SL_HOW`); the star that shrinks on leaving, and rings into the Blind Spot (`SL_JUMP`); the ledger and the voyage report (`SL_LOG`, `SL_CODE`, `SL_MESS`), whose page is in the `reports` repo.
+
+Three audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the second (2026-12-08) found six in its picture, which the tests of the record and the text could not see. The third (2026-12-30) found two: text that broke up in the jump's flash, and one odd frame that only shows when memory is not clear at power on, so `test_random_ram.py` now starts with rubbish in it. All are fixed, and `rom/tests/test_picture.py` now checks the picture's variables and the chart's dots. The ship's log became 28 characters on 2026-12-08 (`SPEC.md`, "The ship's log").
 
 ### Running it
 
@@ -111,8 +115,10 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
-| ROM against the model (twelve files) | `make test` | `rom/` |
+| ROM against the model (sixteen files) | `make test` | `rom/` |
 | Frame timing and screenshots | `make check` | `rom/` |
+| The report's edition | `python3 tools/report.py check` | `rom/` |
+| The site's documents, from the markdown | `node ../landing-kit/pages.mjs`, then `... check` | the root |
 | Play it | `stella -type 3E -rc savekey build/longhaul.bin` | `rom/` |
 | The atlas of a seed (`docs/atlas.html`) | `python3 tools/atlas.py --seed N --out FILE` | the root |
 
@@ -143,7 +149,7 @@ Tools: `dasm` and `stella` from Homebrew, `node`, `python3`. Expect `make test` 
 ### Known and not yet fixed
 
 - **The 260-line frame at start-up.** The checker sees it at frame 51; the kit's own emulator sees 262 on every frame, so `make test` cannot. The cause is not found.
-- **Zero-page & slice headroom (64K 3E):** After Pass 2, the 8 unused multiply ZP bytes (`pSL..pDH`) are reclaimed when `KIT_NO_MULTIPLY = 1` (leaving 12/9/16/9 bytes free in Chart/Quad/Orbit/Port), the fixed slice has **105 bytes** free, Port (Slice 8) has **607 bytes** free (`SL_PTEXT` Slice 12 has 1155 B), `SL_JOBW` (Slice 10) has **1539 bytes** free, `SL_CHTEXT` (Slice 11) has **460 bytes** free, `SL_RULES` (Slice 4) is full (0 B free), and Slices 2 and 13–30 plus RAM banks 6–31 are empty.
+- **Zero-page & slice headroom (64K 3E):** After Pass 2, the 8 unused multiply ZP bytes (`pSL..pDH`) are reclaimed when `KIT_NO_MULTIPLY = 1` (leaving 12/9/16/9 bytes free in Chart/Quad/Orbit/Port), the fixed slice has **105 bytes** free, Port (Slice 8) has **607 bytes** free (`SL_PTEXT` Slice 12 has 1155 B), `SL_JOBW` (Slice 10) has **1539 bytes** free, `SL_CHTEXT` (Slice 11) has **460 bytes** free, `SL_RULES` (Slice 4) is full (0 B free). That was after Pass 2: `docs/handover.md` has the table as it is now.
 - **Multi-seed RAM banks 4–5:** `BANK_GAL` (RAM bank 4: `GAL_PORTMAP`, `GAL_NW_N`, `GAL_MKT`) and `BANK_NAMES` (RAM bank 5: `GAL_SYL`) are built dynamically on new game for any 16-bit seed (defaulting to `$ACE1`), replacing the baked `$ACE1` tables.
 - **Chart gotchas:** `mk_*` shares zero page with `buf` (market work runs only while scan and text are idle), and `ChQuad` overwrites `X`.
 - **Text has no time to spare.** Half a quadrant line with a word moved to page two takes up to 2,870 cycles of the 2,944 it is given; a quarter of a job line up to 3,410 of 3,456 (at the largest day numbers). The tests check both.

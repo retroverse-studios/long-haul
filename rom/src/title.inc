@@ -7,9 +7,10 @@
 ; Title (tmode = 0):
 ;   Top 40 rows: illustrated freighter/horizon/LONG HAUL banner + twinkling beacon.
 ;   Bottom 40 rows (Y = 42, 50, 58, 66, 74):
-;     Row 0: status strip ($ACE1 SCAN SFX ON) or SaveKey load feedback.
-;     Fresh launch (hasgame = 0): SET OUT, LOAD GAME, OPTIONS (+ control hint).
-;     After RESET (hasgame != 0): RESUME, NEW GAME, LOAD GAME, OPTIONS.
+;     Fresh launch (hasgame = 0): a status strip ($ACE1 SCAN SFX ON), then
+;     SET OUT, LOAD GAME, OPTIONS, HOW TO PLAY.
+;     After RESET (hasgame != 0): RESUME, NEW GAME, LOAD GAME, OPTIONS, HOW TO PLAY.
+;     How a load goes is said in the LOAD GAME row itself.
 ;
 ; Options (tmode = 1):
 ;   Full-screen 8 rows (Y = 4, 14, 24, 34, 44, 54, 64, 72):
@@ -35,9 +36,27 @@ TitleInit
         sta seed
         lda #SEED_HI
         sta seed+1
-.hs     lda #0
-        sta tmode
+.hs     lda #0                  ; the last voyage's report, if there is one and no other under way
+        sta trep
+        sta mw
+        lda #>$F000
+        sta mw+1
+        lda hasgame
+        bne .nr
+        ldy #LH_OK
+        lda #RAM_LGH
+        jsr BankRd
+        cmp #$A5
+        bne .nr
+        ldy #LH_END
+        lda #RAM_LGH
+        jsr BankRd
+        beq .nr
+        inc trep
+.nr     lda trep                ; and SET OUT chosen, all the same
         sta tsel
+        lda #0
+        sta tmode
         sta tdig
         sta tstep
         sta tpic                ; copy 12 columns of TitlePic (kit already cleared RAM_PIC)
@@ -45,6 +64,9 @@ TitleInit
         sta tmsg
         lda flicker
         sta tflick
+        lda #PAL_TITLE
+        FAR PalLoad, SL_TPIC
+        FAR PalTitleHi, SL_TPIC
         rts
 
 ; A = 0 in spell 1 (fresh input), 1 in spell 2.
@@ -149,15 +171,20 @@ TiLoadStep
         bne .errbd
         inc tsk
         rts
-.unp    sec
+.unp    cmp #50
+        bcs .ledger
+        sec
         sbc #41                 ; 0 = StClear, 1..8 = chunks 0..7
         FAR SkUnpackChunk, SL_SAVE
         inc tsk
-        lda tsk
-        cmp #50
-        bcc .x
-        lda #0
+.x      rts
+.ledger bne .goods
+        inc tsk
+        FAR LgLoad, SL_LOG      ; and a ledger from here on
+        rts
+.goods  lda #0
         sta tsk
+        FAR LgGoods, SL_LOG
         lda #SFX_SAVE
         jsr TiSfx
         lda #ROOM_CHART
@@ -172,7 +199,6 @@ TiLoadStep
         sta tstep               ; redraw row 0..4
         lda #SFX_ERR
         jmp TiSfx
-.x      rts
 
 TiSfx   FAR AudioPlay, SL_AUDIO
         rts
@@ -187,15 +213,17 @@ TiInput lda tmode
         lsr                     ; RESET on Title: start or resume immediately
         bcc .tnr
         lda hasgame
-        bne .tresume
-        jmp .tnew
+        beq .tnew1
+        jmp .tresume
+.tnew1  jmp .tnew
 .tnr    lda btnNew
         bmi .tfire
         lda joyNew
         and #$30                ; down ($20) or up ($10)
         beq .tx
-        ldx #3                  ; 3 items (hasgame=0) or 4 items (hasgame!=0)
+        ldx #4                  ; 4 items, or 5 with RESUME, or the last voyage's report
         lda hasgame
+        ora trep
         beq .tmax
         inx
 .tmax   stx t0
@@ -217,21 +245,41 @@ TiInput lda tmode
 .tred   lda #0
         sta tmsg
         sta tstep
+        FAR PalTitleHi, SL_TPIC
         lda #SFX_TICK
         jmp TiSfx
 .tx     rts
-.tfire  lda tsel
-        bne .tf1
-        lda hasgame
-        bne .tresume
-.tnew   lda #SFX_TRADE
+.tfire  jsr TiRow               ; the row chosen: 0 RESUME, 1 SET OUT or NEW GAME, 2 LOAD GAME,
+        tax                     ; 3 OPTIONS, 4 HOW TO PLAY
+        beq .tresume
+        dex
+        beq .tnew
+        dex
+        beq .tload
+        dex
+        beq .topt
+        lda #SFX_TICK
+        jsr TiSfx
+        lda #ROOM_HOW
+        sta nextroom
+        rts
+.tnew   FAR LgNew, SL_LOG       ; an empty ledger (log.inc)
+        lda #SFX_TRADE
         jsr TiSfx
         lda #$FF                ; SET OUT / NEW GAME
         sta newgame
         lda #ROOM_CHART
         sta nextroom
         rts
+.treport
+        lda #SFX_TICK
+        jsr TiSfx
+        lda #ROOM_CODE
+        sta nextroom
+        rts
 .tresume
+        lda hasgame
+        beq .treport
         lda #SFX_TRADE
         jsr TiSfx
         lda #0                  ; RESUME: keep ship/galaxy state intact
@@ -239,17 +287,10 @@ TiInput lda tmode
         lda #ROOM_CHART
         sta nextroom
         rts
-.tf1    cmp #1
-        bne .tf2
-        lda hasgame
-        bne .tnew               ; item 1 when hasgame!=0 is NEW GAME
-        jmp .tload              ; item 1 when hasgame==0 is LOAD GAME
-.tf2    cmp #2
-        bne .topt
-        lda hasgame
-        bne .tload              ; item 2 when hasgame!=0 is LOAD GAME
 .topt   lda #SFX_TICK
         jsr TiSfx
+        lda #PAL_OPTIONS
+        FAR PalLoad, SL_TPIC
         lda #1                  ; OPTIONS: clear all 80 rows (tpic 0..23) then draw 8 rows
         sta tmode
         lda #0
@@ -300,14 +341,17 @@ TiInput lda tmode
         ldx tsel
         beq .odig               ; item 0: move hex digit cursor
         cpx #3
-        beq .odisp              ; item 3: toggle display mode
-        cpx #4
-        beq .osnd               ; item 4: toggle sound ON/OFF
-        cpx #5
+        bne .ol4
+        jmp .odisp              ; item 3: toggle display mode
+.ol4    cpx #4
+        bne .ol5
+        jmp .osnd               ; item 4: toggle sound ON/OFF
+.ol5    cpx #5
         bne .ox
         lda joyNew
         and #$40                ; left on BACK returns to Title
-        bne .oback
+        beq .ox
+        jmp .oback
 .ox     rts
 .odig   lda joyNew
         bmi .odigr
@@ -326,10 +370,12 @@ TiInput lda tmode
         sta tstep
         rts
 .ofire  ldx tsel
-        beq .oinc               ; 0: increment selected seed nibble
-        dex
-        beq .oroll              ; 1: roll random seed
-        dex
+        bne .of1
+        jmp .oinc               ; 0: increment selected seed nibble
+.of1    dex
+        bne .of2
+        jmp .oroll              ; 1: roll random seed
+.of2    dex
         beq .oalm               ; 2: Almanac $ACE1
         dex
         beq .odisp              ; 3: toggle scanlines/flicker
@@ -343,6 +389,9 @@ TiInput lda tmode
         sta tstep
         sta tpic
         sta tmsg
+        lda #PAL_TITLE
+        FAR PalLoad, SL_TPIC
+        FAR PalTitleHi, SL_TPIC
         rts
 .odisp  lda flicker
         eor #1
@@ -490,33 +539,51 @@ TiDrawHalf
 .yd     sta trow
         jmp DrawStr
 
+; TiRow: A = the title's row that is chosen, 0-4: with no game to go back to
+; there is no RESUME, and row 0 is the status strip, or VOYAGE REPORT.
+        SUBROUTINE
+TiRow   lda hasgame
+        ora trep
+        cmp #1                  ; the carry: a game
+        lda tsel
+        bcs .g
+        adc #1
+.g      rts
+
 ; TiBuildTitle: X = row 0..4 (below the 96x40 illustrated banner).
         SUBROUTINE
 TiBuildTitle
+        stx r2
         txa
-        beq .r0
-        dex
-        beq .r1
-        dex
-        beq .r2
-        dex
-        beq .r3
-        ; Row 4: hint (hasgame=0) or item 3 OPTIONS (hasgame!=0)
-        lda hasgame
-        bne .r4o
-        lda #TS_HELP1
-        jmp TiStr
-.r4o    lda #3
-        jsr TiArrow
-        lda #TS_OPTIONS
-        jmp TiStr
-.r0     ; Row 0: SaveKey message OR status strip "$ACE1  SCAN  SFX ON"
+        ora hasgame
+        ora trep
+        beq .strip              ; the first row, and no game to go back to
+        jsr TiRow
+        ldx #' 
+        cmp r2
+        bne .sp
+        ldx #'>
+.sp     txa
+        jsr TxtPut
+        lda #' 
+        jsr TxtPut
+        ldx r2
+        cpx #2                  ; LOAD GAME: or how the loading goes
+        bne .word
         lda tmsg
-        beq .r0st
+        beq .word
         clc
         adc #TS_LOADING-1
         jmp TiStr
-.r0st   lda #'$
+.word   lda hasgame
+        beq .none
+        txa
+        clc
+        adc #5
+        tax
+.none   lda TiRowStr,x
+        jmp TiStr
+.strip  lda #'$                 ; "$ACE1  SCAN  SFX ON"
         jsr TxtPut
         jsr TiHexSeed
         lda #' 
@@ -532,30 +599,8 @@ TiBuildTitle
         lda #TS_SHSFX
         jsr TiStr
         jmp TiSndWord
-.r1     lda #0                  ; item 0: SET OUT or RESUME
-        jsr TiArrow
-        lda hasgame
-        bne .res
-        lda #TS_SETOUT
-        jmp TiStr
-.res    lda #TS_RESUME
-        jmp TiStr
-.r2     lda #1                  ; item 1: LOAD GAME (hasgame=0) or NEW GAME (hasgame!=0)
-        jsr TiArrow
-        lda hasgame
-        bne .ng
-        lda #TS_LOAD
-        jmp TiStr
-.ng     lda #TS_NEWGAME
-        jmp TiStr
-.r3     lda #2                  ; item 2: OPTIONS (hasgame=0) or LOAD GAME (hasgame!=0)
-        jsr TiArrow
-        lda hasgame
-        bne .ld2
-        lda #TS_OPTIONS
-        jmp TiStr
-.ld2    lda #TS_LOAD
-        jmp TiStr
+TiRowStr .byte TS_REPORT, TS_SETOUT, TS_LOAD, TS_OPTIONS, TS_HOW
+        .byte TS_RESUME, TS_NEWGAME, TS_LOAD, TS_OPTIONS, TS_HOW
 
 ; TiBuildOpt: X = row 0..7.
         SUBROUTINE
@@ -695,7 +740,7 @@ TS_RESUME  = 1
 TS_NEWGAME = 2
 TS_LOAD    = 3
 TS_OPTIONS = 4
-TS_HELP1   = 5
+TS_HOW     = 5
 TS_OPTHDR  = 6
 TS_SEEDHEX = 7
 TS_ROLL    = 8
@@ -713,13 +758,14 @@ TS_SHSFX   = 19
 TS_LOADING = 20
 TS_NOSK    = 21
 TS_NOSAVE  = 22
+TS_REPORT  = 23
 
 TS0     .byte 7,"SET OUT"
 TS1     .byte 6,"RESUME"
 TS2     .byte 8,"NEW GAME"
 TS3     .byte 9,"LOAD GAME"
 TS4     .byte 7,"OPTIONS"
-TS5     .byte 24,"UP/DN MOVE       FIRE OK"
+TS5     .byte 11,"HOW TO PLAY"
 TS6     .byte 20,"    OPTIONS AND SEED"
 TS7     .byte 11,"SEED HEX  $"
 TS8     .byte 16,"ROLL RANDOM SEED"
@@ -737,12 +783,13 @@ TS19    .byte 6,"  SFX "
 TS20    .byte 18,"LOADING SAVEKEY..."
 TS21    .byte 20,"NO SAVEKEY IN PORT 2"
 TS22    .byte 19,"NO VALID SAVE FOUND"
+TS23    .byte 13,"VOYAGE REPORT"
 
 TiStrLo
         .byte <TS0, <TS1, <TS2, <TS3, <TS4, <TS5, <TS6, <TS7
         .byte <TS8, <TS9, <TS10, <TS11, <TS12, <TS13, <TS14, <TS15
-        .byte <TS16, <TS17, <TS18, <TS19, <TS20, <TS21, <TS22
+        .byte <TS16, <TS17, <TS18, <TS19, <TS20, <TS21, <TS22, <TS23, <TS23
 TiStrHi
         .byte >TS0, >TS1, >TS2, >TS3, >TS4, >TS5, >TS6, >TS7
         .byte >TS8, >TS9, >TS10, >TS11, >TS12, >TS13, >TS14, >TS15
-        .byte >TS16, >TS17, >TS18, >TS19, >TS20, >TS21, >TS22
+        .byte >TS16, >TS17, >TS18, >TS19, >TS20, >TS21, >TS22, >TS23, >TS23

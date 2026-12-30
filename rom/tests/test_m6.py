@@ -178,10 +178,12 @@ def test_beacons_and_waypoints(r):
     r.append((lab.text(48) == as_seen("THE SEAL HOLDS - FIN".ljust(24))
               and "$ACE1" in lab.text(64) and "BCN 6/6" in lab.text(72),
               f"SEAL summary: \"{lab.text(48).strip()}\" | \"{lab.text(64).strip()}\" | \"{lab.text(72).strip()}\""))
-    lab.press(fire=True)  # return to fresh Title
+    lab.press(fire=True)  # the report, and from there a fresh Title
+    lab.until(lab.code_ready, 400, "the report")
+    lab.press(fire=True)
     lab.until(lab.title_ready, 200, "Title after SEAL ending")
     r.append((lab.z("room") == ROOM_TITLE and lab.z("hasgame") == 0,
-              "SEAL ending returns cleanly to fresh Title (hasgame=0)"))
+              "SEAL ending: the report, and then a fresh Title (hasgame=0)"))
     lab.finish(r)
 
 
@@ -209,9 +211,11 @@ def test_open_ending(r):
     r.append((lab.text(48) == as_seen("TOMORROW IS OPEN - FIN".ljust(24)) and "BCN 4/6" in lab.text(72),
               f"OPEN summary: \"{lab.text(48).strip()}\" | \"{lab.text(72).strip()}\""))
     lab.press(fire=True)
+    lab.until(lab.code_ready, 400, "the report")
+    lab.press(fire=True)
     lab.until(lab.title_ready, 200, "Title after OPEN ending")
     r.append((lab.z("room") == ROOM_TITLE and lab.z("hasgame") == 0,
-              "OPEN ending returns cleanly to fresh Title (hasgame=0)"))
+              "OPEN ending: the report, and then a fresh Title (hasgame=0)"))
     lab.finish(r)
 
 

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prior art and inspiration · Long Haul for the Atari 2600</title>
+<meta name="description" content="Long Haul combines ideas from earlier games into an open world on the Atari 2600. This file names those games, says what Long Haul takes from each and what it does differently, and says what we…">
+<meta name="theme-color" content="#060910">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060910'/%3E%3Ccircle cx='17' cy='16' r='9' fill='%2348a856'/%3E%3Crect x='8' y='13' width='18' height='6' fill='%2364b8f0'/%3E%3Ccircle cx='17' cy='16' r='9' fill='none' stroke='%23060910' stroke-width='2'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23f0b840'/%3E%3Crect x='25' y='24' width='2' height='2' fill='%23eef0e8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-prior-art">
+<div class="bands thin"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./">Long Haul</a>
+  <nav aria-label="Main">
+    <a href="./#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="almanac.html">Almanac</a>
+    <a href="strategy-guide.html">Strategy</a>
+    <a href="hint-book.html">Hints</a>
+  </nav>
+</div></header>
+<div class="doc-head">
+  <h1>Prior art and inspiration</h1>
+  
+</div>
+<main class="doc-wrap">
+  
+  <article class="doc">
+<p>Long Haul combines ideas from earlier games into an open world on the Atari 2600. This file names those games, says what Long Haul takes from each and what it does differently, and says what we claim is new and what we do not. Written 2026-12-02 from Michael's research and ours. It should be updated whenever a new precedent turns up.</p>
+<p><strong>How we borrow.</strong> Ideas and mechanics, credited here. No code, names, text, art or maps from these games. Two of the sources are open (Space Trader under the GPL, TWClone under GPL-2.0); we have not used their code, and would only do so under their licences.</p>
+<h2 id="on-the-atari-2600">On the Atari 2600</h2>
+<p>The galactic chart, the warp between quadrants and docking are not new on this console. Long Haul shares them with these games:</p>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Year</th>
+<th>What it shares with Long Haul</th>
+<th>What is different here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stellar Track (Atari for Sears)</td>
+<td>1981</td>
+<td>A text-based Star Trek on the 2600. A 6 by 6 galaxy map that starts empty and fills in as quadrants are scanned. The closest precedent for charting, and for a bridge made of text</td>
+<td>Charting here also lights beacons and makes the news fresher. The galaxy is generated, 16 by 16, and traded in</td>
+</tr>
+<tr>
+<td>Star Raiders (Atari, 2600 port)</td>
+<td>1982</td>
+<td>A galactic chart and hyperwarp between sectors. Played with the 12-key Video Touch Pad</td>
+<td>No trade, no news. The fight is real time there, a card here</td>
+</tr>
+<tr>
+<td>Starmaster (Activision)</td>
+<td>1982</td>
+<td>A galactic chart, warp, and docking at starbases</td>
+<td>The same</td>
+</tr>
+<tr>
+<td>Phaser Patrol (Arcadia/Starpath, Supercharger)</td>
+<td>1982</td>
+<td>A 6 by 6 sector map, mostly unknown at the start, for mystery. The left difficulty switch flips between map and combat</td>
+<td>Exploration is the game here, not a backdrop to combat</td>
+</tr>
+<tr>
+<td>Solaris (Atari)</td>
+<td>1986</td>
+<td>Hyperwarp from quadrant to quadrant; a quadrant can turn hostile</td>
+<td>The same</td>
+</tr>
+<tr>
+<td>Pitfall! (Activision, David Crane)</td>
+<td>1982</td>
+<td>Not a space game: the technique. 255 screens made by an 8-bit shift register, nothing stored. Long Haul's quadrants are made the same way</td>
+<td>A galaxy instead of a jungle, and 16 bits so no two quadrants repeat</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Homebrew.</strong> More than a hundred 2600 homebrews have been released since 1995. We found no space trader with a generated galaxy among them.</p>
+<p><strong>The AtariAge thread "Elite on Atari VCS 2600"</strong> (July 2022 to February 2024; Michael read it). No game was built. It began with a fan-made advert for Elite on the 2600 "from 1978", which its poster knew to be a fake (Elite came out in 1984). What the thread does hold:</p>
+<ul>
+<li>Thomas Jentzsch made an Elite graphics demo for the 2600 more than a decade earlier: impressive, but slow, as the 6507 spends most of its time drawing. Darrell Spice, Jr. (SpiceWare) said a full Elite could be done with the Harmony's ARM chip as a coprocessor.</li>
+<li>In January 2024, Living Room Arcade suggested Elite as menu choices: at a starbase (cantina, library, repairs, parts, cargo, leave) and on the way, when a pirate comes (ignore, hail, outrun, evade, hide in a nebula, attack). That is close to Long Haul's cards for encounters and its ports. In February 2024 they suggested a 2D Elite over many screens, perhaps 8 by 8.</li>
+<li>Ian Bell's Text Elite, the trading alone in text, came up as the precedent for that.</li>
+</ul>
+<p>So the idea of Elite's sandbox on the 2600, played through choices rather than 3D, has been suggested in public, and we credit that thread for it. Long Haul arrived at cards from Collateral, not from the thread, but the thread was there first. It also shows people want such a game.</p>
+<h2 id="beyond-the-2600">Beyond the 2600</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What Long Haul takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Star Trader (Dave Kaufman, People's Computer Company, 1974)</td>
+<td>The space trading game itself: a map of star systems, buy low, sell high</td>
+</tr>
+<tr>
+<td>The Star Trek text games (from 1971, and BSD's <code>trek</code>)</td>
+<td>The bridge: a quadrant map beside a status block, in one colour</td>
+</tr>
+<tr>
+<td>Free Trader (Avalon Hill)</td>
+<td>A lone merchant against the galaxy, with no safety net</td>
+</tr>
+<tr>
+<td>Elite (Ian Bell and David Braben, 1984)</td>
+<td>A galaxy made from a seed, never stored; trading, rank. Its algorithm is documented at bbcelite.com</td>
+</tr>
+<tr>
+<td>Text Elite (Ian Bell)</td>
+<td>Elite's trading alone, in text: the sandbox without the 3D</td>
+</tr>
+<tr>
+<td>Trade Wars (from 1984)</td>
+<td>Numbered sectors, ports that buy and sell, a ship's computer that plots the course</td>
+</tr>
+<tr>
+<td>SunDog: Frozen Legacy (FTL, 1984)</td>
+<td>Planets, trade, the ship's panels</td>
+</tr>
+<tr>
+<td>Starflight (1986) and Star Control II (1992)</td>
+<td>The mystery is the map: each system visited is a clue</td>
+</tr>
+<tr>
+<td>Space Trader (Pieter Spronck, Palm OS, 2000)</td>
+<td>The pocket trader: a fuel range, police, pirates, a ship to improve</td>
+</tr>
+<tr>
+<td>Open-world games (Assassin's Creed, Far Cry and others)</td>
+<td>The tower that reveals the map round it, which is what lighting a beacon does here; a main story that waits; side quests; hand-made places in a large world</td>
+</tr>
+<tr>
+<td>Outer Wilds (2019)</td>
+<td>The ending that changes the meaning of everything the player saw before</td>
+</tr>
+<tr>
+<td>Collateral (Retroverse, 2026)</td>
+<td>Our own: news at the speed of ships, the cards and their compiler, the ship's log as a password, the sound. Long Haul is its sequel in method if not in setting</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-is-new-as-far-as-we-know">What is new, as far as we know</h2>
+<ol type="1">
+<li><strong>News at the speed of ships, across a galaxy.</strong> What the player knows of a quadrant is as old as the trip from it, and a long course is a bet on old news. Collateral had it on an 8 by 8 map. Elsewhere we found only discussion of slow communication in 4X design forums, and a design paper for a blockchain space game (The Corporate Wars) with an "outdated information model". We found no game that builds trading round it. A search cannot prove a negative.</li>
+<li><strong>Charting that brings the news closer.</strong> Stellar Track and Phaser Patrol fill in the map as you go. Here, lighting a beacon also makes the news from round it fresher, so exploring changes what the player knows, not only what they can see.</li>
+<li><strong>The blind spot.</strong> In a galaxy where all news is old, the one sector that answers with news from ahead. The game's own rule becomes the mystery. We found no precedent.</li>
+<li><strong>On the 2600:</strong> a space trader with a generated galaxy, written worlds, quests and a password. The Elite thread suggested the sandbox as choices; nobody built it that we know of.</li>
+</ol>
+<h2 id="what-we-do-not-claim">What we do not claim</h2>
+<p>That Long Haul is the first space game, the first with a galactic chart, warp, docking or a seeded galaxy, or the first trader. Each of those has the precedents above.</p>
+<h2 id="before-saying-first">Before saying "first"</h2>
+<ul>
+<li>Search AtariAge's 2600 homebrew list and its "In Development" page for trading games.</li>
+<li>Ask on AtariAge once there is something to show.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Stellar_Track">Stellar Track (Wikipedia)</a>, <a href="https://www.atariprotos.com/2600/software/stellartrack/stellartrack.htm">Stellar Track (AtariProtos)</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Star_Raiders">Star Raiders (Wikipedia)</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Starmaster">Starmaster (Wikipedia)</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Phaser_Patrol">Phaser Patrol (Wikipedia)</a>, <a href="https://www.mobygames.com/game/13550">Phaser Patrol (MobyGames)</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Solaris_(video_game)">Solaris (Wikipedia)</a></li>
+<li><a href="https://en.wikipedia.com/wiki/Batari_Basic">Atari 2600 homebrew (Wikipedia)</a>, <a href="https://forums.atariage.com/topic/338427-elite-on-atari-vcs-2600/">Elite on Atari VCS 2600 (AtariAge, 2022-2024)</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Star_Trader">Star Trader (Wikipedia)</a>, <a href="https://breakintochat.com/wiki/Trade_Wars">Trade Wars (Break Into Chat)</a></li>
+<li><a href="https://elite.bbcelite.com/deep_dives/galaxy_and_system_seeds.html">Elite's galaxy and system seeds (bbcelite.com)</a></li>
+<li><a href="https://www.spronck.net/spacetrader/STDownload.html">Space Trader source (spronck.net)</a>, <a href="https://twclone.sourceforge.net">TWClone</a></li>
+<li><a href="https://Www.wikipedia.org/wiki/SunDog:_Frozen_Legacy">SunDog: Frozen Legacy (Wikipedia)</a></li>
+<li><a href="https://man.netbsd.org/NetBSD-10.1/trek.6">BSD trek(6)</a></li>
+<li><a href="https://www.gamedev.net/topic/634409-4x-game-communication-ranges/?page=2">Communication ranges in 4X games (GameDev.net)</a>, <a href="https://arw.gitbook.io/tcw-whitepaper/technologies/solana-network/outdated-information-model">The Corporate Wars: outdated information model</a></li>
+</ul>
+
+  </article>
+</main>
+<footer><div class="wrap">
+  <p class="small">Long Haul is made by <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> with the help of generative AI models: <a href="ai-use.html">how</a>. This page is made from <code>PRIOR-ART.md</code> in the <a href="https://github.com/retroverse-studios/long-haul">repository</a>. Not made or endorsed by Atari.</p>
+</div></footer>
+</body>
+</html>

@@ -255,7 +255,7 @@ As Collateral: the Python model is the reference, and the tests drive the ROM be
 - **The name:** Long Haul.
 - **The story:** The Cartographer's Ghost, with the followers as wrecks; the cartographer stayed inside and is the seal, the ship is the key (see "The ship and ORRY").
 - **The robot:** ORRY.
-- **The jump:** the stars part and stream out as the star shrinks away, a second of deep space with nothing in the middle, a flash, then the stars slow as the new star grows to its size (Michael, 2026-12-02, in test ROM 2, after choosing the grey rings in test ROM 1 and then preferring none). The rings stay in the test ROMs, for jumps that are not ordinary if the game wants them.
+- **The jump:** the stars part and stream out as the star shrinks away, a second of deep space with nothing in the middle, a flash, then the stars slow as the new star grows to its size (Michael, 2026-12-02, in test ROM 2, after choosing the grey rings in test ROM 1 and then preferring none). The rings were kept for a jump that is not ordinary: since 2026-12-30 they are the jump into the Blind Spot.
 
 ## Settled (2026-12-03)
 
@@ -318,6 +318,16 @@ Revisited after the M4 audit and Last Spur's completion (M0–M7), to give Long 
 
 - **Keep Long Haul's Chart -> Jump -> Quadrant -> Orbit travel loop; reshape Port into a 4-place Station Hub** (Michael, 2026-12-22): travel stays strategic across the 16 by 16 chart rather than a Last Spur horizon ride, while docking enters a Concourse with four distinct 96 by 64 scenes (`EXCHANGE`, `SERVICES`/`YARD`, `BAR`, `LAUNCH`) and animated details (including a diegetic Concourse relay beacon), plus `SELECT` in port to jump straight back to the chart.
 - **Raiders as tactical cards first; story-linked bar confrontations** (Michael, 2026-12-22): raiders resolve via the card room (`PAY` or `FIGHT` matching `model/game.py`), and bars feature story contacts (Dealer, Ninefold witness, Concord Scholar, Saltmarch Drift Reader), rumours (30 CR to pin wild-space sites onto the chart), and dynamic confrontations (Drift standoff, Concord marshal check, spacer's dice wager, salvage pilot) that feed reputation, credits, XP, and chart discovery.
+
+## Settled (2026-12-30)
+
+Michael asked for an audit, and then for all seven things it suggested.
+
+- **A new game comes up by itself.** The words `CHARTING THE GALAXY` show while the 256 quadrants are dealt, under three seconds, where it was an empty screen for six or seven.
+- **`HOW TO PLAY` on the title:** the rules on one page, and Down shows a code that opens the manual on a phone.
+- **The jump:** the star left behind shrinks as it should, and the jump into the Blind Spot is the grey rings.
+- **The Exchange** opens on something to buy when nothing aboard sells there.
+- **The voyage report.** The ship keeps a ledger in RAM banks 7 and 8 (`rom/src/log.inc`): 128 stops, and eleven accounts. A code on the television carries it to a page at `reports.retroverse.studio/long-haul`. It comes up at every ending, from `REPORT` on the bridge, and from `VOYAGE REPORT` on the title until the next voyage. `rom/tools/report.py` is the reference and says what each bit is. The page needs the galaxy's names and rules, so when those change the report needs a new edition (`report.py check`, part of `make test`).
 
 ## Open questions
 

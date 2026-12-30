@@ -2,8 +2,11 @@
 ; quadrant"), and the jump that brings the ship there ("The jump").
 ;
 ; Entered from the chart with arrive set, the room plays the jump as
-; m0/galaxy does: deep space (the stars at full speed and long, nothing in
-; the middle), the flash, and the star growing in as the stars slow. Meanwhile
+; m0/galaxy does: the stars gather speed as the star left behind shrinks away,
+; deep space (the stars at full speed and long, nothing in the middle), the
+; flash, and the star growing in as the stars slow. Its phases are in jump.inc.
+; The star left behind is known if the register is at its quadrant, where the
+; chart walks it while it has nothing else to do; if not, there is none. Then
 ; the register walks to the quadrant (GalSeek) and is decoded into the record,
 ; a world at a time, and the two lines are built from it. Entered without it
 ; (fire on the ship's own quadrant), the quadrant is simply there. Fire in
@@ -16,7 +19,8 @@ P_DEEP   = 0                    ; the jump's phases
 P_FLASH  = 1
 P_ARRIVE = 2
 P_CRUISE = 3
-DEEP_FRAMES = 60
+DEPART_FRAMES = 24              ; the star left behind shrinks away,
+DEEP_FRAMES = DEPART_FRAMES+60  ; and then deep space
 FLASH_FRAMES = 8
 ARRIVE_FRAMES = 120
 BUILD_TICKS = 46               ; half a line of text
@@ -30,52 +34,8 @@ XFIX     = 8                   ; the kernel's positioning loop lands 8 dots left
 
         SUBROUTINE
 QuadInit
-        lda #0
-        sta qldirty
-        sta qlstate
-        sta qj
-        sta wmask
-        sta smask
-        sta nbase
-        sta width
-        sta tsize               ; until the record is decoded
-        sta hue
-        ldx arrive
-        dex
-        beq .keep               ; back from orbit: the world it was round stays chosen
-        sta qsel                ; else the first world, or the chart if there is none
-.keep
-        lda #3
-        sta psize               ; no star until then
-        lda #1
-        sta rnd
-        lda #6
-        sta shift
-        ldx #Q_BANDS-1
-.s      jsr QRand
-        and #$7F
-        clc
-        adc #16
-        sta sx,x
-        dex
-        bpl .s
-        lda shipy               ; the register walks to the ship's quadrant
-        asl
-        asl
-        asl
-        asl
-        ora shipx
-        sta seekq
-        lda #1
-        sta qstep
-        lda arrive
-        bmi .jump
-        lda #P_CRUISE
-        bne .go
-.jump   lda #P_DEEP
-.go     sta phase
-        lda #0
-        sta ptime
+        FAR LgArrive, SL_LOG    ; the ledger: a stop, if it is another quadrant
+        FAR QuSetup, SL_JUMP    ; (jump.inc, for room)
         jmp QuPlace             ; the kit draws this frame's picture straight after a
                                 ; room's start, before its work: the objects now
 
@@ -84,10 +44,16 @@ QuadInit
 QuadWork
         tax                     ; the spell, for this branch only
         bne .units
-        jsr QuPhase
+        FAR QuPhase, SL_JUMP
         jsr QuInput
         jsr QuPlace             ; the objects: after the kit's Frame, which puts
-.units  lda qstep               ; the players where its text wants them
+.units  lda phase               ; the players where its text wants them
+        bne .go                 ; (P_DEEP is 0)
+        lda ptime               ; while the star left behind is on show, the register
+        cmp #DEPART_FRAMES      ; stays at its quadrant
+        bcs .go
+        rts
+.go     lda qstep
         bne .n
         jmp .text
 .n      cmp #1
@@ -142,84 +108,6 @@ QuadWork
         bcc .out
         FAR QuadText, SL_TEXT  ; the words are the galaxy's slice's; or a page turned
 .out    rts
-
-; QuPhase: once a frame. The stars, and the jump's phases, as m0/galaxy has
-; them: deep space, the flash, the arrival, then cruising.
-        SUBROUTINE
-QuPhase inc ptime
-        jsr Stars
-        lda phase
-        cmp #P_DEEP
-        bne .fl
-        lda #1                  ; deep space: the stars at full speed, long,
-        sta shift               ; and nothing in the middle
-        lda #$20
-        sta width
-        lda #3
-        sta psize
-        lda ptime
-        cmp #DEEP_FRAMES
-        bcc .x
-        lda #P_FLASH
-        jmp .next
-.fl     cmp #P_FLASH
-        bne .arr
-        lda ptime               ; the flash: QuadKern fades it by ptime
-        cmp #FLASH_FRAMES
-        bcc .x
-        lda #P_ARRIVE
-        jmp .next
-.arr    cmp #P_ARRIVE
-        bne .cruise
-        lda ptime
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        clc
-        adc #2
-        sta shift
-        lda ptime
-        cmp #64
-        bcs .w0
-        lda #$10
-        bne .w1
-.w0     lda #0
-.w1     sta width
-        ldx #3                  ; the star grows to its size
-        lda ptime
-        cmp #12
-        bcc .p2
-        ldx #0
-        cmp #24
-        bcc .p2
-        cpx tsize
-        beq .p2
-        inx
-        cmp #36
-        bcc .p2
-        cpx tsize
-        beq .p2
-        inx
-.p2     stx psize
-        lda ptime
-        cmp #ARRIVE_FRAMES
-        bcc .x
-.cruise lda #6                  ; still, with a drift every eighth frame
-        sta shift
-        lda frame
-        and #7
-        bne .c1
-        lda #5
-        sta shift
-.c1     lda #0
-        sta width
-        lda #P_CRUISE
-.next   sta phase
-        lda #0
-        sta ptime
-.x      rts
 
 ; QuShow: the record into the picture's own variables. The worlds, the
 ; station and the nebula are QuPlace's, every frame.
@@ -323,6 +211,11 @@ QuInput lda btnNew
         sta phase
         lda #ARRIVE_FRAMES-1
         sta ptime
+        lda qstep
+        beq .x
+        lda #0                  ; the star left behind goes, if the new one is not known yet
+        sta tsize
+        sta hue
         rts
 .act    lda qstep
         bne .x                  ; not decoded yet: nothing to choose
@@ -373,50 +266,6 @@ QuInput lda btnNew
 .moved  jmp Line2Again            ; the second line again
 .x      rts
 
-; ------------------------------------------------------------------ the stars
-        SUBROUTINE
-Stars   lda shift
-        cmp #6
-        beq .x
-        ldx #Q_BANDS-1
-.l      lda sx,x
-        sec
-        sbc #80
-        ldy shift
-        beq .d
-.sh     cmp #$80
-        ror
-        dey
-        bne .sh
-.d      cmp #0
-        bne .m
-        lda sx,x
-        cmp #80
-        lda #1
-        bcs .m
-        lda #$FF
-.m      clc
-        adc sx,x
-        cmp #4
-        bcc .born
-        cmp #156
-        bcc .put
-.born   jsr QRand
-        and #31
-        adc #64
-.put    sta sx,x
-        dex
-        bpl .l
-.x      rts
-
-        SUBROUTINE
-QRand   lda rnd
-        lsr
-        bcc .n
-        eor #$B8
-.n      sta rnd
-        rts
-
 ; ------------------------------------------------------------------ the kernel
 ; m0/galaxy's quadrant: 15 bands of 8 lines. Line 0 of a band moves missile 0
 ; to the band's star; line 1 strobes HMOVE, sets the band's nebula and readies
@@ -440,13 +289,11 @@ QuadKern sta WSYNC              ; the end of the blank line before the picture
         eor #$0E
         and #$0E
         sta COLUBK
-        ldx #127
+        ldx #121                ; then the quadrant's own last lines, which put the text's registers back
 .f      sta WSYNC
         dex
         bne .f
-        lda #0
-        sta COLUBK
-        jmp HiTail
+        jmp QuTail
 
 Quad    ldx qr_n                ; how many worlds, and their colour
         lda WorldN,x
@@ -532,7 +379,7 @@ Quad    ldx qr_n                ; how many worlds, and their colour
         bne .band
         sta WSYNC               ; 69: the end of the picture's 120th line (121st of the kernel's)
 
-        lda #0                  ; 58 cycles: the kit's registers back
+QuTail  lda #0                  ; 58 cycles: the kit's registers back
         sta GRP0
         sta GRP1
         sta ENAM0

@@ -27,6 +27,8 @@ BridgeInit
         sta bsel
         sta bsk
         sta bmsg
+        lda #PAL_BRIDGE
+        FAR PalLoad, SL_TPIC
         rts
 
 ; A = 0 in spell 1 (fresh input), 1 in spell 2.
@@ -110,11 +112,20 @@ BrInput lda btnNew
 .nsel   lda btnNew
         bmi .fire               ; Fire: BACK or SAVE
         lda joyNew
-        and #$C0                ; Left/Right: toggle BACK <-> SAVE
+        and #$C0                ; Left/Right: BACK, SAVE, REPORT
         beq .x
+        asl                     ; carry: right
         lda bsel
-        eor #1
-        sta bsel
+        bcs .up
+        sbc #0                  ; (one less: the carry is clear)
+        bcs .sel
+        lda #2
+        bne .sel
+.up     adc #0                  ; (one more: the carry is set)
+        cmp #3
+        bcc .sel
+        lda #0
+.sel    sta bsel
         lda #0
         sta bmsg
         lda #SFX_TICK
@@ -122,8 +133,14 @@ BrInput lda btnNew
         lda #36                 ; redraw row 9
         sta bstep
 .x      rts
-.fire   lda bsel
-        bne .save
+.fire   ldx bsel
+        dex
+        beq .save
+        bmi .back
+        lda #ROOM_CODE          ; the voyage's report, as a QR code
+        sta nextroom
+        rts
+.back
         lda bret
         cmp #ROOM_QUAD
         bne .ret
@@ -430,12 +447,10 @@ BrRowHi .byte >[.r0-1],>[.r1-1],>[.r2-1],>[.r3-1],>[.r4-1]
         clc
         adc #BS_SAVING-1
         jmp BrStr
-.r9m    lda bsel
-        bne .r9s
-        lda #BS_BACK
+.r9m    ldx bsel
+        lda BrSelStr,x
         jmp BrStr
-.r9s    lda #BS_SAVE
-        jmp BrStr
+BrSelStr .byte BS_BACK, BS_SAVE, BS_REPORT
 
 ; ------------------------------------------------------------------ helpers
 ; BrGet: X = offset from SHIP in RAM bank 3 -> A (sets N/Z). Keeps X and Y.
@@ -611,6 +626,7 @@ BS_SAVE    = 12
 BS_SAVING  = 13
 BS_SAVED   = 14
 BS_NOSK    = 15
+BS_REPORT  = 16
 
 BrStrTab
 BS0     .byte 8,"BRIDGE D"
@@ -624,11 +640,12 @@ BS7     .byte 12,"REP CONCORD "
 BS8     .byte 7," DRIFT "
 BS9     .byte 6,"CARGO "
 BS10    .byte 9,"JOBS NONE"
-BS11    .byte 24,"> BACK    SAVE   SEL:CH "
-BS12    .byte 24,"  BACK  > SAVE   SEL:CH "
+BS11    .byte 24,"> BACK    SAVE    REPORT"
+BS12    .byte 24,"  BACK  > SAVE    REPORT"
 BS13    .byte 20,"SAVING TO SAVEKEY..."
 BS14    .byte 17,"SAVED TO SAVEKEY!"
 BS15    .byte 20,"NO SAVEKEY IN PORT 2"
+BS16    .byte 24,"  BACK    SAVE  > REPORT"
         IF (* - BrStrTab) > 255
             ECHO "BrStrTab exceeds 255 bytes"
             ERR
@@ -637,7 +654,7 @@ BrStrOff
         .byte BS0-BrStrTab, BS1-BrStrTab, BS2-BrStrTab, BS3-BrStrTab
         .byte BS4-BrStrTab, BS5-BrStrTab, BS6-BrStrTab, BS7-BrStrTab
         .byte BS8-BrStrTab, BS9-BrStrTab, BS10-BrStrTab, BS11-BrStrTab
-        .byte BS12-BrStrTab, BS13-BrStrTab, BS14-BrStrTab, BS15-BrStrTab
+        .byte BS12-BrStrTab, BS13-BrStrTab, BS14-BrStrTab, BS15-BrStrTab, BS16-BrStrTab
 
 ; ORRY's 1-line leads (24 bytes each, indexed by first unset spine flag 0..7)
 Orry0   .byte "ORRY: KESTREL E-10 LOG  "

@@ -15,6 +15,7 @@
 SLICES          = 32            ; 64K (32 slices of 2K, 3E)
 SL_CHART        = 0             ; the chart room, room 0, and the table of rooms
 SL_CKA          = 1             ; the chart kernel's image, for RAM banks 1 and 2
+SL_JUMP         = 2             ; the ship as it sets out, and the jump
 SL_QUAD         = 3             ; the quadrant room
 SL_RULES        = 4             ; the galaxy: the register, the mix, the decode, the chart's scan
 SL_TEXT         = 5             ; the words, and the quadrant's two lines
@@ -39,6 +40,10 @@ SL_STEXT        = 23            ; cut scene narrative & ending stats text
 SL_AUDIO        = 24            ; pure TIA 2-channel sound engine (audio.inc)
 SL_SAVE         = 25            ; Port 2 SaveKey / AtariVox 24LC256 I2C driver (savekey.inc)
 SL_TPIC         = 26            ; illustrated 96x40 Title Screen banner (tpic.inc)
+SL_HOW          = 27            ; how to play, on one page, and the manual's code (how.inc)
+SL_LOG          = 28            ; the ledger, and the report packed from it (log.inc, pack.inc)
+SL_CODE         = 29            ; the report's page (code.inc)
+SL_MESS         = 30            ; the report as a QR code's message (message.inc)
 SL_MENU         = SL_TITLE      ; power-on boots into the title room
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
@@ -51,6 +56,8 @@ KIT_NO_MULSA    = 1
 KIT_NO_CELLS    = 1
 KIT_NO_HELP     = 1
 KIT_NO_DOTS     = 1
+KIT_NO_CURSOR   = 1
+KIT_ROW_COLOUR  = 1
 KIT_KEEP_SELECT = 1
 KIT_DISPLAY_SWITCH = 1
 
@@ -68,6 +75,10 @@ ROOM_TITLE      = 4
 ROOM_BRIDGE     = 5
 ROOM_CARD       = 6
 ROOM_SCENE      = 7
+ROOM_RINGS      = 8             ; the jump into the blind spot
+ROOM_HOW        = 9             ; how to play
+HOW_BACK        = ROOM_TITLE
+ROOM_CODE       = 10            ; the voyage's report, as a QR code
 BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
 BANK_B          = 2             ; 1 and 2 the chart's kernel,
 STATE           = 3             ; 3 the charted quadrants (32 bytes) and their danger (64)
@@ -203,6 +214,15 @@ CARDZP_END
         org GAMEZP_END
         include "scene_zp.inc"
 SCENEZP_END
+        org GAMEZP_END
+        include "rings_zp.inc"
+RINGSZP_END
+        org GAMEZP_END
+        include "how_zp.inc"
+HOWZP_END
+        org GAMEZP_END
+        include "code_zp.inc"
+CODEZP_END
         IF mk_wid < buf || mk_h + 2 > buf + 22
             ECHO "the market's variables must fall on the chart's buf:", mk_wid, buf
             ERR
@@ -211,7 +231,7 @@ SCENEZP_END
             ECHO "jb_pd overlaps port variables (JbTake writes jb_pd in the port):", jb_pd, pitem
             ERR
         ENDIF
-        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4 || TITLEZP_END > $F4 || BRIDGEZP_END > $F4 || CARDZP_END > $F4 || SCENEZP_END > $F4
+        IF CHARTZP_END > $F4 || QUADZP_END > $F4 || PORTZP_END > $F4 || ORBITZP_END > $F4 || TITLEZP_END > $F4 || BRIDGEZP_END > $F4 || CARDZP_END > $F4 || SCENEZP_END > $F4 || RINGSZP_END > $F4 || CODEZP_END > $F4
             ECHO "a room's variables run into the stack:", CHARTZP_END, QUADZP_END
             ERR
         ENDIF
@@ -240,6 +260,24 @@ ZPEND   SET PORTZP_END
         jsr FarCall
         ENDM
 
+; RPRDWR name: the routines nameRd and nameWr: a byte of RAM bank X, at rp and Y, in A. For a slice
+; that has its pointers in rp only; in a write, X changes.
+        MAC RPRDWR
+{1}Rd   txa
+        jmp BankRd
+{1}Wr   stx QBANK
+        pha
+        lda rp
+        sta tptr
+        lda rp+1
+        ora #>$0400             ; where the same byte is written
+        sta tptr+1
+        pla
+        tax
+        lda QBANK
+        jmp BankWr
+        ENDM
+
         seg code
 
         org SL_CHART * $800
@@ -252,6 +290,11 @@ ZPEND   SET PORTZP_END
         rorg $F000
         include "ck_image.inc"
         ECHO "slice 1, the chart's kernel:", [$F400 - *]d, "bytes free of the image"
+
+        org SL_JUMP * $800
+        rorg $F000
+        include "jump.inc"
+        ECHO "slice 2, the jump:", [$F800 - *]d, "bytes free"
 
         org SL_QUAD * $800
         rorg $F000
@@ -381,9 +424,24 @@ GalWell GOOD_WELL                       ; the market overlay: a margin that pays
         include "tpic.inc"
         ECHO "slice 26, title pic:", [$F800 - *]d, "bytes free"
 
-        org (SL_TPIC + 1) * $800
+        org SL_HOW * $800
         rorg $F000
-        ds (SLICES - 2 - SL_TPIC) * $800, $FF
+        include "how.inc"
+        ECHO "slice 27, how to play:", [$F800 - *]d, "bytes free"
+
+        include "report_tables.inc"
+        org SL_LOG * $800
+        rorg $F000
+        include "log.inc"
+        include "pack.inc"
+
+        org SL_CODE * $800
+        rorg $F000
+        include "code.inc"
+
+        org SL_MESS * $800
+        rorg $F000
+        include "message.inc"
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

@@ -357,7 +357,7 @@ def test_wild_sites_and_tow(r):
     lab.press(fire=True)
     lab.until(lab.chart_ready, 900, "Chart after Tow")
 
-    # 9. Fuel == 0 in portless quadrant I-1 with credit < 50 -> Stranded game over -> Title (hasgame=0)
+    # 9. Fuel == 0 in portless quadrant I-1 with credit < 50 -> Stranded game over -> report -> Title (hasgame=0)
     st[sh + lab.sym["SH_CREDIT"]] = 20
     st[sh + lab.sym["SH_CREDIT"] + 1] = 0
     lab.poke("shipx", 8)
@@ -369,10 +369,12 @@ def test_wild_sites_and_tow(r):
     lab.until(lab.scene_ready, 240, "Stranded scene")
     str_t = lab.text(48).strip()
     lab.press(fire=True)
+    lab.until(lab.code_ready, 400, "the report")
+    lab.press(fire=True)
     lab.until(lab.title_ready, 240, "Title after Stranded")
     r.append((str_t == as_seen("TANKS DRY - NO TOW CR.")
               and lab.z("room") == ROOM_TITLE and lab.z("hasgame") == 0,
-              f"Stranded game over: \"{str_t}\" -> Title (hasgame={lab.z('hasgame')})"))
+              f"Stranded game over: \"{str_t}\" -> report -> Title (hasgame={lab.z('hasgame')})"))
     lab.finish(r)
 
 
@@ -383,8 +385,8 @@ def test_savekey(r):
     lab0.press("D")  # > LOAD GAME
     lab0.press(fire=True)
     lab0.until(lab0.title_ready, 160, "no savekey message")
-    r.append((lab0.text(42).strip() == as_seen("NO SAVEKEY IN PORT 2"),
-              f"Title LOAD without SaveKey: \"{lab0.text(42).strip()}\""))
+    r.append((lab0.text(58).strip() == as_seen("> NO SAVEKEY IN PORT 2"),
+              f"Title LOAD without SaveKey: \"{lab0.text(58).strip()}\""))
     lab0.finish(r)
 
     # 2. Blank SaveKey attached: Title LOAD GAME -> "NO VALID SAVE FOUND"
@@ -395,8 +397,8 @@ def test_savekey(r):
     lab1.press("D")
     lab1.press(fire=True)
     lab1.until(lab1.title_ready, 300, "blank savekey message")
-    r.append((lab1.text(42).strip() == as_seen("NO VALID SAVE FOUND"),
-              f"Title LOAD on blank SaveKey: \"{lab1.text(42).strip()}\""))
+    r.append((lab1.text(58).strip() == as_seen("> NO VALID SAVE FOUND"),
+              f"Title LOAD on blank SaveKey: \"{lab1.text(58).strip()}\""))
 
     # 3. Full SaveKey round-trip on non-$ACE1 seed $1234!
     # Boot fresh with seed $1234 poked before SET OUT
@@ -494,6 +496,9 @@ def test_savekey(r):
     r.append((ok_zp, f"SaveKey load ZP exact: seed=${got_seed:04X}, pos=({lab2.z('shipx')},{lab2.z('shipy')}), day={got_day}, fuel={lab2.z('fuel')}, ovl={lab2.z('ovl')}"))
     r.append((ok_mem, "SaveKey load restores SHIP, CHARTED, JOBS, LIT, DISCOVERED, EXT_VISITED 100% bit-exact"))
     r.append((ok_gal, "SaveKey load rebuilds multi-seed BANK_GAL for $1234 100% bit-exact"))
+    b, at = lab2.m.e3ram[lab2.sym["RAM_LGH"]], lab2.sym
+    r.append((b[at["LH_LOADED"]] == 1 and b[at["LH_COUNT"]] == 1 and b[at["LH_DAY0"]] | b[at["LH_DAY0"] + 1] << 8 == got_day
+              and b[at["LH_CR"]:at["LH_CR"] + 2] == b[at["LH_CR0"]:at["LH_CR0"] + 2], "and starts the voyage report's ledger from there"))
     lab2.finish(r)
 
 

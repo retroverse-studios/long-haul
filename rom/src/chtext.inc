@@ -28,6 +28,7 @@ C_HOLDEMPTY = 23
 C_GOODS = 24                    ; 24-28: the goods, each with a space after
 C_SCANNING = 29
 C_AHEAD = 30
+C_CHARTING = 31                  ; CTagTab's, since the table of words is full
 
 ; ChartText: a unit, as QuadText. Half a line of the chart's text, the line
 ; ldirty's lowest set bit asks for and the half lhalf names: built into buf
@@ -73,7 +74,12 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         beq .info
         sec
         sbc #1
+        cmp #C_CHARTING
+        beq .making
         jsr CTxtStr
+        jmp .pad
+.making ldx #18
+        jsr CTag
         jmp .pad
 .info   ldx ovl             ; the overlay's name
         lda COvl,x
@@ -157,7 +163,7 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
 .s      jsr CTxtStr
         jmp .pad
 .inreach
-        jsr ChDist
+        jsr CTxtDist
         beq .plain
         cmp crange1              ; the drive's range, + 1
         bcs .plain
@@ -319,7 +325,7 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         jsr CTxtDay
         lda #' 
         jsr TxtPut
-        jsr ChDist
+        jsr CTxtDist
         sta ga                  ; the distance: the text routines use t0
         beq .there
         jsr ChQuad
@@ -355,7 +361,29 @@ ChBuild lda #0                  ; the window: lfrom to lend, tptr = buf - lfrom
         sta lstate
         rts
 
-; ChQuad and ChDist are in the fixed slice (cart_fixed.inc): the chart's slice uses them too.
+; CTxtDist: A = Chebyshev quadrants from ship to cursor. Uses t0; keeps Y.
+        SUBROUTINE
+CTxtDist
+        lda curx
+        sec
+        sbc shipx
+        bpl .x
+        eor #$FF
+        clc
+        adc #1
+.x      sta t0
+        lda cury
+        sec
+        sbc shipy
+        bpl .y
+        eor #$FF
+        clc
+        adc #1
+.y      cmp t0
+        bcs .d
+        lda t0
+.d      cmp #0
+        rts
 
 ; ChLine: the half line built in buf.
         SUBROUTINE
@@ -524,7 +552,7 @@ CS30     .byte 11
             ERR
         ENDIF
 
-; CTag: X = offset into CTagTab (0="JOB", 4="SITE", 9="BCN").
+; CTag: X = offset into CTagTab (0="JOB", 4="SITE", 9="BCN", 13="OPEN", 18 a new game's).
         SUBROUTINE
 CTag    lda CTagTab,x
         sta t0
@@ -534,7 +562,7 @@ CTag    lda CTagTab,x
         dec t0
         bne .l
         rts
-CTagTab .byte 3,"JOB", 4,"SITE", 3,"BCN", 4,"OPEN"
+CTagTab .byte 3,"JOB", 4,"SITE", 3,"BCN", 4,"OPEN", 19,"CHARTING THE GALAXY"
 
 ; NwDelay: A = a quadrant: A = the days its news is old (news.inc).
         SUBROUTINE

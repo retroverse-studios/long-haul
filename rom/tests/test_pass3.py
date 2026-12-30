@@ -63,7 +63,7 @@ def test_title_and_options(r):
         as_seen("> SET OUT".ljust(24)),
         as_seen("  LOAD GAME".ljust(24)),
         as_seen("  OPTIONS".ljust(24)),
-        as_seen("UP/DN MOVE       FIRE OK".ljust(24)),
+        as_seen("  HOW TO PLAY".ljust(24)),
     ]
     r.append((rows == want, "Illustrated Title rows match initial state" + ("" if rows == want else f": got {rows!r}")))
 
@@ -154,13 +154,13 @@ def test_title_and_options(r):
     r.append((lab.z("shipx") == 8 and lab.z("day") == 2 and lab.z("fuel") == 19,
               f"jumped to I-9: day {lab.z('day')}, fuel {lab.z('fuel')}"))
 
-    # RESET from Chart -> Title shows RESUME / NEW GAME / LOAD GAME / OPTIONS
+    # RESET from Chart -> Title shows RESUME / NEW GAME / LOAD GAME / OPTIONS / HOW TO PLAY
     lab.press(reset=True)
     lab.until(lab.title_ready, 200, "title after RESET")
-    t_res = [lab.text(50), lab.text(58), lab.text(66), lab.text(74)]
+    t_res = [lab.text(y) for y in (42, 50, 58, 66, 74)]
     w_res = [as_seen("> RESUME".ljust(24)), as_seen("  NEW GAME".ljust(24)),
-             as_seen("  LOAD GAME".ljust(24)), as_seen("  OPTIONS".ljust(24))]
-    r.append((t_res == w_res, "RESET in play opens Title with RESUME / NEW GAME / LOAD GAME / OPTIONS"))
+             as_seen("  LOAD GAME".ljust(24)), as_seen("  OPTIONS".ljust(24)), as_seen("  HOW TO PLAY".ljust(24))]
+    r.append((t_res == w_res, "RESET in play opens Title with RESUME / NEW GAME / LOAD GAME / OPTIONS / HOW TO PLAY"))
 
     # RESUME preserves ship position, day, fuel
     lab.press(fire=True)
@@ -208,7 +208,7 @@ def test_bridge(r):
         lab.press("R")
     lab.until(lab.quad_ready, 120, "BRIDGE selection in Quadrant")
     l2 = lab.text(lab.sym["KN_ROW"])
-    r.append((l2 == as_seen("> BRIDGE D0".ljust(24)), f"Quadrant menu offers Bridge without docking: \"{l2.strip()}\""))
+    r.append((l2 == as_seen("> BRIDGE".ljust(24)), f"Quadrant menu offers Bridge without docking: \"{l2.strip()}\""))
 
     # Open Bridge
     lab.press(fire=True)
@@ -224,7 +224,7 @@ def test_bridge(r):
         as_seen("CARGO G0 O0 P0 M0 L0".ljust(24)),
         as_seen("JOBS NONE".ljust(24)),
         as_seen("ORRY: KESTREL E-10 LOG".ljust(24)),
-        as_seen("> BACK    SAVE   SEL:CH".ljust(24)),
+        as_seen("> BACK    SAVE    REPORT".ljust(24)),
     ]
     r.append((got0 == want0, "Bridge initial 10 rows match ship state"
               + ("" if got0 == want0 else f": diff {[(i, g.strip(), w.strip()) for i, (g, w) in enumerate(zip(got0, want0)) if g != w]}")))
@@ -276,7 +276,7 @@ def test_bridge(r):
         as_seen("CARGO G3 O1 P2 M0 L4".ljust(24)),
         as_seen("J D-13/150 F-6/160 I-4/1".ljust(24)),  # clips cleanly at 24 cols
         as_seen("ORRY: LANTERN L-6 2PARTS".ljust(24)),
-        as_seen("> BACK    SAVE   SEL:CH".ljust(24)),
+        as_seen("> BACK    SAVE    REPORT".ljust(24)),
     ]
     r.append((got1 == want1, "Bridge upgraded state + 3 jobs + ORRY lead match"
               + ("" if got1 == want1 else f": diff {[(i, g.strip(), w.strip()) for i, (g, w) in enumerate(zip(got1, want1)) if g != w]}")))

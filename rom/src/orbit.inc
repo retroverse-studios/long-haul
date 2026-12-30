@@ -420,6 +420,8 @@ OrbInput
         inc day+1
 .deliver
         FAR JbDeliver, SL_JOBS  ; the jobs for this world, paid
+        lda qsel
+        FAR LgDock, SL_LOG      ; and in the ledger
 .port   lda #SFX_DOCK
         jsr OrSfx
         lda #ORB_HIDE           ; hide P0 while docking runs

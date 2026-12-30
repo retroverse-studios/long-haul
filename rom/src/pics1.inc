@@ -22,8 +22,11 @@ PoPic1  ldx ppic
         sta tptr
         lda P1ExchHi,x
         sta tptr+1
-.go     ldx #SL_PICS1
-        jsr PicCol
+.go     ldy #63
+.cl     lda (tptr),y
+        jsr PicPut
+        dey
+        bpl .cl
         inc ppic
         rts
 
@@ -73,7 +76,22 @@ PoLight1
         dey
         cpy #79-L0_TOP-L0_ROWS
         bne .l0
-        rts
+        ; Subtle city skyline shimmer on Concourse Zone 10 (amber/gold/cyan)
+        lda #<(ROWCOL+WOFF)
+        sta wp
+        lda #>(ROWCOL+WOFF)
+        sta wp+1
+        lda frame
+        lsr
+        lsr
+        lsr
+        lsr
+        and #3
+        tax
+        lda P1CityC,x
+        ldy #10
+        jmp PicPut
+P1CityC .byte $1E, $2E, $9E, $1E
 .ex     lda #<(COL0+WOFF+L1_COL/3*$100+L1_COL%3*81)
         sta wp
         lda #>(COL0+WOFF+L1_COL/3*$100+L1_COL%3*81)

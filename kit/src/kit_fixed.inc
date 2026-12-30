@@ -137,8 +137,11 @@ Frame   lda #2
 .hires  ldy #79                 ; all 80 rows
         bne HiGo
 HiTail  ldy #15                 ; rows 64 to 79 only, after a room's own kernel
-HiGo    ldx #ENABL
+HiGo
+    IFNCONST KIT_ROW_COLOUR
+        ldx #ENABL
         txs
+    ENDIF
         lda #RAM_PIC
         sta $3E
     IFCONST KIT_DISPLAY_SWITCH
@@ -152,9 +155,8 @@ HiGo    ldx #ENABL
 ; shows the even strips and the bottom line the odd strips, on every frame.
 ; The players go 8 dots right with an ordinary HMOVE at the start of the
 ; bottom line, and 8 dots back with one at its very end, cycle 73, which
-; moves every object 8 dots further left than an ordinary HMOVE would: so
-; the ball's HMBL is 0 for the first and $80 for the second, and it stays
-; put. The bottom line's last cycle is the top line's first: no WSYNC.
+; moves every object 8 dots further left than an ordinary HMOVE would.
+; The bottom line's last cycle is the top line's first: no WSYNC.
       IF (<*) > $98             ; the loop must not cross a page: a taken branch
         jmp .s                  ; across one costs a cycle, and every cycle counts
         IF (<*) <= $100 - 32    ; the gap holds the picture's tables, if they fit
@@ -168,6 +170,34 @@ BitMask .byte $80,$40,$20,$10,$08,$04,$02,$01
         ALIGN 256
       ENDIF
 .s      sta WSYNC
+    IFCONST KIT_ROW_COLOUR
+HiS     CLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57 (sets COLUP0/1 from ROWCOL[ZoneOf[y]])
+        lda #$80                ; 59: right 8 at the next line's start
+        sta HMP0                ; 62
+        sta HMP1                ; 65
+        sta WSYNC
+        sta HMOVE               ; 3: so every write is 3 cycles later, as CLINE's odd frame
+        lda COL1,y              ; 7
+        sta GRP0                ; 10
+        lda COL3,y              ; 14
+        sta GRP1                ; 17
+        ldx COL9,y              ; 21
+        jsr Return              ; 33 (stack is normal $FF when KIT_ROW_COLOUR is set)
+        bit frame               ; 36
+        lda COL5,y              ; 40
+        sta GRP0                ; 43
+        lda COL7,y              ; 47
+        sta GRP1                ; 50
+        stx GRP0                ; 53
+        lda COL11,y             ; 57
+        sta GRP1                ; 60
+        lda #0                  ; 62
+        sta HMP0                ; 65
+        sta HMP1                ; 68
+        dey                     ; 70
+        sta HMOVE               ; 73: late, so 0 is 8 dots left
+        bpl HiS                 ; 76, the next line's 0
+    ELSE
 HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         lda #$80                ; 59: right 8 at the next line's start
         sta HMP0                ; 62
@@ -199,6 +229,7 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         dey                     ; 70
         sta HMOVE               ; 73: late, so 0 is 8 dots left
         bpl HiS                 ; 76, the next line's 0
+    ENDIF
       IF >HiS != >*
         ECHO "the scanline kernel's loop crosses a page"
         ERR
@@ -209,6 +240,22 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
 HiFlick lda frame
         lsr
         bcs .odd
+    IFCONST KIT_ROW_COLOUR
+HiA     sta WSYNC
+        CLINE COL0,COL2,COL4,COL6,COL8,COL10,0
+        sta WSYNC
+        CLINE COL0,COL2,COL4,COL6,COL8,COL10,0
+        dey
+        bpl HiA
+        bmi HiEnd
+.odd
+HiB     sta WSYNC
+        CLINE COL1,COL3,COL5,COL7,COL9,COL11,1
+        sta WSYNC
+        CLINE COL1,COL3,COL5,COL7,COL9,COL11,1
+        dey
+        bpl HiB
+    ELSE
 HiA     sta WSYNC
         HLINE COL0,COL2,COL4,COL6,COL8,COL10,0
         sta WSYNC
@@ -224,16 +271,19 @@ HiB     sta WSYNC
         dey
         bpl HiB
     ENDIF
+    ENDIF
 HiEnd   sta WSYNC
 HiOff   lda #0
         sta GRP0
         sta GRP1
+    IFNCONST KIT_ROW_COLOUR
         sta ENABL
     IF KIT_SCAN
         sta HMCLR               ; HMBL is $80: the next HMOVE would move the ball
     ENDIF
         ldx #$FF
         txs
+    ENDIF
 Overscan
         lda #2
         sta VBLANK
@@ -280,7 +330,16 @@ Work    ldx clearing
         lda curslice
         sta $3F
         rts
-.init   lda #$FF                ; no cursor until the room asks for one
+.init
+    IFCONST KIT_ROW_COLOUR
+        lda #RAM_PIC            ; default HUD text colours: line 1 white ($0E), line 2 yellow ($1E)
+        sta $3E
+        lda #$1E
+        sta ROWCOL+WOFF+0
+        lda #$0E
+        sta ROWCOL+WOFF+1
+    ENDIF
+        lda #$FF                ; no cursor until the room asks for one
         sta cur
         ldx room                ; the room's start routine
     IFCONST ROOMTAB_SLICE
@@ -377,6 +436,7 @@ COL8    = $F200+162
 COL9    = $F300
 COL10   = $F300+81
 COL11   = $F300+162
+ROWCOL  = $F0F2                 ; 14 contiguous colour zones ($F0F2..$F0FF) in RAM_PIC Page 0
 WOFF    = $400                  ; add to write
 
     IFNCONST KIT_GAP
@@ -511,6 +571,7 @@ ClearCol
         rts
     ENDIF
 
+    IFNCONST KIT_NO_CURSOR
 ; SetCursor: the cursor to column A (0-94), row Y (0-79). Takes three
 ; scanlines, and must be called with the picture off: any room's work is.
 ; To hide it, or blink it, a room stores $FF in cur, or 79 - row to show it.
@@ -533,12 +594,16 @@ SetCursor
         jsr Return
         sta HMCLR
         rts
+    ENDIF
 
 ; PosObject: A = x, 0 to 159. X = object: 4 is the ball. From B3/S23's
 ; shared/pos.inc. One scanline; the caller strobes HMOVE after the next WSYNC.
 ; The loop takes 5 cycles a turn, the time the beam takes over 15 clocks,
 ; so it must not cross a page.
         SUBROUTINE
+      IF (<*) > $F8
+        ALIGN 256
+      ENDIF
 PosObject
         sec
         sta WSYNC

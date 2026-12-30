@@ -23,8 +23,11 @@ PoPic2  ldx ppic
         sta tptr
         lda P2BarHi,x
         sta tptr+1
-.go     ldx #SL_PICS2
-        jsr PicCol
+.go     ldy #63
+.cl     lda (tptr),y
+        jsr PicPut
+        dey
+        bpl .cl
         inc ppic
         rts
 
@@ -61,7 +64,29 @@ PoLight2
         dey
         cpy #79-L3_TOP-L3_ROWS
         bne .l3
+        ; Rolling neon rainbow across Spaceport Bar top neon bands (Zones 13..10)
+        lda #<(ROWCOL+WOFF)
+        sta wp
+        lda #>(ROWCOL+WOFF)
+        sta wp+1
+        lda frame
+        lsr
+        lsr
+        lsr
+        and #7
+        sta t0
+        ldy #13
+.rb     lda t0
+        and #7
+        tax
+        lda P2NeonC,x
+        jsr PicPut
+        inc t0
+        dey
+        cpy #9
+        bne .rb
         rts
+P2NeonC .byte $5C, $6C, $8E, $9E, $CE, $1E, $3C, $4C
 
 P2ColLo .byte <(COL0+WOFF+16), <(COL1+WOFF+16), <(COL2+WOFF+16), <(COL3+WOFF+16)
         .byte <(COL4+WOFF+16), <(COL5+WOFF+16), <(COL6+WOFF+16), <(COL7+WOFF+16)

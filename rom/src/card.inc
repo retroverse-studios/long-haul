@@ -7,7 +7,7 @@
 ; model/game.py:_jump + model/market.py:raiders + rng.Coin) and CardStartBar
 ; (called from port.inc on Bar RUMOUR / TALK).
 
-CARD_PIC_TICKS  = 34            ; 1 column of 48 bytes (~1,730 cycles)
+CARD_PIC_TICKS  = 40            ; 1 column of 48 bytes (+14B palette on col 0, <=2,350 cyc)
 CARD_TXT_TICKS  = 34            ; build OR draw 12 chars (split into 2 units/half)
 CARD_STEPS      = 16            ; 4 rows * 2 halves * (build + draw)
 
@@ -241,9 +241,9 @@ CardInput
         bpl .x
         lda cdest
         beq .ret
-        lda #0                  ; ship destroyed: back to fresh Title
+        lda #0                  ; ship destroyed: its report, and then the title
         sta hasgame
-        lda #ROOM_TITLE
+        lda #ROOM_CODE
         sta nextroom
         rts
 .ret    lda cret

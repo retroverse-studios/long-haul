@@ -13,7 +13,24 @@ CPIC_ORRY = 2
 ; CaPic: copy column cpic (0..11, 48 bytes) of picture cpicid (0..2) into RAM_PIC.
         SUBROUTINE
 CaPic   ldx cpic
-        lda CaColLo,x
+        bne .col
+        ; On column 0, write this card's 14-zone colour palette into RAM_PIC ROWCOL
+        ldx cpicid
+        lda CaPalLo,x
+        sta tptr
+        lda CaPalHi,x
+        sta tptr+1
+        lda #<(ROWCOL+WOFF)
+        sta wp
+        lda #>(ROWCOL+WOFF)
+        sta wp+1
+        ldy #13
+.pl     lda (tptr),y
+        jsr PicPut
+        dey
+        bpl .pl
+        ldx cpic
+.col    lda CaColLo,x
         sta wp
         lda CaColHi,x
         sta wp+1
@@ -103,3 +120,10 @@ CaLtMask  .byte $08, $20, $10
 CaLtBits  .byte CL0_BITS, CL1_BITS, CL2_BITS
 CaLtStart .byte 79-CL0_TOP, 79-CL1_TOP, 79-CL2_TOP
 CaLtEnd   .byte 79-CL0_TOP-CL0_ROWS, 79-CL1_TOP-CL1_ROWS, 79-CL2_TOP-CL2_ROWS
+
+; 14-zone palettes for the 3 card scenes (CPIC_RAID=0, CPIC_BAR=1, CPIC_ORRY=2)
+CaPalLo .byte <CaP0, <CaP1, <CaP2
+CaPalHi .byte >CaP0, >CaP1, >CaP2
+CaP0    .byte $1E, $1E, $00, $0E, $4C, $4A, $4C, $9C, $0E, $4A, $4A, $4A, $4A, $4A
+CaP1    .byte $1E, $1E, $00, $0E, $1E, $2A, $2C, $8C, $9C, $1E, $5C, $5C, $6C, $5C
+CaP2    .byte $1E, $1E, $00, $0E, $9E, $8C, $AC, $0E, $9E, $AC, $9C, $9C, $8C, $8A

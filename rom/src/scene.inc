@@ -49,6 +49,9 @@ SceneInit
         jmp .spst
 .spn    lda ScPicMap,x
 .spst   sta spicid
+        tax
+        lda ScPalMap,x
+        FAR PalLoad, SL_TPIC
         lda #0
         sta spic
         sta sstep
@@ -95,6 +98,13 @@ ScPicMap
         .byte SPIC_WRECK        ; 8 WILD SITE (overridden by WildPicTab)
         .byte SPIC_BEACON       ; 9 EMERGENCY TOW
         .byte SPIC_WRECK        ; 10 STRANDED
+
+ScPalMap
+        .byte PAL_SC_WRECK      ; SPIC_WRECK (0)
+        .byte PAL_SC_BEACON     ; SPIC_BEACON (1)
+        .byte PAL_SC_EDGE       ; SPIC_EDGE (2)
+        .byte PAL_SC_END        ; SPIC_SEAL (3)
+        .byte PAL_SC_END        ; SPIC_OPEN (4)
 
 ; A = 0 in spell 1 (fresh input), 1 in spell 2.
         SUBROUTINE
@@ -261,11 +271,7 @@ ScInput lda btnNew
 .x      rts
 .strnd  lda btnNew
         bpl .x
-        lda #0                  ; stranded game over: back to fresh Title
-        sta hasgame
-        lda #ROOM_TITLE
-        sta nextroom
-        rts
+        bmi .edone              ; stranded: the report, and then the title
 .blind  ; Final choice inside the Blind Spot: 0 = SEAL, 1 = OPEN
         lda btnNew
         bmi .bpick
@@ -290,6 +296,8 @@ ScInput lda btnNew
         tax
         lda ScPicMap,x
         sta spicid
+        lda #PAL_SC_END
+        FAR PalLoad, SL_TPIC
         lda #0
         sta spic                ; draw ending 96x48 illustration!
         sta sstep
@@ -306,9 +314,16 @@ ScInput lda btnNew
         lda #0
         sta sstep
         rts
-.edone  lda #0
-        sta hasgame             ; voyage finished: Title offers SET OUT
-        lda #ROOM_TITLE
+.edone  lda #<(EXT_SCENE_ID+$F400)      ; how it ended, for the report (log.inc)
+        sta tptr
+        lda #>(EXT_SCENE_ID+$F400)
+        sta tptr+1
+        ldy #0
+        sty hasgame             ; voyage finished: Title offers SET OUT
+        ldx scid
+        lda #BANK_EXT
+        jsr BankWr
+        lda #ROOM_CODE
         sta nextroom
         rts
 
@@ -739,8 +754,36 @@ WildPicTab .byte SPIC_WRECK, SPIC_WRECK, SPIC_WRECK, SPIC_WRECK, SPIC_EDGE
 ; ScStranded: called via FAR from chart.inc when fuel == 0 in a portless quadrant.
 ; If credit >= 50: Concord Emergency Tow (-50 CR, +5 days, H-9, 6 fuel) -> SC_TOW.
 ; Else: Stranded game over -> SC_STRANDED.
+; The carry clear, and nothing done, if the ship's quadrant has a port.
         SUBROUTINE
 ScStranded
+        lda shipy
+        asl
+        asl
+        asl
+        asl
+        ora shipx
+        pha
+        lsr
+        lsr
+        lsr
+        tay
+        lda #<(GAL_PORTMAP+$F000)
+        sta mw
+        lda #>(GAL_PORTMAP+$F000)
+        sta mw+1
+        lda #BANK_GAL
+        jsr BankRd
+        sta t0
+        pla
+        and #7
+        tax
+        lda StBit,x
+        and t0
+        beq .none
+        clc
+        rts
+.none
         ldy #SH_CREDIT
         jsr StGet
         sec
@@ -771,12 +814,14 @@ ScStranded
         ldy #SH_DOCK
         lda #$FF
         jsr StPut
-        lda #SC_TOW
         ldx #ROOM_CHART
-        jmp ScLaunch2
+        lda #SC_TOW
+        bne .go                 ; (it is not 0)
 .dead   lda #SC_STRANDED
         ldx #ROOM_TITLE
-        jmp ScLaunch2
+.go     jsr ScLaunch2
+        sec
+        rts
 
 ; ScSfx: play SFX A via SL_AUDIO.
         SUBROUTINE

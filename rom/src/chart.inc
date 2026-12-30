@@ -22,8 +22,13 @@ SCAN_WRITE      = 2             ; one scanned, to write into the kernel
 MSG_RANGE       = C_OUTRANGE+1  ; line 1 shows a message by its string's number, plus one
 MSG_FUEL        = C_NOFUEL+1
 MSG_SEALED      = C_CONCORD+1
+MSG_CHARTING    = C_CHARTING+1  ; while a new game is made
 COPY_TICKS      = 38            ; 64 bytes: 35.4 measured in Collateral
-NEW_TICKS       = 36            ; a stage of a new game: clear, ship, row charted, or world built
+NEW_TICKS       = 36            ; a stage of a new game: clear, ship or row charted;
+NEWW_TICKS      = 34            ; the galaxy's build: a world, 1,904 cycles measured at most and 140 round it,
+NEWQ_TICKS      = 19            ; or a quadrant's start, 993 and the same
+BUSY_TICKS      = 127           ; the timer for the work done behind the black picture (ChBusy), and
+BUSY_LINES      = 20            ; the lines after it
 SCAN_TICKS      = 31            ; two quadrants of a row: GalScan2, 25.1 measured at most, and its FarCall
 WRITE_TICKS     = 24            ; a row written into the kernel: 21 measured
 BUILD_TICKS     = 46            ; half a line of text, built or drawn
@@ -64,7 +69,9 @@ ChartInit
         sta ckstep
         jsr CkFrame             ; the kit draws this frame's picture straight after
         jmp .back               ; a room's start, before its work: the kernel's pointers now
-.deal   lda newgame
+.deal   lda #MSG_CHARTING
+        sta msg
+        lda newgame
         cmp #$FE
         bne .dealn
         lda #18                 ; SaveKey load: rebuild BANK_GAL/NAMES only!
@@ -106,8 +113,10 @@ ChartWork
         lda ckstep
         cmp #CK_READY
         bcc .units
+        bit newgame             ; a new game: ChBusy has the picture
+        bmi .in
         jsr CkFrame             ; before the picture, while the time is sure
-        jsr ChInput
+.in     jsr ChInput
 .units
 ChUnits lda ckstep
         cmp #CK_READY
@@ -140,22 +149,37 @@ ChUnits lda ckstep
         bcc .k
 .c2     jsr CkChunk
         jmp .units
-.new    TIME_LEFT NEW_TICKS
+.new    ldy nstage              ; the ship is there: what is being done, in words
+        cpy #2
+        bcc .n36
+        lda ldirty
+        bne .words
+.n36    ldx #NEW_TICKS
+        cpy #18
+        bne .need
+        ldx #NEWW_TICKS         ; the galaxy: a world,
+        lda scol
+        bne .need
+        ldx #NEWQ_TICKS         ; or the start of a quadrant, which is quicker
+.need   stx t0
+        lda INTIM
+        bmi .k
+        cmp t0
         bcc .k
         jsr ChNewGame
         jmp .units
 .k      jmp .out
 .text   lda ldirty
         beq .mkt
-        TIME_LEFT BUILD_TICKS
+.words  TIME_LEFT BUILD_TICKS
         bcc .k
         FAR ChartText, SL_CHTEXT ; the chart's words are that slice's
 .out    rts
 .mkt    lda ovl                 ; the market overlay: a price heard, while all else is idle
         cmp #3
-        bne .out
+        bne .idle
         bit nwi+1
-        bmi .out
+        bmi .idle
         lda nwi                 ; start of scan: skip scanning if the hold is empty
         ora nwi+1
         bne .mstep
@@ -171,13 +195,26 @@ ChUnits lda ckstep
         lda #$80
         sta nwi+1
         rts
+.idle   lda shipy               ; nothing to do: the register to the ship's quadrant,
+        asl                     ; so that a jump knows the star it leaves
+        asl
+        asl
+        asl
+        ora shipx
+        sta seekq
+        cmp regq
+        beq .out2
+        TIME_LEFT SEEK_TICKS
+        bcc .out2
+        FAR GalSeek, SL_RULES
+.out2   rts
 .mstep  TIME_LEFT NW_TICKS
-        bcc .out
+        bcc .out2
         FAR NwUnit, SL_CHTEXT   ; chtext.inc
         bcs .fl
         beq .u
         TIME_LEFT MKT_TICKS     ; a price to hear: if not now, NwUnit finds it again
-        bcc .out
+        bcc .out2
         FAR MkPrice, SL_MARKET  ; the price, with the ship's own trades
         jsr NwTake
         jmp ChUnits
@@ -188,6 +225,31 @@ ChUnits lda ckstep
         lda nwi+1               ; all heard: show it
         ora #$80
         sta nwi+1
+        jsr ChRescan
+        lda #1
+        ora ldirty
+        sta ldirty
+.u      jmp ChUnits
+
+; ChBusy: the chart's picture until there is a chart: 128 black lines, and the
+; galaxy made behind them. It is most of the frame, so a new game takes about
+; two seconds, not seven. Entered and left as any kernel of the kit's rooms.
+        SUBROUTINE
+ChBusy  lda #1
+        sta ckspell
+        lda #BUSY_TICKS
+        sta TIM64T
+        jsr ChUnits
+        WAIT_TIMER
+        ldx #BUSY_LINES
+.l      sta WSYNC
+        dex
+        bne .l
+        jmp HiTail
+
+; ChRescan: the chart drawn again from its first row, and a line of text from its left half.
+        SUBROUTINE
+ChRescan
         lda #0
         sta scanrow
         sta scol
@@ -195,10 +257,7 @@ ChUnits lda ckstep
         sta lhalf
         lda #SCAN_ROW
         sta scan
-        lda #1
-        ora ldirty
-        sta ldirty
-.u      jmp ChUnits
+        rts
 
 ; CkChunk: ckstep 0-31: 64 bytes of the kernel's image into its bank.
         SUBROUTINE
@@ -256,18 +315,16 @@ ChNewGame
 .n1     cpx #17
         bcc .jchart             ; X = 1..16 -> row X-1 (0..15)
         beq .galb
-.dealt  jsr MkStart
+.dealt  lda ckspell             ; not before the picture: CkFrame has not set the kernel up
+        beq .gx
+        jsr MkStart
         lda #1                  ; game dealt: RESUME now available on Title
         sta hasgame
         lda #0                  ; dealt: the chart can be drawn
         sta nstage
         sta newgame
-        sta scanrow
-        sta scol
         sta msg
-        sta lstate
-        lda #SCAN_ROW
-        sta scan
+        jsr ChRescan
         lda #3
         sta ldirty
         rts
@@ -298,8 +355,6 @@ ChNewGame
         lda #0
         sta day+1
         sta ovl
-        sta msg
-        sta lstate
         sta scol                ; GalBuild1 step: 0 = start quadrant
         sta nwq                 ; multi-seed build cursor & count
         sta nwi
@@ -308,51 +363,11 @@ ChNewGame
         jsr StClear
         inc nstage
         rts
-.deal1  lda #LIT_START          ; the Concord's beacons lit
-        ldy #LIT_O
-        jsr StPut
-        lda #<ShipNew           ; the ship as it sets out, from this slice
-        sta ckcsrc
-        lda #>ShipNew
-        sta ckcsrc+1
-        lda #SL_CHART
-        sta ckcs
-        lda #STATE
-        sta ckcb
-        lda #<($F400+SHIP)
-        sta ckcdst
-        lda #>($F400+SHIP)
-        sta ckcdst+1
-        lda #SHIP_N
-        sta ckcn
-        jsr CkCopy
-        lda seed                ; coin started from the active seed (seed ^ $5A5A)
-        eor #$5A
-        ldy #SH_COIN
-        jsr StPut
-        lda seed+1
-        eor #$5A
-        iny
-        jsr StPut
+.deal1  FAR ChShip, SL_JUMP      ; the beacons, the ship and the coin
         jsr ChRange
         inc nstage
         rts
 
-; The ship as it sets out (game.Game.__init__): docked at home, the coin
-; started from the seed.
-ShipNew .byte <CREDIT_START, >CREDIT_START
-        .byte 0, 0, 0, 0, 0
-        .byte HULL_MAX
-        .byte 0, 0, 0, 0, 0, 0
-        .byte 0, 0
-        .byte REP_C_START, REP_D_START
-        .byte 0, 0, 0
-        .byte SEED_LO ^ $5A, SEED_HI ^ $5A
-        .byte 0                 ; docked at home, its first world
-        IF * - ShipNew != SHIP_N
-            ECHO "ShipNew is not SHIP_N bytes"
-            ERR
-        ENDIF
 .chart  dex                     ; the row
         stx ga                  ; the row: a FarCall changes X
         FAR GalChartRow, SL_RULES
@@ -520,13 +535,7 @@ ChInput lda btnNew
         jsr ChSfx
         jsr ChColours
         jsr MkStart
-        lda #0
-        sta scanrow
-        sta scol
-        sta lstate
-        sta lhalf
-        lda #SCAN_ROW
-        sta scan
+        jsr ChRescan
         lda #3
         sta ldirty
 .nsel   lda joyNew
@@ -546,9 +555,9 @@ ChMove  lda joyNew
         ldx curx
         cpx #15
         beq .x
-        inx
+        inx                     ; never 0
         stx curx
-        jmp .go
+        bne .go
 .l      asl
         bcc .d
         ldx curx
@@ -561,9 +570,9 @@ ChMove  lda joyNew
         ldx cury
         cpx #15
         beq .x
-        inx
+        inx                     ; never 0
         stx cury
-        jmp .go
+        bne .go
 .u      asl
         bcc .x
         ldx cury
@@ -635,7 +644,10 @@ ChFire  lda #1
         jsr ChQuad              ; entering unsealed Blind Spot -> Finale cut scene!
         jsr GalBlindQ
         bcc .normj
-        FAR ScEnterBlind, SL_SCENE
+        lda #SFX_WARP           ; through the rings (rings.inc), to the scene
+        jsr ChSfx
+        lda #ROOM_RINGS
+        sta nextroom
         rts
 .normj  jsr ChQuad              ; charted on arrival: new, it is a point of experience
         tax
@@ -687,32 +699,8 @@ ChFire  lda #1
         jmp .msg
 .fuel  lda fuel
         bne .fmsg
-        ; fuel == 0: if current quadrant has no port, trigger Emergency Tow / Stranded!
-        lda shipy
-        asl
-        asl
-        asl
-        asl
-        ora shipx
-        pha
-        lsr
-        lsr
-        lsr
-        tay
-        lda #<(GAL_PORTMAP+$F000)
-        sta mw
-        lda #>(GAL_PORTMAP+$F000)
-        sta mw+1
-        lda #BANK_GAL
-        jsr BankRd
-        sta t0
-        pla
-        and #7
-        tax
-        lda StBit,x
-        and t0
-        bne .fmsg
-        FAR ScStranded, SL_SCENE
+        FAR ScStranded, SL_SCENE ; fuel == 0: a tow or the end, if there is no port here
+        bcc .fmsg
         rts
 .fmsg   lda #MSG_FUEL
 .msg    sta msg
@@ -727,6 +715,29 @@ ChFire  lda #1
         rts
 
 ChSfx   FAR AudioPlay, SL_AUDIO
+        rts
+
+; ChDist: A = quadrants from the ship to the cursor. Uses t0; keeps Y.
+        SUBROUTINE
+ChDist  lda curx
+        sec
+        sbc shipx
+        bpl .x
+        eor #$FF
+        clc
+        adc #1
+.x      sta t0
+        lda cury
+        sec
+        sbc shipy
+        bpl .y
+        eor #$FF
+        clc
+        adc #1
+.y      cmp t0
+        bcs .d
+        lda t0
+.d      cmp #0
         rts
 
 ; ------------------------------------------------------------------ the frame

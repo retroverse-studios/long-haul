@@ -37,7 +37,8 @@ PO_PRICES       = PRICES - SHIP ; offsets for StGet and StPut
 PO_IMP          = IMPACTS - SHIP
 PO_NEXT         = IMP_NEXT - SHIP
 PRICE_TICKS     = 40            ; a price, with the ship's trades in it (test_market)
-PIC_TICKS       = 36            ; a column of the picture, 64 bytes (about 2,100 cycles)
+LOG_TICKS       = 46            ; a trade into the ledger (test_report)
+PIC_TICKS       = 42            ; a column of the picture, 64 bytes via PicPut (~2,450 cycles)
 BLINK           = 32            ; the beacon is lit half of every 64 frames
 YARD_KT         = 3             ; a yard's kind in qr_kt (the kind + 1)
 
@@ -56,7 +57,13 @@ P_LOWCR = 25
 
         SUBROUTINE
 PortInit
+        lda #0
+        sta plog
         FAR PoStart, SL_JOBS    ; (in the jobs slice, for room)
+        lda #PAL_CONCOURSE
+        clc
+        adc pplace
+        FAR PalLoad, SL_TPIC
         rts
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
@@ -94,7 +101,17 @@ PortWork
         FAR PoLight1, SL_PICS1
         jmp .units
 .lt2    FAR PoLight2, SL_PICS2
-.units  lda ppic
+.units  ldx plog                ; something was traded: into the ledger, before anything else
+        beq .pics
+        TIME_LEFT LOG_TICKS
+        bcc .y
+        dex
+        txa
+        FAR LgTrade, SL_LOG
+        lda #0
+        sta plog
+        rts
+.pics   lda ppic
         cmp #12
         bcs .prices
         TIME_LEFT PIC_TICKS
@@ -207,7 +224,7 @@ PoAvail ldx pplace
         jsr StGet
         asl
         rts
-.held   sbc #PI_HELD            ; a job held: its bit
+.held   sbc #PI_HELD-1          ; a job held: its bit (the carry is clear)
         tax
         ldy #JO_AVAIL
         jsr StGet
@@ -478,19 +495,56 @@ PoUpCost
         SUBROUTINE
 PoGoPlace
         sta pplace
+        clc
+        adc #PAL_CONCOURSE
+        FAR PalLoad, SL_TPIC
         lda #SFX_TICK
         jsr PoSfx
         lda #0
         sta ppic
         sta pmode
         ldx pplace
-        lda PoFirst,x
+        dex
+        beq PoPick
+        lda PoFirst+1,x
         sta pitem
         jsr PoAvail
         bcs .ok
         jsr PoRight
 .ok     jmp PoRedraw
 PoFirst .byte PI_HUB_EXCH, 0, PI_FUEL, PI_JOB
+
+; PoPick: what the Exchange opens on: the first good in the hold that this world
+; buys, or with none, the first it sells.
+        SUBROUTINE
+PoPick  lda #0
+        sta pitem
+.h      clc
+        adc #SH_GOODS
+        tay
+        jsr StGet
+        beq .n                  ; none held
+        lda pitem
+        jsr PoAvail
+        bcc .n                  ; not traded here
+        ldx pitem
+        lda psells
+        and PoBit,x
+        beq .ok
+.n      inc pitem
+        lda pitem
+        cmp #PI_FUEL
+        bne .h
+        ldx #0                  ; psells has only goods traded here
+.b      lda psells
+        and PoBit,x
+        bne .x
+        inx
+        cpx #PI_FUEL
+        bne .b
+        ldx #PI_BACK
+.x      stx pitem
+.ok     jmp PoRedraw
 
 ; PoOpen: fire on an item: hub places switch room; LAUNCH leaves; else trade/job/bar.
         SUBROUTINE
@@ -688,7 +742,10 @@ PoDo    lda #0
         lda #2                  ; taken next frame (PortWork)
         sta pmode
         rts
-.notjob jsr PoCredit
+.notjob ldx pitem
+        inx
+        stx plog
+        jsr PoCredit
         lda pitem
         cmp #PI_FUEL
         bcc .good

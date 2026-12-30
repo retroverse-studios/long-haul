@@ -4,7 +4,11 @@ Long Haul is made with the help of generative AI models. This page says what the
 
 ## Who does what
 
-The game is Michael Borck's: the idea, its direction, and every decision about what goes in. The spec, the Python model, the 6507 assembly, the test programs, the tools that draw the mock-ups and the pictures, and most of the writing (the README, the decision notes, the landing page and this page) are developed with generative AI models, working under his direction. He reviews, edits and approves all of it, and decides what goes into the game. He checks the work by playing it and does not review the code line by line; the automated checks do that job. Where the AI recommends something, he makes the call.
+The game is Michael Borck's: the idea, its direction, and every decision about what goes in. The spec, the Python model, the 6507 assembly, the test programs, the tools that draw the mock-ups and the pictures, and most of the writing (the README, the decision notes, the manual, the companion books, the landing page and this page) are developed with generative AI models, working under his direction. He reviews, edits and approves all of it, and decides what goes into the game. He checks the work by playing it and does not review the code line by line; the automated checks do that job. Where the AI recommends something, he makes the call.
+
+## The voyage report
+
+The cartridge can show its voyage as a square code for a phone. Generative AI models worked out what the code holds, wrote the ledger and the code's drawing in assembly, and made the page that opens, which is in the studio's [reports project](https://github.com/retroverse-studios/reports). Michael Borck asked for a page of instructions with a code to the manual, as his other games have, and chose the report from a list of suggestions.
 
 ## The song
 
@@ -21,6 +25,7 @@ He has played Long Haul, as far as it is built, in Stella, in the browser, and f
 AI output is not trusted because it looks right. Every part of the cartridge is checked by programs, on every build:
 
 - **A reference model.** `model/` is the whole game in Python. The cartridge must match it: the galaxy, each quadrant's worlds and names, the prices, the jobs, and every line of text.
+- **The codes.** The voyage's ledger is compared with one in Python after each of more than a thousand chance events, and every square of the codes on the screen with the squares they should be. A QR reader then reads them.
 - **A cycle-exact emulator.** The tests in `rom/tests/` run the cartridge in a 6507 emulator written in Python, read its RAM, and compare it with the model.
 - **Every frame is 262 lines.** The tests count the TV lines of every frame they run. A frame that runs long fails the build.
 - **Bounds and the stack.** The tests check that no read or write strays outside memory, and that the stack never runs into a room's variables.

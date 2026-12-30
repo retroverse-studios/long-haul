@@ -4,7 +4,7 @@ Where Long Haul stands, and what to do next. Written for a fresh session.
 
 ## Where it stands
 
-All work through M6 (`1f4af4d`) is committed and pushed to `main`; M7 (TIA audio, Port 2 SaveKey, illustrated Title screen, 11 wild-site rewards, Emergency Tow, `test_m7.py`, Companion Pack, Strategy Guide, `MAKING-OF.md`, and refreshed `trailerwright` trailer) is built and tested in the working tree. Recent commits:
+All work is committed and pushed to `main`. What came after M7 is in item 7 below. M7 (TIA audio, Port 2 SaveKey, illustrated Title screen, 11 wild-site rewards, Emergency Tow, `test_m7.py`, Companion Pack, Strategy Guide, `MAKING-OF.md`, and refreshed `trailerwright` trailer) came before it. Recent commits:
 
 - `be3acb3`: Pass 1 — 64K 3E upgrade, fixed-slice trimming, `SL_PTEXT` split, M3/M4 fixes, orbit moon and pulsing beacon.
 - `d66a2d2`, `b17e681`: Pass 2 — Drift routes, scanner, Cinder & Lantern Reach `-1 day` news, multi-seed RAM banks 4–5.
@@ -62,24 +62,22 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
 
 ## Constraints to know before changing anything
 
-- **The stack & headroom (after M7):** Cartridge is **64K 3E** (`SLICES = 32`), 8 rooms (`ROOM_CHART = 0`, `ROOM_QUAD = 1`, `ROOM_ORBIT = 2`, `ROOM_PORT = 3`, `ROOM_TITLE = 4`, `ROOM_BRIDGE = 5`, `ROOM_CARD = 6`, `ROOM_SCENE = 7`), multi-seed galaxy tables in RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`), and M5–M7 extended state + SaveKey staging buffer in RAM bank 6 (`BANK_EXT`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
+- **The stack & headroom (2026-12-30, after the report):** Cartridge is **64K 3E** (`SLICES = 32`), 11 rooms (`ROOM_CHART = 0`, `ROOM_QUAD = 1`, `ROOM_ORBIT = 2`, `ROOM_PORT = 3`, `ROOM_TITLE = 4`, `ROOM_BRIDGE = 5`, `ROOM_CARD = 6`, `ROOM_SCENE = 7`, `ROOM_RINGS = 8`, `ROOM_HOW = 9`, `ROOM_CODE = 10`), multi-seed galaxy tables in RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`), and M5–M7 extended state + SaveKey staging buffer in RAM bank 6 (`BANK_EXT`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
 
   | Place | Free |
   | --- | --- |
-  | Fixed slice | 17 bytes |
-  | Slice 8 (Port) / Slice 12 (`SL_PTEXT`) | 367 / 1029 bytes |
-  | Slice 10 (`SL_JOBW` + `CkMarkers`) / Slice 11 (`SL_CHTEXT`) | 1130 / 93 bytes |
-  | Slice 13 (`SL_TITLE`) / Slice 14 (`SL_BRIDGE`) | 337 / 439 bytes |
-  | Slice 15 (`SL_PICS1`) / Slice 16 (`SL_PICS2`) | 284 / 331 bytes |
-  | Slice 17 (`SL_CARD`) / Slice 18 (`SL_CPICS`) / Slice 19 (`SL_CTEXT`) | 15 / 94 / 94 bytes |
-  | Slice 20 (`SL_SCENE`) / Slice 21 (`SL_SPICS1`) / Slice 22 (`SL_SPICS2`) / Slice 23 (`SL_STEXT`) | 276 / 94 / 141 / 444 bytes |
-  | Slice 24 (`SL_AUDIO`) / Slice 25 (`SL_SAVE`) / Slice 26 (`SL_TPIC`) | 1451 / 1093 / 1425 bytes |
-  | Slice 3 (Quad) / Slice 7 (Orbit) | 6 / 93 bytes |
-  | Slice 9 (Jobs) / Slice 4 (Galaxy) | 128 / 0 bytes |
-  | Slice 0 (Chart) / Slice 5 (Words) / Slice 6 (Market) | 41 / 334 / 204 bytes |
-  | Empty slices in 64K | Slice 2 (2K), Slices 27–30 (8K) = 10 KB free |
-  | Zero page (Chart / Quad / Orbit / Port) | 8 / 5 / 12 / 4 bytes |
-  | RAM banks | Bank 3 (`STATE`): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (`BANK_EXT`): `$000..$03F` + `$100..$17F` used; Banks 7–31: empty |
+  | Fixed slice | 1 byte |
+  | 0 chart / 1 its kernel / 2 the jump | 1 / 182 / 965 bytes |
+  | 3 quadrant / 4 galaxy / 5 words / 6 market | 244 / 0 / 314 / 204 bytes |
+  | 7 orbit / 8 port / 9 jobs / 10 market worlds | 76 / 222 / 128 / 1126 bytes |
+  | 11 the chart's words / 12 the port's words | 26 / 1029 bytes |
+  | 13 title / 14 bridge / 15, 16 port pictures | 133 / 374 / 251, 281 bytes |
+  | 17 card / 18 its pictures / 19 its words | 15 / 12 / 94 bytes |
+  | 20 scene / 21, 22 its pictures / 23 its words | 185 / 94, 141 / 444 bytes |
+  | 24 audio / 25 SaveKey / 26 title pictures / 27 how to play | 1384 / 1093 / 1115 / 258 bytes |
+  | 28 the ledger and packing / 29 the code's page / 30 its message | the build prints these too |
+  | Zero page (Chart / Quad / Orbit / Port) | 8 / 5 / 12 / 3 bytes |
+  | RAM banks | Bank 3 (`STATE`): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (`BANK_EXT`): `$000..$03F` + `$100..$17F` used; Banks 7 and 8: the ledger; Bank 9: the code; Banks 10–31: empty |
 
 - **Shared zero page.** The market's variables (`mk_*`) share zero page with the chart's text buffer `buf`. The market work runs only while the scan and the text are idle.
 - **Time.** Every unit of work must fit inside its `TIME_LEFT` budget, or a frame runs long. Run `make test` after every change: it checks 262 lines a frame and the stack.
@@ -119,6 +117,11 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
    - Added `test_m7.py` (with bit-exact Python 24LC256 I2C emulator); all **12 ROM test suites** pass at 262 scanlines, 0 bad reads/writes, stack safe.
    - Wrote full Companion Pack (`MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, `STRATEGY-GUIDE.md` with two traced `model/sim.py` voyages, `MAKING-OF.md`), refreshed `site/long-haul.bin`, and updated the studio `trailerwright` trailer.
    - Next: real Atari 2600 / Harmony / SaveKey playtest!
+7. **After M7 (2026-12-30):** the colour pass, and then the seven things of the audit (`JOURNAL.md`, entry 15):
+   - `log.inc` keeps the ledger. It looks at the credits and is told only what they were for, from the quadrant, the orbit, the port, the tow and the title. Each call is one unit of work, 25 to 43 ticks: measure before adding to it.
+   - `pack.inc`, `message.inc` and `code.inc` make the report, its QR code and its page. `rom/tools/report.py` and `send.py` are the references, and `tests/test_report.py` compares every byte and square.
+   - The site's documents are pages now (`pages/`, `site/style.css`), made by the studio's landing-kit.
+   - To publish: `make site` in `rom/`, `node ../landing-kit/pages.mjs`, this repo, and the `reports` repo at the same time, or the codes lead nowhere.
 
 ## Working rules
 

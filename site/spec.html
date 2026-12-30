@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Haul: spec, first draft · Long Haul for the Atari 2600</title>
+<meta name="description" content="Written 2026-12-02, after the mock-ups (mocks/sheet.png, mocks/sheet2.png, mocks/jump.gif), and revised the same day with Michael's first answers: a search with side quests, rank and reputation,…">
+<meta name="theme-color" content="#060910">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060910'/%3E%3Ccircle cx='17' cy='16' r='9' fill='%2348a856'/%3E%3Crect x='8' y='13' width='18' height='6' fill='%2364b8f0'/%3E%3Ccircle cx='17' cy='16' r='9' fill='none' stroke='%23060910' stroke-width='2'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23f0b840'/%3E%3Crect x='25' y='24' width='2' height='2' fill='%23eef0e8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-spec">
+<div class="bands thin"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./">Long Haul</a>
+  <nav aria-label="Main">
+    <a href="./#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="almanac.html">Almanac</a>
+    <a href="strategy-guide.html">Strategy</a>
+    <a href="hint-book.html">Hints</a>
+  </nav>
+</div></header>
+<div class="doc-head">
+  <h1>Long Haul: spec, first draft</h1>
+  
+</div>
+<main class="doc-wrap has-toc">
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#the-game-in-a-paragraph">The game in a paragraph</a></li><li class="l2"><a href="#what-makes-it-this-game">What makes it this game</a></li><li class="l2"><a href="#screens">Screens</a></li><li class="l2"><a href="#the-galaxy">The galaxy</a></li><li class="l2"><a href="#the-powers">The powers</a></li><li class="l2"><a href="#time-and-travel">Time and travel</a></li><li class="l2"><a href="#news-at-the-speed-of-ships">News at the speed of ships</a></li><li class="l2"><a href="#trade">Trade</a></li><li class="l2"><a href="#the-ship">The ship</a></li><li class="l2"><a href="#the-cast">The cast</a></li><li class="l2"><a href="#goals-and-progression">Goals and progression</a></li><li class="l2"><a href="#quests-and-people">Quests and people</a></li><li class="l2"><a href="#fighting">Fighting</a></li><li class="l2"><a href="#the-main-story">The main story</a></li><li class="l2"><a href="#the-ships-log">The ship's log</a></li><li class="l2"><a href="#the-machine">The machine</a></li><li class="l2"><a href="#m0-three-test-roms-first">M0: three test ROMs first</a></li><li class="l2"><a href="#milestones">Milestones</a></li><li class="l2"><a href="#how-it-is-tested">How it is tested</a></li><li class="l2"><a href="#settled-2026-12-02">Settled (2026-12-02)</a></li><li class="l2"><a href="#settled-2026-12-03">Settled (2026-12-03)</a></li><li class="l2"><a href="#settled-2026-12-06">Settled (2026-12-06)</a></li><li class="l2"><a href="#settled-2026-12-08">Settled (2026-12-08)</a></li><li class="l2"><a href="#settled-2026-12-13">Settled (2026-12-13)</a></li><li class="l2"><a href="#settled-2026-12-22">Settled (2026-12-22)</a></li><li class="l2"><a href="#settled-2026-12-30">Settled (2026-12-30)</a></li><li class="l2"><a href="#open-questions">Open questions</a></li></ol></nav>
+  <article class="doc">
+<p>Written 2026-12-02, after the mock-ups (<code>mocks/sheet.png</code>, <code>mocks/sheet2.png</code>, <code>mocks/jump.gif</code>), and revised the same day with Michael's first answers: a search with side quests, rank and reputation, an open world, a new galaxy, a crew with a robot, the keypad as an option; then fights as cards, the log as a long run of digits, and the name, Long Haul. Figures are targets until a model or a build measures them. Where Michael has not decided, this draft says what it recommends and marks it <strong>Open</strong>. The questions are gathered at the end.</p>
+<h2 id="the-game-in-a-paragraph">The game in a paragraph</h2>
+<p>A space trader for the Atari 2600 with a galaxy too big to see at once. You fly a small freighter across 256 quadrants of a galaxy made from a seed. You plot a course, watch the stars stream past, arrive, take the ship into orbit and dock. You trade, take work from people in bars, and follow stories from world to world. News travels at the speed of ships: everything you know about a far quadrant is as old as the trip that brought it. Some of the galaxy is written by hand, a few dozen worlds with people and quests. The rest is made from a seed, so the cartridge holds the rules rather than the map. A Port 2 SaveKey or AtariVox (and Stella's virtual SaveKey) keeps your game.</p>
+<h2 id="what-makes-it-this-game">What makes it this game</h2>
+<p>The galactic chart, the warp between quadrants and docking are not new on the 2600. Stellar Track (1981) has a galaxy map that fills in as you scan; Star Raiders and Starmaster (1982) have the chart, the warp and starbases; Phaser Patrol (1982) starts with most of its map unknown; Solaris (1986) has quadrants that turn hostile. <code>PRIOR-ART.md</code> names them all, with what Long Haul takes from each. What sets this game apart, in order of weight:</p>
+<ol type="1">
+<li><strong>News at the speed of ships, across a galaxy.</strong> Collateral's rule at a bigger scale. Prices, pirates, shortages and quests are known as they were when word left them. A long course is a bet on old news. We found no game that builds trading round it.</li>
+<li><strong>The blind spot.</strong> In a galaxy where all news is old, one sector answers with news from ahead. The game's own rule becomes its mystery.</li>
+<li><strong>Charting that brings the news closer.</strong> Stellar Track and Phaser Patrol fill in the map as you go. Here, lighting a relay beacon also makes the news from round it fresher, so exploring changes what you know, not only what you can see.</li>
+</ol>
+<p>And two that are not new, but are rare on this console: a galaxy from a seed with hand-written worlds in it (Pitfall!'s trick and Elite's), and a journey where things happen in transit (hails, distress calls, drive faults, raiders, as cards).</p>
+<h2 id="screens">Screens</h2>
+<p>Every screen is the lab kit's: a 96 by 80 picture or text in 24 columns, plus what Collateral added. The player is never more than one button from the bridge.</p>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>What</th>
+<th>Mock-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Title &amp; options</td>
+<td>Set out, seed, display mode (scanlines/flicker), resume, load log or SaveKey</td>
+<td>Last Spur Rooms 0–1</td>
+</tr>
+<tr>
+<td>The bridge</td>
+<td>Ship status: credits, fuel, hull, hold, upgrades, rank, reputation, active jobs, ORRY's lead</td>
+<td>4</td>
+</tr>
+<tr>
+<td>The galaxy chart</td>
+<td>16 by 16 quadrants, coloured by an overlay (in reach, danger, market, news age), port/beacon/destination markers, visible blind spot, cursor, course</td>
+<td>1</td>
+</tr>
+<tr>
+<td>The jump</td>
+<td>Code keyed in, the stars stream out, the tunnel, the flash</td>
+<td>6, <code>jump.gif</code></td>
+</tr>
+<tr>
+<td>The quadrant</td>
+<td>Its star, its worlds, a station, a nebula, danger marks</td>
+<td>7</td>
+</tr>
+<tr>
+<td>In transit</td>
+<td>Stars streaming, the day counting. A card can stop it</td>
+<td>2</td>
+</tr>
+<tr>
+<td>In orbit</td>
+<td>The world, half the screen, beside what you know of it: DOCK, SCAN, LEAVE</td>
+<td>3</td>
+</tr>
+<tr>
+<td>The port</td>
+<td>A still picture with one moving thing (a beacon that reflects local relay state): the market, the yard, the bar</td>
+<td>8</td>
+</tr>
+<tr>
+<td>A card</td>
+<td>Collateral's card screen: a picture, words, two answers</td>
+<td>Collateral</td>
+</tr>
+<tr>
+<td>Cut scene theater</td>
+<td>Illustrated 96 by 48 scene with one moving detail, TIA telemetry cues, and four lines of text for waypoints and endings</td>
+<td>Last Spur Room 8</td>
+</tr>
+<tr>
+<td>The ship's log</td>
+<td>Port 2 SaveKey / AtariVox full-state save (Last Spur Room 9 pattern)</td>
+<td>Last Spur Room 9</td>
+</tr>
+</tbody>
+</table>
+<h3 id="controls">Controls</h3>
+<ul>
+<li><strong>The stick and fire.</strong> Everything can be done with them.</li>
+<li><strong>Fire in the jump</strong> skips the rest of it, straight to the quadrant (Michael, 2026-12-08: the jump "might get annoying" after a while).</li>
+<li><strong>SELECT</strong> steps the bridge's panes, or the chart's overlays.</li>
+<li><strong>RESET</strong> goes back to the title.</li>
+<li><strong>The left difficulty switch</strong> switches the picture between scanlines and flicker, at any time.</li>
+<li><strong>The keypad, on screen and in the hand.</strong> Codes and amounts are keyed on a 12-key pad (mock-up 5). On screen, the stick moves over the keys and fire presses one, as on a phone. With Atari's 12-key controller in the second port, its keys press them directly. The controller is an option, never needed.</li>
+</ul>
+<h2 id="the-galaxy">The galaxy</h2>
+<h3 id="quadrants">Quadrants</h3>
+<p>The galaxy is 16 by 16 quadrants, named by a letter and a number: A-1 at the top left, P-16 at the bottom right. Each quadrant's contents come from a generator:</p>
+<ul>
+<li><strong>Two bytes a quadrant:</strong> quadrant q is the 16-bit shift register's state 8 × (q + 1) steps from the galaxy's seed. The register runs 65,535 steps before it repeats, so no two quadrants are alike. An 8-bit register repeats after 255 steps (<code>tools/mock2.py</code> shows A-1 and P-16 coming out alike).</li>
+<li><strong>The first byte:</strong> the star (2 bits), how many worlds (0 to 3), a station (1 bit), a nebula (1 bit), how dangerous it is (2 bits).</li>
+<li><strong>The second byte:</strong> one bit, with the first byte's nebula bit, makes a quarter of the quadrants nebulae. The rest is spare.</li>
+<li><strong>Each world:</strong> its kind (farm, mine, yard, capital, outpost, free port, or barren rock), its tech level (1 to 8) and its name come from <code>mix</code> of the seed, the quadrant and the world's number, not from the quadrant's bytes.</li>
+<li><strong>Names:</strong> two or three syllables from a table of 32, at most 8 letters.</li>
+</ul>
+<p>Nothing about a generated quadrant is stored. Only what changes is kept in RAM: prices that drift, shortages, where the raiders are, what the player has done there.</p>
+<h3 id="written-worlds">Written worlds</h3>
+<p>24 worlds are written by hand and placed at fixed codes (settled 2026-12-02). They are the islands in the generated sea, in three tiers:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>How many</th>
+<th>What they are</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ports</td>
+<td>6 to 8</td>
+<td>Named systems with people, trade and rank. Most of the spine's waypoints are here</td>
+</tr>
+<tr>
+<td>Wild space</td>
+<td>10 to 12</td>
+<td>Few or no people: wrecks, dark beacons, raiders, salvage. The open world is here</td>
+</tr>
+<tr>
+<td>The edge</td>
+<td>2 to 4</td>
+<td>The approach to the blind spot. Each is a clue, not a destination</td>
+</tr>
+</tbody>
+</table>
+<p>One rule: every world has one thing that can only be done there, a trade, a wreck or a person. No two are the same screen with a different name. Each costs a picture (about 300 bytes) and its cards.</p>
+<h3 id="the-seed">The seed</h3>
+<p>The galaxy is multi-seed (settled 2026-12-13). Every 16-bit seed deals a fresh sea of generated worlds while the 24 written worlds, 6 beacons and the blind spot stay anchored at their codes. Options defaults to the <strong>canonical survey seed <code>$ACE1</code></strong>—the seed documented in the Astronomy Book (<code>docs/atlas.html</code>) and the Companion Almanac—so new players can use the books directly, or roll/enter any other seed to explore an unmapped galaxy. In the ROM, <code>PORTMAP</code>, the market-world list and names are built into RAM banks 4+ on new game / load rather than baked for <code>$ACE1</code>. SAIL AGAIN deals the same galaxy again.</p>
+<h2 id="the-powers">The powers</h2>
+<p>Two powers, and the independents between them (settled 2026-12-02):</p>
+<ul>
+<li><strong>The Concord.</strong> The settled bloc. It runs the beacons, the ports and the ranks. It knows the blind spot is there and has sealed it on paper; it would rather nobody found out why.</li>
+<li><strong>The Drift.</strong> The outer systems: raiders, dealers, the lawless. It seals nothing, and would raid the blind spot if it could get in.</li>
+<li><strong>The independents</strong> are not a power. Dealers, scholars, the ghost of the cartographer: the texture between the two.</li>
+</ul>
+<p>Rank is the Concord's, so the Concord is the gatekeeper on its side: the scholar of waypoint 5 needs Concord clearance, and Halcyon Yard is a Concord yard. Each Concord gate on the story has a Drift route as well (a Drift yard at Low Harbour, and a Drift reader at Saltmarch), so siding with the Drift never locks out the search (settled 2026-12-13). The Drift is why there are raiders. Reputation with each is kept apart, 2 bits each.</p>
+<p>Because the Concord runs the beacons, the news is political. Concord space is lit, and its news is a day or two old. Drift space is dark, and its news is as old as the distance. The dark beacon of waypoint 4 was put out by the Concord, because it carried the blind spot's early signals into their news (see "The ship and ORRY"): lighting it defies them, and costs reputation with them.</p>
+<h2 id="time-and-travel">Time and travel</h2>
+<ul>
+<li><strong>Days.</strong> The game is turn-based, counted in days. Time passes only when the player acts: a jump, a wait, docking. Nothing happens while the player reads.</li>
+<li><strong>A jump</strong> goes from one quadrant to another within the drive's range (4 quadrants at the start, 6 and 8 with upgrades). It costs fuel and days by distance. A longer course is a run of jumps the ship's computer plots, stopping at each quadrant on the way, as Collateral's autopilot idea had it.</li>
+<li><strong>In transit,</strong> each day draws a coin: a card (a hail, a distress call, a drive fault, raiders, a beacon), or nothing. A card stops the course.</li>
+<li><strong>How old the news is.</strong> A jump of n quadrants takes n days, and news of a quadrant n away is n days old, so what you see of where you are going is as old as the trip there. Across the galaxy that is up to 30 days; near a lit beacon, a day or two. You see the place as it is when you arrive. A long jump is a bet that the prices, the shortage and the quiet will still be there.</li>
+<li><strong>Within a quadrant,</strong> the player chooses a world from the quadrant screen (the stick steps through the worlds and CHART, fire acts), goes into orbit, which costs nothing, and docks, which costs a day (settled 2026-12-08; it was half a day for orbit, but the game counts whole days).</li>
+</ul>
+<h2 id="news-at-the-speed-of-ships">News at the speed of ships</h2>
+<p>Collateral's history and delay rules, at galaxy scale:</p>
+<ul>
+<li>What the player knows of a quadrant is the galaxy as it was <code>delay</code> days ago, where <code>delay</code> is the days a ship takes from there. Prices, shortages, raiders and quests posted are all seen at that age.</li>
+<li><strong>Relay beacons,</strong> a few in the galaxy, carry news in a day when lit. Some are dark and can be repaired with parts.</li>
+<li>The chart's overlays show it: the danger, how old the news is, the market for a good, the beacons' reach.</li>
+<li>No history is stored, unlike Collateral's. Prices, shortages and raiders are <code>mix</code> of the seed, the place and the day, so the news is the same sum with an older day in it. Only the ship's own last 8 trades are kept, as they move prices. News is at most 30 days old.</li>
+<li><strong>What went wrong in Collateral, and why it does not here.</strong> The delay rule worked. Selling news as cargo did not: it only paid if ports heard each other at half speed, and it was trade at half the pay (Collateral's decisions K). Here news is what you see, never cargo. The one bug, a lamp lit by a card leaving the delay map stale until the next turn, is a known pattern to design out: work the map out again whenever a beacon changes.</li>
+</ul>
+<h2 id="trade">Trade</h2>
+<ul>
+<li><strong>Goods:</strong> 4 to 6. <strong>Open</strong>: grain, ore, parts, medicine, luxuries, contraband (which the patrol fines).</li>
+<li><strong>Prices</strong> by the world's kind and tech, drifting each day, with shortages that start and fade. A world's market is known at the delay.</li>
+<li><strong>A trade can lose</strong> (Michael, 2026-12-08). The dearest a world asks for a good is above the least another pays, so a run on old news is a bet, not a sure thing. The price moves as a sale goes, a step every four units, down when selling and up when buying.</li>
+<li><strong>The hold</strong>, credits and fuel as Collateral has them, with bigger numbers.</li>
+<li><strong>Amounts</strong> in the port: the stick up and down changes how many, starting at the most that can be bought or all that is held; fire confirms (settled 2026-12-08). No keypad needed.</li>
+</ul>
+<h2 id="the-ship">The ship</h2>
+<p>Fuel, hull, shields, the hold, the drive's range, a scanner and a gun. Upgrades at yards.</p>
+<h2 id="the-cast">The cast</h2>
+<p>Three voices, and one-off people in ports and messages in wrecks (settled 2026-12-02):</p>
+<ul>
+<li><strong>You.</strong></li>
+<li><strong>ORRY, the robot.</strong> The ship's mind, named for an orrery (settled 2026-12-02). It is the interface: the bridge's panes are its readings, its warnings are the HUD. It was the cartographer's copilot, and the player's ship was the cartographer's ship. It has been dormant since the player bought it, and the blind spot's nearness wakes it a little at a time. It knows more than it says, then says more as the waypoints are reached. At the end, it asks the player to choose. It cannot decide for them.</li>
+<li><strong>The dealer.</strong> Not crew. A trader who has the torn log at waypoint 1, then turns up in three or four ports, each time with a new page and a new price. Neither good nor bad: the pages are goods like any other.</li>
+</ul>
+<p>The ending is then not a fact about the universe but a question from someone: the robot, who was there.</p>
+<h2 id="goals-and-progression">Goals and progression</h2>
+<p>The game is an open world: the player chooses what to do next, and the galaxy answers. The goals, from the open-world games that do this well:</p>
+<ul>
+<li><strong>The main story: a search.</strong> Something is lost in the galaxy (see "The main story": recommended, a cartographer and the sector they sealed). Clues lie in the written worlds and in side quests. The player can follow them now or leave them for later; nothing forces the pace.</li>
+<li><strong>Exploration and discovery.</strong> The galaxy starts uncharted: the chart shows only the quadrants seen. Visiting one charts it. Repairing a relay beacon charts the quadrants round it and brings their news faster, as a tower does in many open-world games. Hidden things wait in generated quadrants: derelicts, lost probes, a signal, a quiet world. A count shows what is charted.</li>
+<li><strong>Rank.</strong> Experience comes from deliveries, quests, discoveries and fights won. Rank rises with it, from Rookie up through perhaps six ranks. A higher rank opens better quests, bigger pay and some ports.</li>
+<li><strong>Reputation, apart from rank.</strong> With the two powers, the Concord and the Drift (see "The powers"). Help one and the other may close its ports or send raiders. Rank is what you can do; reputation is who will let you.</li>
+<li><strong>The ship as gear.</strong> Upgrades open the galaxy: a longer jump range reaches the far quadrants, shields cross a dangerous nebula, a scanner finds what is hidden. The map has places you cannot reach yet, and that is the pull to come back.</li>
+<li><strong>Side quests.</strong> Take a traveller, carry a crate, find a ship, escort a convoy, catch a bounty. Some carry a clue to the main story. Pool quests (made from a pattern and the quadrant's bytes) never run out; written ones are told once.</li>
+<li><strong>The player's own goals.</strong> Chart the whole galaxy, reach the top rank, get rich, light every beacon, finish the search fast. The ending screen shows these, as Collateral's shows the seed.</li>
+</ul>
+<p>What the cartridge keeps for all this: rank and experience (a byte), reputation (2 bits a power), story flags, and which regions are charted (16 regions of 4 by 4 quadrants, a bit each, so the log can hold it).</p>
+<h2 id="quests-and-people">Quests and people</h2>
+<ul>
+<li><strong>Cards.</strong> Collateral's deck format and compiler: conditions, two answers, effects, the proof that every card can be shown and every story can end. Decisions 30's world effects come with it: a card can set raiders on a quadrant, start a shortage, light a beacon.</li>
+<li><strong>Bars.</strong> Each station and written world has a bar. Its people offer work: carry a crate, find a ship, take a passenger, carry a dispatch. The work is a card; finishing it is another card, where the condition says.</li>
+<li><strong>Story lines.</strong> Four to six that cross the galaxy and end in endings, as Collateral's do.</li>
+<li><strong>Flags.</strong> 24 to 32 story flags, kept in the log, as many as the deck uses.</li>
+</ul>
+<h2 id="fighting">Fighting</h2>
+<p>Fights are cards (settled 2026-12-02). Raiders pull the ship out of a jump, wait in a dangerous quadrant, or a quest sends the ship after them. The card shows them and offers the answers: pay them off, run (it costs fuel, and the drive decides whether it works), or fight. A fight is settled by the coin, weighted by the gun, the shields, rank and the raiders' strength. It costs hull, and pays a bounty, salvage and experience. A good reputation with the raiders' power, or a high enough rank, can end it before it starts. There is no fight screen; mock-up 9 is dropped.</p>
+<h2 id="the-main-story">The main story</h2>
+<p><strong>The Cartographer's Ghost, with The Last Beacon's followers as wrecks</strong> (settled 2026-12-02). Michael's outline: every chart in the galaxy has one sector missing, a blind spot no navigator enters. A cartographer mapped it decades ago and never came back. The player finds the log and follows the route. Inside is something that answers any signal sent into it with a reply from the future. The cartographer learned how things end, and sealed the sector shut.</p>
+<p>Why this one, of the five:</p>
+<ul>
+<li><strong>The mystery is the map.</strong> The blind spot is on the chart from the first minute: a dark patch the chart cannot fill, in the middle of everything the player charts round it. Nothing has to be explained to make the player wonder.</li>
+<li><strong>It turns the game's own rule inside out.</strong> Everywhere else, news is old: as old as the trip it took. The blind spot is the one place news comes from ahead. The rule the player has lived with all game becomes the clue. This is the move Outer Wilds makes with its loop.</li>
+<li><strong>The open world is the trail.</strong> Charting, beacons, the scanner and the jump range are how the waypoints are reached, so the side content is the way in, not a detour.</li>
+<li><strong>It ends in a choice, and cards are choices.</strong> Open the sector, or seal it again, as the cartographer did.</li>
+<li><strong>It costs no new pictures.</strong> The blind spot on the chart is noise, which the 2600 does well.</li>
+</ul>
+<p>From The Last Beacon it takes the people who followed the route before: derelicts in generated quadrants at fixed codes, each with a page of the log or a last message. They are discoveries for the exploring player and warnings for the one following the story.</p>
+<h3 id="the-ship-and-orry">The ship and ORRY</h3>
+<p>Settled 2026-12-02. The story's joints, so that nothing contradicts:</p>
+<ul>
+<li><strong>The cartographer stayed inside.</strong> Having heard the reply, they sealed the sector from within and sent the ship out empty, on its own drive.</li>
+<li><strong>The seal is the cartographer, and the key is the ship.</strong> From inside, the cartographer drowns any signal sent in, so nothing gets its reply. What comes out is not drowned, and it arrives a day before it was sent: the cartographer's warning, the buoy at Quiet, the last words of any ship that got close. That is why the blind spot seems to answer from ahead, and why the second follower's last message is dated tomorrow. Only the cartographer's own ship, with its copilot, is let back in. That is why every follower died at the edge, and why the player, without knowing it, is the one who can enter.</li>
+<li><strong>The signal is a warning, read as a lure.</strong> The cartographer's voice, saying keep out. It arrives dated tomorrow, so the followers heard a distress call, or an invitation, and came. It brings the player too.</li>
+<li><strong>The cartographer wants to be relieved.</strong> Holding the seal is a vigil, and nobody can keep it for ever. The cartographer could have scuttled the ship, and did not: they sent it out with ORRY told to forget, so that the only one who could come back is someone who followed the whole trail.</li>
+<li><strong>Why Lantern Reach is dark.</strong> The beacon nearest the blind spot relayed its early signals into the news. For a few weeks the Concord's news came from tomorrow: prices before they moved, raids before they happened. Fortunes were made, then came a panic. The Concord put the beacon out and called the sector a hazard to navigation. It hides why because it shows that the news, the root of its power, can be broken.</li>
+<li><strong>ORRY was told to forget,</strong> so that nobody could use it as the key. It holds back because it does not remember yet. The blind spot's nearness brings its memory back, waypoint by waypoint.</li>
+<li><strong>The ship came out wiped.</strong> No registry, no name, its mind asleep. A Drift yard found it adrift, refitted it and sold it cheap: a suspiciously good first ship for a rookie. The Concord never knew which ship it was.</li>
+<li><strong>The yard stripped the log and sold it.</strong> That is why the dealer has it, torn, and why its pages are scattered across the ports.</li>
+<li><strong>Ghost, or not.</strong> Whether the cartographer is alive inside, out of time, or only a voice that keeps warning, the game never says.</li>
+</ul>
+<h3 id="the-spine-a-sketch">The spine, a sketch</h3>
+<p>Six to eight waypoints, not a quest log. Each is a written world or a fixed derelict, and each needs something the open world gives:</p>
+<ol type="1">
+<li><strong>The log.</strong> A dealer in old charts has the cartographer's log, torn. Where the game starts, or near it.</li>
+<li><strong>The last port.</strong> The world where the cartographer last took on fuel. Someone there remembers.</li>
+<li><strong>The first follower.</strong> A derelict in a dangerous quadrant. Needs shields, or nerve.</li>
+<li><strong>The dark beacon.</strong> The beacon nearest the blind spot has been out for years. Relit, it shows the edge of the blind spot on the chart.</li>
+<li><strong>The reader.</strong> A scholar who can read the log's last pages, but only for a captain of rank.</li>
+<li><strong>The second follower.</strong> Further in. Its last message is dated tomorrow.</li>
+<li><strong>The edge.</strong> Needs the strongest drive: near the blind spot the drowned signal drags on a ship's drive, and ORRY will not make the approach without it. It is the drive's power, not its range.</li>
+<li><strong>Inside.</strong> The reply. The choice: seal it, and stay inside as the new seal while the ship goes out empty with ORRY, as it did before; or open it, and the whole galaxy hears tomorrow's news.</li>
+</ol>
+<p>The other four, briefly. <strong>The Last Beacon</strong> is the strong second: a courier, a signal, an invitation, and a choice to plant or bury. It fits beacons and signals as well, but its blind spot is a point, not a hole in the map. <strong>The Missing Crew</strong> needs a place where time misbehaves, which is hard to show in 24-character lines. <strong>The Frequency</strong> ends bleakly and leaves the player little to decide. <strong>The Inheritance</strong> risks telling the player that everything they explored was a test, which can make the exploring feel hollow afterwards.</p>
+<h2 id="the-ships-log">The ship's log</h2>
+<p>Settled 2026-12-13: <strong>SaveKey / AtariVox only for now</strong> (the 28-character joystick password is dropped).</p>
+<ul>
+<li><strong>Port 2 SaveKey / AtariVox:</strong> saves the full game state—seed, ship, credits, fuel, hull, upgrades, hold, active jobs, trade impacts, rank, reputation, story flags, lit beacons and charted quadrants—in 4-byte VBLANK chunks using the 24LC256 I2C driver proven in Last Spur.</li>
+<li><strong>Emulators:</strong> Stella, Gopher2600 and MiSTer emulate a virtual SaveKey in Port 2 automatically, with no extra hardware.</li>
+<li>If bare-console (no-SaveKey) saves are ever wanted later, <code>model/log.py</code> already defines the 136-bit / 28-character password codec and can be revisited without changing the game rules.</li>
+</ul>
+<h2 id="the-machine">The machine</h2>
+<ul>
+<li><strong>A 3E cartridge of 64K</strong> (revised 2026-12-13 from 32K): 32 slices of 2K, and RAM in banks of 1K, pure 6507 with no coprocessor. Same mapper and hardware support (Harmony, UnoCart, PlusCart, Stella) as 32K, proven end-to-end in Last Spur. M0–M4 used 11 slices and the fixed one (leaving 4 empty slices in 32K), while Title/Options, the Bridge, M5 cards, M6 cut scenes, audio and the log need 8 to 12 more slices. Expanding to 64K before M5 avoids cramping the writing or splitting rooms under pressure, and lets logic and text live in paired slices.</li>
+<li><strong>The lab kit,</strong> vendored as Collateral does it, and Collateral's own code where it fits: the text, the card room and deck compiler, the delay, the log, the sound.</li>
+<li><strong>New code:</strong> the starfield and tunnel, the quadrant generator and its view, the planet beside text, a still picture with one moving thing.</li>
+</ul>
+<h2 id="m0-three-test-roms-first">M0: three test ROMs first</h2>
+<p>Each answers whether a screen can be done, judged by eye on Stella and on a television:</p>
+<ol type="1">
+<li><strong>The jump.</strong> Stars streaming out from the middle, then rings of cycling colour, then the flash, at 60 frames a second. Missiles and the ball for the stars. <strong>Done 2026-12-02</strong> (<code>m0/jump/</code>): Michael chose the grey rings, "still has the darkness of space feel as you travel", over the rainbow, a grid and rays.</li>
+<li><strong>A generated quadrant.</strong> Walk the 16 by 16 galaxy with the stick, a jump animation between, each quadrant drawn from its two bytes. <strong>Done 2026-12-02</strong> (<code>m0/galaxy/</code>): the ROM matches the model jump by jump, every frame 262 lines. Michael: the jump "feels good", the quadrants "feel different enough", and the playfield letters are good enough.</li>
+<li><strong>A world beside text.</strong> A banded disc half the screen wide, with 12 columns of text beside it. <strong>Built 2026-12-02</strong> (<code>m0/orbit/</code>): text on the left (the 48-dot trick, a row every second line), the world on the right (the playfield, its mirror drawn in black), every frame 262 lines. <strong>Done</strong>: Michael, "looks good". The world is still for now; see "A world that moves" under M0.</li>
+</ol>
+<h3 id="a-world-that-moves">A world that moves</h3>
+<p>The test's world is still. On this machine a banded world cannot turn the way a globe does: each line has one colour, so there is nothing to slide across it. What fits in the lines' few spare cycles, to choose from when the screen is built:</p>
+<ul>
+<li><strong>Bands that drift:</strong> the colour table read from a slowly changing offset, so the bands creep up or down, like weather.</li>
+<li><strong>A moon:</strong> a missile crossing in front of the world and behind it (hidden while it is behind), once a few seconds.</li>
+<li><strong>A light that pulses:</strong> a city or a beacon on the dark side, a few dots that come and go.</li>
+</ul>
+<p>All three, and still, one to a world by its kind (settled 2026-12-06).</p>
+<h2 id="milestones">Milestones</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>The three test ROMs</td>
+<td>Michael has judged them by eye</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>The model</td>
+<td>Python plays whole games: the generator, travel, news, trade, raiders, the log. Measures say the goal can be reached, and how long a game takes. <strong>Done 2026-12-02</strong>: 500/500, median 106 days; since trades can lose (2026-12-08): 497/500, median 138 days; since Pass 2 (Drift routes, scanner, Cinder relighting, Lantern Reach early news): 492/500, median 152 days (see <code>model/README.md</code>)</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>The galaxy</td>
+<td>The chart, the jump and the quadrant screen in the ROM, matching the model</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Worlds and ports</td>
+<td>Orbit (drifting bands, pulsing light, orbiting moon), docking, trade, the yard, and the jobs board, matching the model. <strong>Built 2026-12-13</strong></td>
+</tr>
+<tr>
+<td>M4</td>
+<td>News</td>
+<td>The delay and the beacons in the ROM. <strong>Built 2026-12-12</strong>: the news and market overlays; lighting the dark beacons and Lantern Reach's early news moved to M6, raiders as heard to M5</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>People</td>
+<td>Port Hub (Concourse, Exchange, Services/Yard, Bar with four scenes), Orbit SCAN, bars &amp; rumours, story contacts, dynamic bar confrontations, raiders as cards, rank and reputation. <strong>Built 2026-12-22</strong></td>
+</tr>
+<tr>
+<td>M6</td>
+<td>The search</td>
+<td>Illustrated 96×48 cut scenes for wild/edge waypoints, dark beacon relighting (<code>CINDER</code>, early &amp; story <code>LANTERN REACH</code>), unsealing &amp; entering the Blind Spot (<code>M-4..N-5</code>), and both endings (<code>SEAL</code> and <code>OPEN</code>) with voyage summary. <strong>Built 2026-12-29</strong></td>
+</tr>
+<tr>
+<td>M7</td>
+<td>Finish</td>
+<td>Illustrated 96×40 Title banner &amp; in-game Options (seed, display, sound), pure TIA 2-channel audio (<code>SL_AUDIO</code>), Port 2 SaveKey / AtariVox full-state save/load (<code>SL_SAVE</code>, <code>$3100..$317F</code>), 11 one-time wild-site rewards, Emergency Tow / Stranded handling, Companion Pack (<code>MANUAL.md</code>, <code>COMPANION-BOOK.md</code>, <code>HINT-BOOK.md</code>, <code>STRATEGY-GUIDE.md</code>, <code>MAKING-OF.md</code>), and refreshed <code>trailerwright</code> trailer. <strong>Built 2026-12-30</strong> (<code>test_m7.py</code>; 12/12 ROM suites pass at 262 lines)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-it-is-tested">How it is tested</h2>
+<p>As Collateral: the Python model is the reference, and the tests drive the ROM beside it, checking the state, the screen and every frame's 262 lines. The deck compiler proves the cards. A test walks every quadrant and checks the generator against the model.</p>
+<h2 id="settled-2026-12-02">Settled (2026-12-02)</h2>
+<ul>
+<li><strong>The goal:</strong> a search, with side quests that give clues, experience and rank (Rookie upward), and reputation apart from rank. An open world.</li>
+<li><strong>The setting:</strong> a new galaxy.</li>
+<li><strong>The cast:</strong> you, the robot (the cartographer's copilot, the interface) and the dealer. No crew beyond.</li>
+<li><strong>The powers:</strong> the Concord and the Drift, and the independents between.</li>
+<li><strong>The worlds:</strong> 24 in three tiers, ports, wild space and the edge, each with one thing only it has.</li>
+<li><strong>The log:</strong> 28 characters, seven groups of four, for a cartridge on a console (2026-12-08; it was 52 digits).</li>
+<li><strong>The keypad:</strong> an option. On screen, the stick presses its keys, as on a phone, for codes and amounts.</li>
+<li><strong>Fights:</strong> cards.</li>
+<li><strong>The name:</strong> Long Haul.</li>
+<li><strong>The story:</strong> The Cartographer's Ghost, with the followers as wrecks; the cartographer stayed inside and is the seal, the ship is the key (see "The ship and ORRY").</li>
+<li><strong>The robot:</strong> ORRY.</li>
+<li><strong>The jump:</strong> the stars part and stream out as the star shrinks away, a second of deep space with nothing in the middle, a flash, then the stars slow as the new star grows to its size (Michael, 2026-12-02, in test ROM 2, after choosing the grey rings in test ROM 1 and then preferring none). The rings were kept for a jump that is not ordinary: since 2026-12-30 they are the jump into the Blind Spot.</li>
+</ul>
+<h2 id="settled-2026-12-03">Settled (2026-12-03)</h2>
+<ul>
+<li><strong>Finding a world, three ways, none forced</strong> (Michael): the chart colours by the price heard for a good; jobs and story clues mark their destination on the chart; and a player may ignore both and roam. The simulation's two captains are the first and third: the trader never follows the story and still ends rich.</li>
+<li><strong>The chart opens as the galaxy is discovered.</strong> It starts with the Concord's quadrants. A jump charts the quadrant it lands in; a lit beacon charts the quadrants round it; and a card may chart a quadrant or reveal a world, a rumour or a derelict's log. The model has the first two; the third is a card effect for the deck (M5).</li>
+<li><strong>The zoom is screens, not a continuous one:</strong> the galaxy chart (all 256 quadrants), the quadrant (its star and up to three worlds), and orbit (M3).</li>
+<li><strong>No printed chart:</strong> the sea changes with the seed. The Astronomy Book is the reference (<code>tools/atlas.py</code> writes <code>docs/atlas.html</code> for any seed).</li>
+</ul>
+<h2 id="settled-2026-12-06">Settled (2026-12-06)</h2>
+<ul>
+<li><strong>Each world moves in its own way in orbit</strong> (Michael). The four of "A world that moves", chosen by the world's kind, so the motion says something about the place: bands that drift for farms and gas giants (weather), a light that pulses for capitals and yards (cities on the dark side), a moon for free ports and outposts, and still for mines, dead rocks and most of wild space. A generated world's motion comes from its bytes, so the same world always looks the same. The 24 written worlds are chosen by hand (Lantern Reach pulses like its beacon; Hollow and Marrow are still). The moon needs a test first: in the orbit kernel both players are set to three copies for the text, so a missile would show three times in the text's colour, and the ball takes the world's band colour, so it shows against space but not against the world.</li>
+<li><strong>A manual, poster or web page may go with the cartridge, but the game never needs one</strong> (Michael). Whatever they show, the game shows too. A poster shows only what is the same in every galaxy: the written worlds and their codes, the beacons, the line between the Concord and the Drift. It does not mark the blind spot or the waypoints, which would spoil the search: Concord space and the written ports, and the rest left uncharted.</li>
+<li><strong>The story's four joints</strong> (Michael, from the audit of 2026-12-06; written into "The ship and ORRY" and "The spine"):
+<ul>
+<li><strong>In is drowned, out is early.</strong> The seal drowns what is sent in; what comes out arrives a day before it was sent.</li>
+<li><strong>The cartographer wants to be relieved.</strong> That is why the ship, the key, was sent out and not scuttled, and it gives the endings their cost: seal means taking the cartographer's place, open means letting tomorrow out.</li>
+<li><strong>Lantern Reach carried tomorrow's news.</strong> That is why the Concord put it out. Relit, it brings early news back to the quadrants round it: their news reads a day ahead (a negative age on the chart). Capped to the beacon's reach and one day only, so traders cannot farm it (built in M6).</li>
+<li><strong>The edge needs the strongest drive</strong> for its power, not its range. No change to the model.</li>
+</ul></li>
+</ul>
+<h2 id="settled-2026-12-08">Settled (2026-12-08)</h2>
+<ul>
+<li><strong>The ship's log is 28 characters</strong> (see "The ship's log").</li>
+<li><strong>A trade can lose, and the jump can be skipped</strong> (see "Trade" and "Controls").</li>
+<li><strong>M3's controls</strong> (Michael, "yes", to the recommendations): the stick picks a world on the quadrant screen, orbit is free and docking a day, and the stick sets amounts in the port (see "Time and travel" and "Trade").</li>
+<li><strong>The chart speaks in colour and a dot</strong> (Michael: "use colour to communicate information as well as the card"; the player learns it by looking, or reads the two lines under the cursor). A quadrant on the chart is 9 dots by 7 lines, too small for a glyph, and each line can switch between three colours only. So a square has three levels of colour and a dot:
+<ul>
+<li><p><strong>The colour answers the overlay's question,</strong> and SELECT steps the question. Black is always uncharted.</p>
+<table>
+<thead>
+<tr>
+<th>Overlay</th>
+<th>Bright</th>
+<th>Dim</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In reach</td>
+<td>A jump the drive and fuel allow</td>
+<td>Charted, out of reach</td>
+<td>M2, built</td>
+</tr>
+<tr>
+<td>Danger</td>
+<td>Wild</td>
+<td>Calm</td>
+<td>M2, built</td>
+</tr>
+<tr>
+<td>Market</td>
+<td>Pays well, as heard, for what is in the hold</td>
+<td>Does not</td>
+<td>M4, built</td>
+</tr>
+<tr>
+<td>News age</td>
+<td>A day or two old</td>
+<td>Older</td>
+<td>M4, built</td>
+</tr>
+</tbody>
+</table></li>
+<li><p><strong>The dot marks a port,</strong> somewhere to dock and refuel, on every overlay: fuel is what decides where a ship can go and come back from. In M2 it marked charted, which the colour already shows; since M3 (2026-12-08) it marks a charted quadrant with a world that has a market, 158 of the 256 in the cartridge's galaxy.</p></li>
+<li><p><strong>The two lines under the cursor are the detail:</strong> the place, its danger, the jump; from M3 the prices as heard and how old they are.</p></li>
+<li><p>Glyphs, if the squares prove too small, belong to the sector map (open question 3).</p></li>
+</ul></li>
+</ul>
+<h2 id="settled-2026-12-13">Settled (2026-12-13)</h2>
+<p>Revisited after the M4 audit and Last Spur's completion (M0–M7), to give Long Haul the same open-world discoverability and cartridge headroom while keeping its own identity (turn-based days, news at ship speed, tactical card encounters, multi-overlay chart):</p>
+<ul>
+<li><strong>64K 3E cartridge (<code>SLICES = 32</code>), split logic/text slices, and fixed-slice cleanup.</strong> Free ~200 B in the fixed slice, reclaim the 8 unused multiply ZP bytes (<code>pSL..pDH</code>) when <code>KIT_NO_MULTIPLY = 1</code>, enforce strict ZP ceiling checks, and move M5/M6 state into RAM bank 4+.</li>
+<li><strong>Fix M3/M4 bugs before M5:</strong> initialize <code>TAKEN_P</code> to <code>$FFFF</code> (fixes period-0 job retake and <code>A-1</code> board), check <code>GalBlindQ</code> before <code>StCharted</code> so <code>SEALED</code> is reachable, display real max fuel (<code>SH_TANK</code>) on the chart, hide or mark maxed/unaffordable upgrades in port, and show a <code>SCANNING</code> cue on the market overlay (skipping scan when the hold is empty).</li>
+<li><strong>Title, Options &amp; Seed, and live Display Toggle:</strong> add a Title screen and Options screen with seed selection (defaulting to canonical survey seed <code>$ACE1</code>, or roll/enter any 16-bit seed), <code>RESUME</code>, <code>LOAD</code> (SaveKey / AtariVox), and joystick <code>SCANLINES / FLICKER</code> toggle synced with the left difficulty switch (Last Spur Rooms 0–1).</li>
+<li><strong>True multi-seed galaxies with canonical survey seed <code>$ACE1</code>:</strong> the ROM builds <code>PORTMAP</code>, job market-world tables, and market-overlay tables into RAM bank 4+ on new game / load instead of baking <code>$ACE1</code> into ROM. The Astronomy Book (<code>docs/atlas.html</code>) and Companion Almanac document <code>$ACE1</code> (stating up front to select <code>$ACE1</code> if using the books, while keeping all 65,535 other seeds open to explore).</li>
+<li><strong>The Bridge (Ship Status room):</strong> reachable from the chart/quadrant without docking. Shows credits, fuel/max, hull, hold, upgrades, rank, reputation, active jobs (destination codes and due days), and ORRY's current 1-line lead.</li>
+<li><strong>Open-world discoverability:</strong>
+<ul>
+<li><strong>Visible Blind Spot from minute one:</strong> <code>M-4..N-5</code> is visually distinct on the chart from turn 1 and reads <code>SEALED</code> under the cursor.</li>
+<li><strong>Chart signposting:</strong> distinguish active job destinations, known beacons (lit vs dark on the News overlay), and discovered rumour/story sites.</li>
+<li><strong>Bar rumours:</strong> port bars offer a low-cost rumour/intercept that pins an undiscovered written wild-space world, derelict, or dark beacon onto the chart (Last Spur's <code>CARD_RUMOR</code> pattern).</li>
+<li><strong>Scanner has a real job:</strong> <code>SCAN</code> in orbit (upgraded by the scanner) reveals a world's kind, tech, and heard prices before spending a day docking, and detects hidden derelicts/signals in wild space.</li>
+<li><strong>Soft-gated exploration:</strong> visiting wild-space waypoints (<code>MARROW</code>, <code>LANTERN REACH</code>, <code>CINDER</code>, <code>THRESHOLD</code>) early triggers an ORRY reading/hint instead of silence, and dark beacons (<code>L-6</code>, <code>A-11</code>) can be relit whenever the ship carries 2 parts.</li>
+<li><strong>Dual Concord / Drift story routes:</strong> <code>LOW HARBOUR</code> (<code>B-3</code>) becomes a true Drift yard (selling drives and shields), and a Drift reader (<code>SALTMARCH</code> / <code>LOW HARBOUR</code>) offers an alternate path for waypoint 5 so Drift captains are never soft-locked.</li>
+</ul></li>
+<li><strong>Illustrated 96 by 48 cut scenes for waypoints and endings:</strong> reuse the 96 by 80 lab-kit mode (zero new kernel) for the 8 spine waypoints and both endings, each with one animated detail and TIA telemetry cues (Last Spur Room 8 pattern).</li>
+<li><strong>Port 2 SaveKey / AtariVox only (password dropped for now):</strong> reuse Last Spur's VBLANK-chunked I2C SaveKey driver for full-state saves (cargo, jobs, charted map, impacts); works natively in Stella, Gopher2600, MiSTer, and real consoles with a SaveKey or AtariVox.</li>
+<li><strong>Diegetic port beacon &amp; dedicated TIA audio slice (<code>SL_AUDIO</code>):</strong> the port picture's blinking beacon reflects local relay state (lit Concord, dark Drift, or relit Lantern Reach), and a dedicated 2K audio slice handles warp, docking, beacon, and ORRY telemetry cues.</li>
+<li><strong>M7 companion pack:</strong> <code>MANUAL.md</code> (with <em>"Your First Ten Days Out of Tollgate"</em>), spoiler-free in-world <code>COMPANION-BOOK.md</code> (<em>The Concord Shipping Almanac &amp; Beacon Registry</em>), and progressive <code>HINT-BOOK.md</code> voiced by ORRY.</li>
+</ul>
+<h2 id="settled-2026-12-22">Settled (2026-12-22)</h2>
+<ul>
+<li><strong>Keep Long Haul's Chart -&gt; Jump -&gt; Quadrant -&gt; Orbit travel loop; reshape Port into a 4-place Station Hub</strong> (Michael, 2026-12-22): travel stays strategic across the 16 by 16 chart rather than a Last Spur horizon ride, while docking enters a Concourse with four distinct 96 by 64 scenes (<code>EXCHANGE</code>, <code>SERVICES</code>/<code>YARD</code>, <code>BAR</code>, <code>LAUNCH</code>) and animated details (including a diegetic Concourse relay beacon), plus <code>SELECT</code> in port to jump straight back to the chart.</li>
+<li><strong>Raiders as tactical cards first; story-linked bar confrontations</strong> (Michael, 2026-12-22): raiders resolve via the card room (<code>PAY</code> or <code>FIGHT</code> matching <code>model/game.py</code>), and bars feature story contacts (Dealer, Ninefold witness, Concord Scholar, Saltmarch Drift Reader), rumours (30 CR to pin wild-space sites onto the chart), and dynamic confrontations (Drift standoff, Concord marshal check, spacer's dice wager, salvage pilot) that feed reputation, credits, XP, and chart discovery.</li>
+</ul>
+<h2 id="settled-2026-12-30">Settled (2026-12-30)</h2>
+<p>Michael asked for an audit, and then for all seven things it suggested.</p>
+<ul>
+<li><strong>A new game comes up by itself.</strong> The words <code>CHARTING THE GALAXY</code> show while the 256 quadrants are dealt, under three seconds, where it was an empty screen for six or seven.</li>
+<li><strong><code>HOW TO PLAY</code> on the title:</strong> the rules on one page, and Down shows a code that opens the manual on a phone.</li>
+<li><strong>The jump:</strong> the star left behind shrinks as it should, and the jump into the Blind Spot is the grey rings.</li>
+<li><strong>The Exchange</strong> opens on something to buy when nothing aboard sells there.</li>
+<li><strong>The voyage report.</strong> The ship keeps a ledger in RAM banks 7 and 8 (<code>rom/src/log.inc</code>): 128 stops, and eleven accounts. A code on the television carries it to a page at <code>reports.retroverse.studio/long-haul</code>. It comes up at every ending, from <code>REPORT</code> on the bridge, and from <code>VOYAGE REPORT</code> on the title until the next voyage. <code>rom/tools/report.py</code> is the reference and says what each bit is. The page needs the galaxy's names and rules, so when those change the report needs a new edition (<code>report.py check</code>, part of <code>make test</code>).</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>The words inside:</strong> what the reply says, and the two endings' text (open or seal, as settled), written with the deck.</li>
+<li><strong>Names:</strong> the 24 worlds, the dealer, the cartographer.</li>
+<li><strong>A sector map:</strong> 16 quadrants with each world as a dot (mock-up 1), between the chart and the quadrant, once trading exists, if the chart's cells prove small.</li>
+</ol>
+
+  </article>
+</main>
+<footer><div class="wrap">
+  <p class="small">Long Haul is made by <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> with the help of generative AI models: <a href="ai-use.html">how</a>. This page is made from <code>SPEC.md</code> in the <a href="https://github.com/retroverse-studios/long-haul">repository</a>. Not made or endorsed by Atari.</p>
+</div></footer>
+</body>
+</html>

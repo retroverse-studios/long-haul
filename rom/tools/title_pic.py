@@ -176,32 +176,32 @@ def pic_title():
     # Clear animated beacon light area at col 9 (x=72..79), rows 17..19 so blink never punches spire
     clear_rect(72, 17, 79, 19)
 
-    # Long-haul freighter banking right across centre sky (x=28..58, y=18..26)
+    # Long-haul freighter banking right across centre sky (x=28..58, y=15..23 — cleanly in Zone 8!)
     # Thruster wake lines trailing left
-    hline(14, 26, 22)
-    hline(18, 26, 24)
-    dot(10, 22)
-    dot(13, 24)
+    hline(14, 26, 20)
+    hline(18, 26, 22)
+    dot(10, 20)
+    dot(13, 22)
     # Engine housing (left)
-    rect(27, 20, 31, 25)
-    clear(28, 22)
-    clear(28, 23)
+    rect(27, 18, 31, 23)
+    clear(28, 20)
+    clear(28, 21)
     # Cargo spine & twin modular pods
-    rect(32, 21, 50, 24)
+    rect(32, 19, 50, 22)
     # Cargo pod ridges (dark seams)
     for sx in (36, 41, 46):
-        clear(sx, 21)
-        clear(sx, 24)
+        clear(sx, 19)
+        clear(sx, 22)
     # Upper dorsal fin & comms mast
-    hline(33, 40, 20)
-    hline(34, 37, 19)
-    vline(35, 17, 18)
+    hline(33, 40, 18)
+    hline(34, 37, 17)
+    vline(35, 16, 16)
     # Forward bridge nosecone (right)
-    rect(51, 21, 55, 24)
-    hline(52, 57, 22)
-    hline(52, 58, 23)
-    clear(53, 22)   # bridge viewport slit
-    clear(54, 22)
+    rect(51, 19, 55, 22)
+    hline(52, 57, 20)
+    hline(52, 58, 21)
+    clear(53, 20)   # bridge viewport slit
+    clear(54, 20)
 
     # Animated beacon star above spire: col 9 (x=72..79), rows 17..19, bits $06 (x=77..78)
     # Verify col 9 rows 17..19 are cleared cleanly above so toggling on/off is crisp!

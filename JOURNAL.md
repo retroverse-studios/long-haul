@@ -220,4 +220,48 @@ Each entry has: **asked**, **came back**, **turned down or changed**, **decided*
 - Running `StClear` inside `SkUnpackChunk` chunk 0 took 56 ticks (266-line frame on SaveKey load); giving `StClear` its own frame (`A = 0`) before chunks `1..8` locked every load frame to 262 lines.
 - `6502.ts` in `trailerwright` mis-detected the new 64K ROM as `EFSC` instead of `3E` until `"cart": "3E"` was added explicitly (`site/player-src/player.js` already forced `bankswitch_3E`).
 
-**Open.** All M0–M7 cartridge features, 12/12 ROM test suites, Companion Pack, and refreshed trailer are complete in the working tree. Ready for Michael's playtest (browser, Stella `-type 3E -rc savekey`, and real Atari 2600 + Harmony/SaveKey) and approval before committing.
+**Open.** M7 committed and pushed (`1bc1a77`).
+
+### 14. Per-row 14-zone colour kernel and full-screen colour palettes (working tree)
+
+**Asked.** Commit and push M7, then add colour to the Title screen and all other 96×80 screens — following the studio pattern from *Many Worlds*: white for the info line, yellow for what the stick and fire can do, a gradient on the title logo, blue sky / green ground / distinct room palettes, and a rolling rainbow where it fits.
+
+**Came back.**
+
+- Inspected `../many-worlds/src/cart_fixed.inc` (`CLINE` + `ZoneOf`) and `../many-worlds/title/` (`text = $0E`, `idle = $1C`, multi-band rainbow logo).
+- Upgraded the 96×80 scanline and flicker kernels (`kit_macros.inc` `CLINE`, `kit_fixed.inc`, `cart_fixed.inc` 80-byte page-aligned `ZoneOf`) to read per-row colours from 14 contiguous bytes (`ROWCOL = $F0F2..$F0FF`) in `RAM_PIC` Page 0 — zero zero-page bytes added, keeping `COL0..COL11` stride `81` untouched. Freed exact space in the fixed slice (`0 bytes free`) by removing unused `SetCursor`/`HMBL` cursor code, moving `PicCol` into `pics1.inc`/`pics2.inc`, and moving `ChDist` into `chart.inc`/`chtext.inc`.
+- Added default `WHITE ($0E)` Line 1 + `YELLOW ($1E)` Line 2 in `Work`'s `.init` so Chart, Quadrant, and Orbit (`HiTail`) gain white/yellow text with zero extra bytes in `SL_QUAD` or `SL_CHART`.
+- Added 11 palettes in `SL_TPIC` (`tpic.inc` `PalLoad`) + 3 card palettes in `SL_CPICS`:
+  - **Title (`PAL_TITLE`):** rolling 4-band sunset-to-aurora gradient on `LONG HAUL` (`TiLight`), cyan divider, silver-white freighter, sky-blue to sapphire planet horizon, cyan status strip, and dynamic yellow highlight on the selected menu item (`PalTitleHi`).
+  - **Port Hub (4 distinct rooms):** Concourse (blue sky, shimmering city skyline, white/orange freighter, steel pad, green ground), Exchange (gold ticker, emerald market board, copper storage crates, tan floor), Services/Yard (steel-blue arch, welding-yellow gantry, copper hull, slate deck), Spaceport Bar (rolling neon rainbow across top sign bands, indigo window, teal bottles, amber counter, mahogany floor) — all with white info + yellow action lines.
+  - **Cards, Cut Scenes & Bridge:** red-alert Raider HUD, neon-amber Bar card, cyan ORRY aperture, themed Wreck/Beacon/Edge/Ending cut scenes, and 10-row colour-coded Bridge HUD.
+- Rebuilt `site/long-haul.bin` and re-rendered the `trailerwright` trailer (`site/trailer/long-haul.mp4`) with full-colour gameplay.
+
+**Mistakes / how the build went.**
+
+- Caught `PicPut` clobbering `X` inside palette loops before assembling (`PalTitleHi` and `CaPic` switched to `t0` / `(tptr),y`).
+- Added an alignment guard above `PosObject` in `kit_fixed.inc` after removing `SetCursor` shifted `PosObject`'s 4-byte loop across a page boundary.
+
+**Open.** All 12/12 ROM test suites pass at 262 scanlines with colour verified visually on the full contact sheet. Awaiting Michael's review before committing the colour pass.
+
+### 15. An audit, and all seven things on its list
+
+**Asked.** "Please audit long-haul?" After the title you had to push left or right to see the map; it needed a how-to-use page with a QR code to the manual, like his other games; and the warp animation might have been lost. Then: "Lets do all that form 1 to 7".
+
+**Came back.**
+
+1. **Two bugs.** The lines of text broke up for the length of the jump's flash, and one frame after SET OUT came out the wrong length when the memory was not clear at power on, as it is not on a console. Fixed, with `test_random_ram.py`, which fills the memory with rubbish first.
+2. **The map after the title.** It never needed a push of the stick: it took six or seven seconds with an almost empty screen, and turned up while the stick was being pushed. The wait is under three seconds now, and says `CHARTING THE GALAXY`.
+3. **`HOW TO PLAY`** on the title: the rules on one page, and Down for a code that opens the manual. The manual, the almanac, the strategy guide, the hint book and the rest are pages of the site now, made from the markdown.
+4. **The jump.** The star shrinks as you leave it, and the jump into the Blind Spot is the grey rings of the first test ROM.
+5. **The Exchange** opens on something to buy when the hold is empty, and `CHART` spells out the danger.
+6. **The page** no longer says "Coming Soon". It has pictures of the finished game, and says what RESET does.
+7. **The voyage report.** A ledger in two banks of RAM, a code at every ending and on the bridge, and a page that draws the route and the ship's books.
+
+**How it was checked.** `test_report.py` tells the cartridge and a Python ledger about the same chance events, over a thousand, and compares them after each. It compares every byte of eight messages and every square on the screen, has `zbarimg` read them, and plays one voyage by the stick. All 16 suites pass with every frame at 262 lines, in both displays.
+
+**Mistakes on the way.** The first version of the ledger did too much in one frame; it was split in three. Moving the ledger's call into the port's code changed the processor's carry flag before a subtraction that had relied on it, and the list of jobs held was one out. The jobs test caught it.
+
+**Found on the way.** The manual, the almanac and the strategy guide said a bigger hold costs 400 CR. The cartridge and the model have always charged 300. The books are put right.
+
+**Published** the same day, when Michael said to commit and push: this repo, its page in `reports`, and its card on the studio's 2600 site, which moved out of "On the way".

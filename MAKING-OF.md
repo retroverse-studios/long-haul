@@ -54,8 +54,17 @@ Building a 64K bankswitched cartridge on a 1.19 MHz 6507 with 128 bytes of RAM t
   - The Title screen moved from plain text to an illustrated 96×40 banner with an in-game Options screen for seed selection, live Scanlines/Flicker toggling, and Sound ON/OFF — so modern players do not have to reach for console switches unless they want to.
   - Running out of fuel in empty space stopped being a silent soft-lock and became a Concord Emergency Tow (`-50 CR`, `+5 days` back to Tollgate) or a clean `STRANDED` ending.
 
+## What the last audit found
+
+On 30 December Michael wrote that after the title you had to push the stick to see the map, that the game needed a page of instructions with a code to the manual, and that he thought the warp had been lost. Each led somewhere.
+
+- **The stick had nothing to do with it.** The galaxy took six or seven seconds to deal, with an almost empty screen and not a word, so of course one pushes the stick, and then the map appears. No test had counted that wait as a fault. It is under three seconds now, and the screen says what is going on.
+- **One frame was the wrong length** at the same moment, but only when memory was not clear at power on. Every test had started with it full of zeros, which a console does not. There is a test now that starts with rubbish in it.
+- **The warp was half there.** The star you leave was meant to shrink behind you and did not. The grey rings from the first test ROM had been kept "for jumps that are not ordinary". There is one such jump in the game, and it has them now.
+- **The report** was the last of the suggestions. The cartridge had never kept where you had been or what you had made there, so it needed a ledger first. The ledger is told very little: it looks at the credits, sees that they changed, and is told only what for.
+
 ## Verification
 
-Every commit is checked by 12 automated test suites (`make -C rom test`) running thousands of frames in the cycle-exact emulator: every frame locked to 262 NTSC scanlines, zero out-of-bounds memory reads or writes, stack depth verified clear of every room's zero-page variables, and full SaveKey 24LC256 I2C bit-banged save/load verified bit-for-bit across seeds.
+Every build is checked by 16 automated test suites (`make -C rom test`) running thousands of frames in the cycle-exact emulator: every frame locked to 262 NTSC scanlines, zero out-of-bounds memory reads or writes, stack depth verified clear of every room's zero-page variables, and full SaveKey 24LC256 I2C bit-banged save/load verified bit-for-bit across seeds.
 
 *Long Haul* is part of RetroVerse Studios' Atari 2600 work at [2600.retroverse.studio](https://2600.retroverse.studio/). Mistakes may still hide in the dark sectors — if you spot one, please [open an issue](https://github.com/retroverse-studios/long-haul/issues).

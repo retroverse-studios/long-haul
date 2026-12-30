@@ -26,6 +26,7 @@ ROM = os.path.join(ROM_DIR, "build", "longhaul.bin")
 SYM = os.path.join(ROM_DIR, "build", "longhaul.sym")
 SEED = rng.START                          # tools/galaxy.py deals this seed
 ROOM_CHART, ROOM_QUAD, ROOM_ORBIT, ROOM_PORT, ROOM_TITLE, ROOM_BRIDGE, ROOM_CARD, ROOM_SCENE = 0, 1, 2, 3, 4, 5, 6, 7
+ROOM_CODE = 10
 TIER = {"sea": 0, "port": 1, "wild": 2, "edge": 3}
 KIND_TEXT = ["FAR", "MIN", "YAR", "CAP", "OUT", "FRE", "WIL", "EDG"]
 
@@ -34,7 +35,8 @@ class Rom(Lab):
     def __init__(self):
         super().__init__(ROM, SYM)
 
-    ROOM_ENDS = ("CHARTZP_END", "QUADZP_END", "ORBITZP_END", "PORTZP_END", "TITLEZP_END", "BRIDGEZP_END", "CARDZP_END", "SCENEZP_END")
+    ROOM_ENDS = ("CHARTZP_END", "QUADZP_END", "ORBITZP_END", "PORTZP_END", "TITLEZP_END", "BRIDGEZP_END", "CARDZP_END", "SCENEZP_END",
+                 "RINGSZP_END", "HOWZP_END", "CODEZP_END")
 
     def frame(self, *a, **k):
         """A frame, and how deep the stack went in it, for the room it was in:
@@ -100,6 +102,11 @@ class Rom(Lab):
         """On the cut scene theater, 96x48 picture and all 4 text rows drawn."""
         return (self.z("room") == ROOM_SCENE and self.z("clearing") == 0
                 and self.z("spic") == 12 and self.z("sstep") == self.sym["SCENE_STEPS"])
+
+    def code_ready(self):
+        """On the report's page, its code all there."""
+        return (self.z("room") == ROOM_CODE and self.z("clearing") == 0
+                and self.z("QST") == self.sym["QS_DONE"])
 
     def boot(self):
         self.until(self.title_ready, 200, "the title after power on")
@@ -216,13 +223,13 @@ def kind_text(q, j):
 
 def line2(q, sel=0):
     """The second, its pages: the world chosen (sel) and its kind and tech,
-    or CHART; then the danger, S and N."""
+    then the danger, S and N; or CHART, and the danger in words if any."""
     if q.blind:
         return paged("", [])
     tail = "D" + str(q.danger) + ("S" if q.station else "") + ("N" if q.nebula else "")
     if sel < len(q.worlds):
         return paged("> " + q.worlds[sel].name, [(" ", kind_text(q, sel) + " " + tail)])
-    return paged("> CHART " + tail, [])
+    return paged("> CHART" + (f" DANGER {q.danger}" if q.danger else ""), [])
 
 
 def _glyph(rows):

@@ -195,6 +195,22 @@ def port(lab, g, r):
     r.append((not bad and seen >= 3, f"{seen} goods, priced and bought or sold as the model has them"
               + ("; " + "; ".join(bad) if bad else "")))
 
+    sold = [gd for gd in range(M.N_GOODS) if M.trades(w, gd)[0]]       # what the Exchange opens on
+    bought = [gd for gd in range(M.N_GOODS) if M.trades(w, gd)[1]]
+    opened = []
+    for held in [[]] + [[gd] for gd in range(M.N_GOODS)] + [bought[-1:] + sold[:1]]:
+        for gd in range(M.N_GOODS):
+            poke_ship(lab, f"g{gd}", 3 if gd in held else 0)
+        go(PI_LEAVE + 1)
+        lab.press(fire=True)
+        lab.until(ready, 300, "the Exchange")
+        want = ([gd for gd in held if gd in bought] or sold)[0]
+        opened.append((held, lab.z("pitem"), want))
+    for gd in range(M.N_GOODS):
+        poke_ship(lab, f"g{gd}", g.goods[gd])
+    r.append((bool(sold and bought) and all(a == b for _, a, b in opened),
+              f"the Exchange opens on a good held that sells here, or on one to buy: {opened}"))
+
     med = M.MEDICINE                     # buy medicine: from the most, two fewer
     go(med)
     lab.press(fire=True)

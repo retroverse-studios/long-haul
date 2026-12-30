@@ -8,4 +8,5 @@ tpic    ds 1                    ; picture/clear step: 0..11 top banner/clear, 12
 tsk     ds 1                    ; SaveKey load state: 0 idle, 1..32 read, 33..40 verify, 41..48 unpack
 tsum    ds 1                    ; running checksum during SaveKey verify
 tmsg    ds 1                    ; Title row 0 status: 0 normal, 1 loading, 2 no savekey, 3 no save
+trep    ds 1                    ; not 0: no voyage is under way, and the last one's report is there
 tbuf    ds 12                   ; half-line text buffer (12 characters)

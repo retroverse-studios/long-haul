@@ -93,7 +93,7 @@ Buying a **Rumour** (`30 CR`) in any port bar pins one undiscovered landmark ont
 | Refit | Max Tier | Cost | Effect | Where Sold |
 | --- | --- | --- | --- | --- |
 | **Tank (`T`)** | 1 | 300 CR | Fuel capacity `20` → `30` | Any Yard (Tech 5+) |
-| **Hold (`H`)** | 1 | 400 CR | Cargo capacity `20` → `30` | Any Yard (Tech 5+) |
+| **Hold (`H`)** | 1 | 300 CR | Cargo capacity `20` → `30` | Any Yard (Tech 5+) |
 | **Shield (`S`)** | 3 | 250 / 500 / 750 CR | Stronger combat odds & less hull damage | Any Yard (Tech 5+) |
 | **Gun (`G`)** | 3 | 200 / 400 / 600 CR | Higher raid victory odds & bar clout | Any Yard (Tech 5+) |
 | **Drive (`D`)** | 2 | 900 / 1,800 CR | Jump range `4` → `6` → `8` quadrants | Halcyon Yard (`F-6`), Low Harbour (`B-3`) |

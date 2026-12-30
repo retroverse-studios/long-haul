@@ -12,3 +12,4 @@ psells  ds 1                    ; bit g: the world sells good g (the ship buys i
 pt      ds 2                    ; for a moment
 ppic    ds 1                    ; the picture's columns copied in, 0-12
 pplace  ds 1                    ; port hub place: 0 Concourse, 1 Exchange, 2 Services/Yard, 3 Bar
+plog    ds 1                    ; an item just traded, and 1: the ledger is to have it (log.inc)

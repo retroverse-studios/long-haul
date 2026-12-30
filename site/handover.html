@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handover, 2026-12-13 · Long Haul for the Atari 2600</title>
+<meta name="description" content="Where Long Haul stands, and what to do next. Written for a fresh session.">
+<meta name="theme-color" content="#060910">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060910'/%3E%3Ccircle cx='17' cy='16' r='9' fill='%2348a856'/%3E%3Crect x='8' y='13' width='18' height='6' fill='%2364b8f0'/%3E%3Ccircle cx='17' cy='16' r='9' fill='none' stroke='%23060910' stroke-width='2'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23f0b840'/%3E%3Crect x='25' y='24' width='2' height='2' fill='%23eef0e8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-handover">
+<div class="bands thin"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./">Long Haul</a>
+  <nav aria-label="Main">
+    <a href="./#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="almanac.html">Almanac</a>
+    <a href="strategy-guide.html">Strategy</a>
+    <a href="hint-book.html">Hints</a>
+  </nav>
+</div></header>
+<div class="doc-head">
+  <h1>Handover, 2026-12-13</h1>
+  
+</div>
+<main class="doc-wrap">
+  
+  <article class="doc">
+<p>Where Long Haul stands, and what to do next. Written for a fresh session.</p>
+<h2 id="where-it-stands">Where it stands</h2>
+<p>All work is committed and pushed to <code>main</code>. What came after M7 is in item 7 below. M7 (TIA audio, Port 2 SaveKey, illustrated Title screen, 11 wild-site rewards, Emergency Tow, <code>test_m7.py</code>, Companion Pack, Strategy Guide, <code>MAKING-OF.md</code>, and refreshed <code>trailerwright</code> trailer) came before it. Recent commits:</p>
+<ul>
+<li><code>be3acb3</code>: Pass 1 — 64K 3E upgrade, fixed-slice trimming, <code>SL_PTEXT</code> split, M3/M4 fixes, orbit moon and pulsing beacon.</li>
+<li><code>d66a2d2</code>, <code>b17e681</code>: Pass 2 — Drift routes, scanner, Cinder &amp; Lantern Reach <code>-1 day</code> news, multi-seed RAM banks 4–5.</li>
+<li><code>37bd6b4</code>: Pass 3 — Title/Options/Seed, live Scanlines/Flicker switch, Bridge, and chart signposting.</li>
+<li><code>1f4af4d</code>: M5 &amp; M6 — 4-scene Port Hub, Orbit <code>SCAN</code>, illustrated <code>ROOM_CARD</code> encounters, 5 animated Cut Scenes, dark beacons, both endings, and <code>JOURNAL.md</code>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0, test ROMs</td>
+<td>Done</td>
+</tr>
+<tr>
+<td>M1, the model</td>
+<td>Done. 492 of 500 games finish, median 152 days (with Drift routes, scanner, Cinder, Lantern Reach <code>-1 day</code>)</td>
+</tr>
+<tr>
+<td>M2, the galaxy in the ROM</td>
+<td>Built and tested (64K 3E, multi-seed RAM banks 4–5, Title/Options, Bridge, chart signposting)</td>
+</tr>
+<tr>
+<td>M3, worlds and ports</td>
+<td>Built and tested (orbit drift, pulsing light, moon, Low Harbour Drift yard)</td>
+</tr>
+<tr>
+<td>M4, news</td>
+<td>Built and tested (including Lantern Reach <code>1 DAY AHEAD</code> and pulsing beacon markers)</td>
+</tr>
+<tr>
+<td>M5, people &amp; cards</td>
+<td>Built and tested (4-scene Port Hub, Orbit <code>SCAN</code>, illustrated <code>ROOM_CARD</code> raiders, rumours, story contacts &amp; bar confrontations)</td>
+</tr>
+<tr>
+<td>M6, the search</td>
+<td>Built and tested (5 animated 96×48 cut scenes, dark beacon relighting with radius-2 charting, all 8 waypoints, Blind Spot unsealing, SEAL &amp; OPEN endings + summary)</td>
+</tr>
+<tr>
+<td>M7, finish</td>
+<td>Built and tested (60 Hz TIA audio <code>SL_AUDIO</code>, Port 2 SaveKey <code>$3100..$317F</code> <code>SL_SAVE</code>, 96×40 illustrated Title <code>SL_TPIC</code>, 11 wild-site rewards, Emergency Tow, 12/12 ROM tests pass at 262 lines, Companion Pack + Strategy Guide + refreshed trailer; real hardware playtest next)</td>
+</tr>
+</tbody>
+</table>
+<p>The ROM is at <code>rom/build/longhaul.bin</code> (64K, 3E). It is not in git. To rebuild it, run <code>make</code> in <code>rom/</code>.</p>
+<p>In Stella:</p>
+<ul>
+<li>F2 starts a game (Fn+F2 on a Mac laptop).</li>
+<li>F1 is SELECT.</li>
+<li>The arrow keys move the cursor, and space is fire.</li>
+</ul>
+<h2 id="what-m4-added">What M4 added</h2>
+<p>On the chart, SELECT steps through four overlays: chart, danger, news and market.</p>
+<ul>
+<li><strong>News:</strong> white where the news is two days old or less, grey where it is older. The line under the cursor says how old, for example <code>NEWS H-9 6 DAYS OLD</code>.</li>
+<li><strong>Market:</strong> yellow where a world pays well (as last heard) for something in the hold, brown elsewhere. The line under the cursor gives the best good and its price, or says <code>NO BUYER</code> or <code>HOLD EMPTY</code>.
+<ul>
+<li>The cartridge works out these prices in the background, one at a time. The overlay lights up 2 to 4 seconds after you choose it.</li>
+<li>With an empty hold the overlay has nothing to show, so buy goods at a port first.</li>
+</ul></li>
+</ul>
+<h2 id="code-map-for-m4">Code map for M4</h2>
+<ul>
+<li><strong><code>rom/src/news.inc</code>:</strong> the NDELAY macro, which works out how old a quadrant's news is. It has two copies:
+<ul>
+<li><code>GalDelay</code> in slice 4, used by the scan;</li>
+<li><code>NwDelay</code> in slice 11, used by the chart text.</li>
+</ul></li>
+<li><strong><code>rom/src/chtext.inc</code>:</strong> slice 11 holds:
+<ul>
+<li>the chart's words;</li>
+<li><code>NwUnit</code>, which finds the next price to hear;</li>
+<li><code>NwTab</code>, the table of every world with a market.</li>
+</ul></li>
+<li><strong><code>rom/src/chart.inc</code>:</strong>
+<ul>
+<li><code>ChartWork</code>'s <code>.mkt</code> step calls <code>NwUnit</code>, then <code>MkPrice</code>, then <code>NwTake</code>;</li>
+<li><code>NwFlush</code> stores each quadrant's best price in RAM bank 3;</li>
+<li><code>MkStart</code> restarts the work.</li>
+</ul></li>
+<li><strong>RAM bank 3:</strong>
+<ul>
+<li><code>LIT</code> ($FE): the beacons that are lit;</li>
+<li><code>MKP</code> ($280): each quadrant's best margin + 128, or 0 for no buyer;</li>
+<li><code>MKG</code> ($380): the good, a nibble per quadrant.</li>
+</ul></li>
+<li><strong><code>rom/tools/news.py</code>:</strong> generates the tables in <code>build/gen/news_tables.inc</code>.</li>
+<li><strong>Model:</strong> <code>game.py</code> gained <code>fresh</code>, <code>heard_market</code> and <code>pays_well</code>. <code>seen_day</code> is never before day 0.</li>
+<li><strong>Tests:</strong> <code>rom/tests/test_news.py</code> checks all of this against the model. It is part of <code>make test</code>.</li>
+</ul>
+<h2 id="constraints-to-know-before-changing-anything">Constraints to know before changing anything</h2>
+<ul>
+<li><p><strong>The stack &amp; headroom (2026-12-30, after the report):</strong> Cartridge is <strong>64K 3E</strong> (<code>SLICES = 32</code>), 11 rooms (<code>ROOM_CHART = 0</code>, <code>ROOM_QUAD = 1</code>, <code>ROOM_ORBIT = 2</code>, <code>ROOM_PORT = 3</code>, <code>ROOM_TITLE = 4</code>, <code>ROOM_BRIDGE = 5</code>, <code>ROOM_CARD = 6</code>, <code>ROOM_SCENE = 7</code>, <code>ROOM_RINGS = 8</code>, <code>ROOM_HOW = 9</code>, <code>ROOM_CODE = 10</code>), multi-seed galaxy tables in RAM banks 4–5 (<code>BANK_GAL</code>, <code>BANK_NAMES</code>), and M5–M7 extended state + SaveKey staging buffer in RAM bank 6 (<code>BANK_EXT</code>). Never make a FAR call from inside another FAR call in Chart/Port/Quad.</p>
+<table>
+<thead>
+<tr>
+<th>Place</th>
+<th>Free</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fixed slice</td>
+<td>1 byte</td>
+</tr>
+<tr>
+<td>0 chart / 1 its kernel / 2 the jump</td>
+<td>1 / 182 / 965 bytes</td>
+</tr>
+<tr>
+<td>3 quadrant / 4 galaxy / 5 words / 6 market</td>
+<td>244 / 0 / 314 / 204 bytes</td>
+</tr>
+<tr>
+<td>7 orbit / 8 port / 9 jobs / 10 market worlds</td>
+<td>76 / 222 / 128 / 1126 bytes</td>
+</tr>
+<tr>
+<td>11 the chart's words / 12 the port's words</td>
+<td>26 / 1029 bytes</td>
+</tr>
+<tr>
+<td>13 title / 14 bridge / 15, 16 port pictures</td>
+<td>133 / 374 / 251, 281 bytes</td>
+</tr>
+<tr>
+<td>17 card / 18 its pictures / 19 its words</td>
+<td>15 / 12 / 94 bytes</td>
+</tr>
+<tr>
+<td>20 scene / 21, 22 its pictures / 23 its words</td>
+<td>185 / 94, 141 / 444 bytes</td>
+</tr>
+<tr>
+<td>24 audio / 25 SaveKey / 26 title pictures / 27 how to play</td>
+<td>1384 / 1093 / 1115 / 258 bytes</td>
+</tr>
+<tr>
+<td>28 the ledger and packing / 29 the code's page / 30 its message</td>
+<td>the build prints these too</td>
+</tr>
+<tr>
+<td>Zero page (Chart / Quad / Orbit / Port)</td>
+<td>8 / 5 / 12 / 3 bytes</td>
+</tr>
+<tr>
+<td>RAM banks</td>
+<td>Bank 3 (<code>STATE</code>): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (<code>BANK_EXT</code>): <code>$000..$03F</code> + <code>$100..$17F</code> used; Banks 7 and 8: the ledger; Bank 9: the code; Banks 10–31: empty</td>
+</tr>
+</tbody>
+</table></li>
+<li><p><strong>Shared zero page.</strong> The market's variables (<code>mk_*</code>) share zero page with the chart's text buffer <code>buf</code>. The market work runs only while the scan and the text are idle.</p></li>
+<li><p><strong>Time.</strong> Every unit of work must fit inside its <code>TIME_LEFT</code> budget, or a frame runs long. Run <code>make test</code> after every change: it checks 262 lines a frame and the stack.</p></li>
+<li><p><strong><code>ChQuad</code></strong> overwrites X.</p></li>
+</ul>
+<h2 id="next-in-order-revised-2026-12-13--see-specmd-settled-2026-12-13">Next, in order (revised 2026-12-13 — see <code>SPEC.md</code>, "Settled (2026-12-13)")</h2>
+<ol type="1">
+<li><strong>Pass 1 — Done (2026-12-13):</strong>
+<ul>
+<li>64K 3E upgrade (<code>SLICES = 32</code>), 8 multiply ZP bytes reclaimed, <code>cart_fixed.inc</code> trimmed (129 B free), Port text split into paired slice <code>SL_PTEXT</code> (607 B free in <code>SL_PORT</code>).</li>
+<li>Fixed M3/M4 ROM bugs &amp; polish: <code>TAKEN_P = $FFFF</code> in <code>StClear</code>, <code>GalBlindQ</code> before <code>StCharted</code> + shimmering Blind Spot static on <code>M-4..N-5</code>, <code>SH_TANK</code> max fuel on chart, maxed upgrades hidden &amp; unaffordable upgrades marked (<code>NO CR</code> / <code>NOT ENOUGH CREDITS</code>) in Port, <code>SCANNING</code> cue &amp; 1-frame empty-hold fast path on market overlay.</li>
+<li>Finished M3: orbiting moon (with behind-disc occlusion) and pulsing city/beacon light in <code>orbit.inc</code> / <code>tools/orbit.py</code>, with full regression tests.</li>
+</ul></li>
+<li><strong>Pass 2 — Done:</strong>
+<ul>
+<li>Updated <code>model/</code> with Drift routes (<code>LOW HARBOUR</code> <code>B-3</code> as a Drift <code>YARD</code> tech 6 selling drives/scanners; <code>SALTMARCH</code> <code>D-13</code> Drift reader alternate for waypoint 5), <code>SCANNER</code> orbit scan mechanic, <code>CINDER</code> (<code>A-11</code>) &amp; early <code>LANTERN REACH</code> (<code>L-6</code>) relighting, soft-gated <code>waypoint_hint</code> readings, and Lantern Reach's <code>-1 day</code> capped early news (29 model tests pass; 492/500 story games finish, median 152 days).</li>
+<li>Synced ROM for <code>LOW HARBOUR</code> (yard + drives/scanners + pulsing orbit) and Lantern Reach <code>-1 day</code> / <code>1 DAY AHEAD</code> early news (<code>GalDelay</code>/<code>NwDelay</code> unrolled to 616 cycles max).</li>
+<li>Built true multi-seed dynamic galaxy tables into RAM banks 4–5 (<code>BANK_GAL</code>: <code>GAL_PORTMAP</code>, <code>GAL_NW_N</code>, <code>GAL_MKT</code>; <code>BANK_NAMES</code>: <code>GAL_SYL</code>), removing all baked <code>$ACE1</code> tables from <code>chart.inc</code>, <code>chtext.inc</code>, and <code>jobw.inc</code>, verified across 4 seeds in <code>test_multiseed.py</code> (all 8 ROM test suites pass at 262 lines).</li>
+</ul></li>
+<li><strong>Pass 3 — Done:</strong>
+<ul>
+<li>Enabled <code>KIT_DISPLAY_SWITCH = 1</code> with live left-difficulty-switch (<code>SWCHB</code> bit 6) <code>SCANLINES / FLICKER</code> toggle across all rooms (including <code>QuadKern</code> and <code>OrbitKern</code>).</li>
+<li>Built Title &amp; Options/Seed screen (<code>ROOM_TITLE = 4</code>, <code>SL_TITLE = 13</code>): power-on boot room, <code>SET OUT</code> / <code>RESUME</code> / <code>NEW GAME</code> / <code>OPTIONS</code>, 4-digit hex seed editor, random seed roll, canonical <code>$ACE1</code> restore, live display toggle, and RESET returning to Title from every room.</li>
+<li>Built the Bridge / Ship Status screen (<code>ROOM_BRIDGE = 5</code>, <code>SL_BRIDGE = 14</code>): reachable from Quadrant without docking (<code>&gt; BRIDGE</code>), showing day, seed, credits, Concord rank, fuel/max, hull, hold/max, jump range, all 6 upgrades, Concord/Drift rep, cargo units, active job destinations &amp; due days, and ORRY's 1-line lead.</li>
+<li>Added chart signposting (<code>CkMarkers</code> in <code>SL_JOBW</code>, cursor tags in <code>SL_CHTEXT</code>, <code>DISCOVERED</code> 3 bytes in <code>BANK_EXT</code>): pulsing markers &amp; line-1 labels for active job destinations (<code>JOB</code>), relay beacons (<code>BCN</code> on Chart; fast/slow pulse on News overlay), and discovered rumour/story sites (<code>SITE</code>).</li>
+<li>Updated <code>rig.py</code> &amp; <code>test_multiseed.py</code> and added <code>test_pass3.py</code> (all 9 ROM test files pass, every frame 262 lines, 0 bad reads/writes).</li>
+</ul></li>
+<li><strong>M5, people &amp; cards — Done (2026-12-22):</strong>
+<ul>
+<li>Reshaped <code>ROOM_PORT</code> into a 4-place Station Hub (<code>CONCOURSE</code>, <code>EXCHANGE</code>, <code>SERVICES</code>/<code>YARD</code>, <code>BAR</code>) with four distinct 96×64 pictures and animated lights in <code>SL_PICS1</code>/<code>SL_PICS2</code> (including a diegetic Concourse relay beacon and <code>SELECT</code> shortcut straight to Chart).</li>
+<li>Added Orbit <code>SCAN</code> (<code>orbit.inc</code>) at 0 days cost: shows live port prices with the Scanner upgrade (preserving <code>orbit_zp</code> via <code>BANK_EXT</code>), or ORRY wild-space waypoint clues and site discovery.</li>
+<li>Built illustrated 96×48 Card Room (<code>ROOM_CARD = 6</code>, <code>SL_CARD</code>, <code>SL_CPICS</code>, <code>SL_CTEXT</code>): bit-exact Raiders on jump arrival (<code>M.raiders</code>, <code>SH_COIN</code>, <code>RAID_FIND</code>, <code>PAY</code>/<code>FIGHT</code>, Drift rep 3 immunity, <code>SHIP DESTROYED</code>), Bar Rumours (30 CR pinning undiscovered wild sites onto the Chart), written-port story contacts (Kestrel Dealer, Ninefold witness, Meridian Concord Scholar, Saltmarch Drift Reader), and dynamic bar confrontations (Drift standoff, Concord marshal check, spacer's dice wager, salvage pilot — 1/port/day).</li>
+<li>Updated <code>rig.py</code> &amp; <code>test_port.py</code> and added <code>test_m5.py</code> (all 10 ROM test files pass at 262 lines, 0 bad reads/writes).</li>
+</ul></li>
+<li><strong>M6, the search — Done (2026-12-29):</strong>
+<ul>
+<li>Built illustrated Cut Scene Theater (<code>ROOM_SCENE = 7</code>, <code>SL_SCENE</code>, <code>SL_SPICS1</code>, <code>SL_SPICS2</code>, <code>SL_STEXT</code>) with 5 animated 96×48 scenes (<code>Wreck</code>, <code>Beacon</code>, <code>Edge</code>, <code>Seal</code>, <code>Open</code>).</li>
+<li>Wired dark beacon relighting (<code>CINDER A-11</code>, early &amp; story <code>LANTERN REACH L-6</code>, 1 row/unit radius-2 charting) and wild/edge story waypoints (<code>MARROW E-2</code>, <code>LAST LIGHT N-6</code>, <code>THRESHOLD L-3</code>) into Orbit <code>SCAN</code>.</li>
+<li>Unsealed Blind Spot (<code>M-4..N-5</code> reads <code>OPEN</code> when <code>SH_FLAGS &amp; $40</code> is set), leading into the Blind Spot choice (<code>SEAL</code> vs <code>OPEN</code>) and ending voyage summary (<code>DAYS</code>, <code>CR</code>, <code>RANK</code>, <code>$SEED</code>, <code>MAP</code>, <code>BCN</code>).</li>
+<li>Added <code>test_m6.py</code> (all 11 ROM test files pass at 262 lines, 0 bad reads/writes) and created root <code>JOURNAL.md</code> matching the RetroVerse Studios convention.</li>
+</ul></li>
+<li><strong>M7, finish — Done (2026-12-30):</strong>
+<ul>
+<li>Added 11 one-time wild-site discovery rewards (<code>EXT_VISITED</code>, <code>SC_WILD_SITE</code>, <code>ScWildRow</code> in <code>SL_SPICS2</code>) and Concord Emergency Tow / Stranded handling (<code>SC_TOW</code>, <code>SC_STRANDED</code>) when hitting 0 fuel in a portless quadrant.</li>
+<li>Built pure 60 Hz 2-channel TIA sound slice (<code>SL_AUDIO = 24</code>): warp hum across jump phases, quiet Title cosmic ostinato, docking/trade/beacon/ORRY/raider/save/ending SFX, and global <code>EXT_MUTE</code> toggle.</li>
+<li>Built Port 2 SaveKey / AtariVox 24LC256 I2C driver (<code>SL_SAVE = 25</code>, EEPROM <code>$3100..$317F</code>, 128-byte <code>"LH1!"</code> + rotl-xor checksum), <code>SAVE</code> on Bridge, <code>LOAD GAME</code> on Title, and <code>newgame = $FE</code> multi-seed <code>BANK_GAL</code>/<code>BANK_NAMES</code> rebuild on load.</li>
+<li>Built illustrated 96×40 Title Screen banner (<code>tools/title_pic.py</code> -&gt; <code>SL_TPIC = 26</code>) with twinkling relay star + full in-game Options menu (<code>SEED HEX</code>, <code>ROLL RANDOM</code>, <code>ALMANAC $ACE1</code>, <code>DISPLAY SCANLINES/FLICKER</code>, <code>SOUND ON/OFF</code>).</li>
+<li>Added <code>test_m7.py</code> (with bit-exact Python 24LC256 I2C emulator); all <strong>12 ROM test suites</strong> pass at 262 scanlines, 0 bad reads/writes, stack safe.</li>
+<li>Wrote full Companion Pack (<code>MANUAL.md</code>, <code>COMPANION-BOOK.md</code>, <code>HINT-BOOK.md</code>, <code>STRATEGY-GUIDE.md</code> with two traced <code>model/sim.py</code> voyages, <code>MAKING-OF.md</code>), refreshed <code>site/long-haul.bin</code>, and updated the studio <code>trailerwright</code> trailer.</li>
+<li>Next: real Atari 2600 / Harmony / SaveKey playtest!</li>
+</ul></li>
+<li><strong>After M7 (2026-12-30):</strong> the colour pass, and then the seven things of the audit (<code>JOURNAL.md</code>, entry 15):
+<ul>
+<li><code>log.inc</code> keeps the ledger. It looks at the credits and is told only what they were for, from the quadrant, the orbit, the port, the tow and the title. Each call is one unit of work, 25 to 43 ticks: measure before adding to it.</li>
+<li><code>pack.inc</code>, <code>message.inc</code> and <code>code.inc</code> make the report, its QR code and its page. <code>rom/tools/report.py</code> and <code>send.py</code> are the references, and <code>tests/test_report.py</code> compares every byte and square.</li>
+<li>The site's documents are pages now (<code>pages/</code>, <code>site/style.css</code>), made by the studio's landing-kit.</li>
+<li>To publish: <code>make site</code> in <code>rom/</code>, <code>node ../landing-kit/pages.mjs</code>, this repo, and the <code>reports</code> repo at the same time, or the codes lead nowhere.</li>
+</ul></li>
+</ol>
+<h2 id="working-rules">Working rules</h2>
+<ul>
+<li>The model is the reference: build in the ROM what the model does, and test it against the model.</li>
+<li>Commit and push straight to <code>main</code>, and only when Michael asks.</li>
+<li>The AI statement lives in <code>AI-USE.md</code>, the README, the site and the manual. Nothing goes on screen in the cartridge.</li>
+<li>Keep the docs in step:
+<ul>
+<li>when the model's numbers change, update <code>model/README.md</code>, <code>README.md</code>, <code>SPEC.md</code> and <code>site/index.html</code>;</li>
+<li>when a milestone moves, update the README, the spec and the site.</li>
+</ul></li>
+</ul>
+
+  </article>
+</main>
+<footer><div class="wrap">
+  <p class="small">Long Haul is made by <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> with the help of generative AI models: <a href="ai-use.html">how</a>. This page is made from <code>docs/handover.md</code> in the <a href="https://github.com/retroverse-studios/long-haul">repository</a>. Not made or endorsed by Atari.</p>
+</div></footer>
+</body>
+</html>

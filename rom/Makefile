@@ -9,7 +9,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic1.inc $(GEN)/port_pic2.inc $(GEN)/card_pic.inc $(GEN)/scene_pic1.inc $(GEN)/scene_pic2.inc $(GEN)/title_pic.inc $(GEN)/jobs_tables.inc $(GEN)/news_tables.inc
+TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic1.inc $(GEN)/port_pic2.inc $(GEN)/card_pic.inc $(GEN)/scene_pic1.inc $(GEN)/scene_pic2.inc $(GEN)/title_pic.inc $(GEN)/jobs_tables.inc $(GEN)/news_tables.inc $(GEN)/rings_tables.inc $(GEN)/how_pic.inc $(GEN)/report_tables.inc
 SLICES   := 32
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -65,13 +65,27 @@ $(GEN)/orbit_tables.inc: tools/orbit.py
 	@mkdir -p $(GEN)
 	$(PY) tools/orbit.py $@
 
+$(GEN)/rings_tables.inc: tools/rings.py
+	@mkdir -p $(GEN)
+	$(PY) tools/rings.py $@
+
+$(GEN)/how_pic.inc: tools/how.py tools/qr.py words/how.txt $(KIT)/tools/make_font.py
+	@mkdir -p $(GEN)
+	$(PY) tools/how.py $@
+
+$(GEN)/report_tables.inc: tools/send.py tools/report.py tools/qr.py $(MODEL)/market.py
+	@mkdir -p $(GEN)
+	$(PY) tools/send.py $@
+
 $(ROM): $(SRC) $(TABLES)
 	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym
 	@size=$$(wc -c < $@); want=$$(( $(SLICES) * 2048 )); if [ $$size -ne $$want ]; then echo "FAIL: ROM is $$size bytes, not $$want"; exit 1; fi
 
 test: $(ROM)
+	$(PY) tests/test_random_ram.py
 	$(PY) tests/test_galaxy.py
 	$(PY) tests/test_game.py
+	$(PY) tests/test_warp.py
 	$(PY) tests/test_picture.py
 	$(PY) tests/test_market.py
 	$(PY) tests/test_port.py
@@ -79,6 +93,9 @@ test: $(ROM)
 	$(PY) tests/test_news.py
 	$(PY) tests/test_multiseed.py
 	$(PY) tests/test_pass3.py
+	$(PY) tests/test_how.py
+	$(PY) tools/report.py check
+	$(PY) tests/test_report.py
 	$(PY) tests/test_m5.py
 	$(PY) tests/test_m6.py
 	$(PY) tests/test_m7.py

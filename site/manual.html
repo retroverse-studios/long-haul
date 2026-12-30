@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LONG HAUL — Instruction Manual · Long Haul for the Atari 2600</title>
+<meta name="description" content="The manual for Long Haul, a space trader for the Atari 2600: how to start, the chart, trading, the bridge, saving, raiders, and the voyage report.">
+<meta name="theme-color" content="#060910">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060910'/%3E%3Ccircle cx='17' cy='16' r='9' fill='%2348a856'/%3E%3Crect x='8' y='13' width='18' height='6' fill='%2364b8f0'/%3E%3Ccircle cx='17' cy='16' r='9' fill='none' stroke='%23060910' stroke-width='2'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23f0b840'/%3E%3Crect x='25' y='24' width='2' height='2' fill='%23eef0e8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-manual">
+<div class="bands thin"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./">Long Haul</a>
+  <nav aria-label="Main">
+    <a href="./#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="almanac.html">Almanac</a>
+    <a href="strategy-guide.html">Strategy</a>
+    <a href="hint-book.html">Hints</a>
+  </nav>
+</div></header>
+<div class="doc-head">
+  <h1>LONG HAUL — Instruction Manual</h1>
+  <a class="pdf" href="manual.pdf" download>Download PDF</a>
+</div>
+<main class="doc-wrap has-toc">
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#1-setting-up-your-cartridge">1. Setting Up Your Cartridge</a></li><li class="l2"><a href="#2-title-screen--in-game-options">2. Title Screen &amp; In-Game Options</a></li><li class="l2"><a href="#3-your-first-ten-days-out-of-tollgate">3. Your First Ten Days Out of Tollgate</a></li><li class="l2"><a href="#4-screens--controls">4. Screens &amp; Controls</a></li><li class="l2"><a href="#5-the-voyage-report">5. The Voyage Report</a></li><li class="l2"><a href="#6-hazards-beacons-and-survival">6. Hazards, Beacons, and Survival</a></li><li class="l2"><a href="#7-about-this-cartridge">7. About This Cartridge</a></li></ol></nav>
+  <article class="doc">
+<p><strong>For the Atari 2600 Video Computer System (64K 3E Bankswitched Cartridge)</strong><br />
+<em>Pure 6507 · NTSC 262 Scanlines · 1 Player · Joystick Controller · SaveKey / AtariVox</em></p>
+<blockquote>
+<p><em>Out beyond the Concord's relay beacons, nothing moves faster than a ship — and that includes news. A grain shortage ten quadrants away was ten days old before you ever heard of it. Plot a course, watch the stars stream past, drop into orbit, trade on old rumours, and follow a cartographer's ghost toward the one sector on every chart that cannot be filled.</em></p>
+</blockquote>
+<hr />
+<h2 id="1-setting-up-your-cartridge">1. Setting Up Your Cartridge</h2>
+<h3 id="on-real-hardware-atari-2600--7800-with-harmony-unocart-pluscart-or-3e-cartridge">On Real Hardware (Atari 2600 / 7800 with Harmony, UnoCart, PlusCart, or 3E Cartridge)</h3>
+<ol type="1">
+<li>Plug one Atari Joystick into the <strong>Left Controller Port</strong>.</li>
+<li><em>(Optional)</em> Plug a <strong>SaveKey</strong> or <strong>AtariVox</strong> into the <strong>Right Controller Port</strong> to save and resume your voyage.</li>
+<li>Load <code>longhaul.bin</code> with <strong>3E bankswitching</strong> enabled.</li>
+<li>Set the <strong>Left Difficulty Switch</strong>:
+<ul>
+<li><strong>B (Default):</strong> <strong>Scanlines mode</strong> for 96×80 text and illustrated screens (steady, zero flicker on any CRT or modern LCD).</li>
+<li><strong>A:</strong> <strong>30 Hz Flicker mode</strong> for 96×80 screens (taller perceived lines on a CRT television).</li>
+<li>You can also switch between Scanlines and Flicker live from the in-game <strong>Options</strong> screen — no console switch needed.</li>
+</ul></li>
+</ol>
+<h3 id="in-your-browser">In Your Browser</h3>
+<p>Play the exact 64K 3E cartridge in your browser at <a href="https://long-haul.retroverse.studio/">long-haul.retroverse.studio</a>. Click the screen to focus, then use the Arrow keys, Space (Fire), and the <code>SELECT</code> / <code>RESET</code> buttons below the monitor.</p>
+<h3 id="in-stella-emulator">In Stella (Emulator)</h3>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">stella</span> <span class="at">-type</span> 3E <span class="at">-rc</span> savekey build/longhaul.bin</span></code></pre></div>
+<p>Pass <code>-type 3E</code> so Stella enables the cartridge's 3E RAM banks, and <code>-rc savekey</code> to plug an emulated SaveKey into Port 2.</p>
+<h3 id="console-switches">Console Switches</h3>
+<table>
+<thead>
+<tr>
+<th>Switch</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Game Reset</strong></td>
+<td>Return to the Title Screen from any room (keeps your voyage ready to <code>RESUME</code>); on the Title Screen, sets out (or resumes) at once</td>
+</tr>
+<tr>
+<td><strong>Game Select</strong></td>
+<td>Cycle the four <strong>Chart Overlays</strong> (<code>CHART</code> → <code>DANGER</code> → <code>NEWS</code> → <code>MARKET</code>); from the <strong>Bridge</strong> or a <strong>Port</strong>, jump straight back to the Chart. From the Bridge, choosing <code>BACK</code> and then <code>&gt; CHART</code> does the same</td>
+</tr>
+<tr>
+<td><strong>Left Difficulty</strong></td>
+<td>Live toggle between <strong>Scanlines (B)</strong> and <strong>30 Hz Flicker (A)</strong> on every screen</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-title-screen--in-game-options">2. Title Screen &amp; In-Game Options</h2>
+<p>Power-on boots to the illustrated <strong>Title Screen</strong> showing your freighter crossing a planetary horizon beneath a twinkling relay beacon, with a live status strip (<code>$ACE1  SCAN  SFX ON</code>) and menu below:</p>
+<ul>
+<li><strong>Up / Down:</strong> Highlight <strong><code>SET OUT</code></strong> (or <strong><code>RESUME</code></strong> and <strong><code>NEW GAME</code></strong> when a voyage is under way), <strong><code>LOAD GAME</code></strong>, <strong><code>OPTIONS</code></strong>, or <strong><code>HOW TO PLAY</code></strong>. When a voyage has ended, <strong><code>VOYAGE REPORT</code></strong> is the first line.</li>
+<li><strong>Fire:</strong> Confirm the highlighted item.</li>
+</ul>
+<h3 id="how-to-play">How to Play</h3>
+<p><strong><code>HOW TO PLAY</code></strong> has the rules on one page. Press <strong>Down</strong> there for a square code: point a phone's camera at it and this manual opens. <strong>Fire</strong> goes back.</p>
+<h3 id="options--seed-screen">Options &amp; Seed Screen</h3>
+<p>Every hardware switch and voyage setting is also configurable in-game from <strong><code>OPTIONS</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Controls &amp; What It Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>SEED HEX  $xxxx</code></strong></td>
+<td><strong>Left / Right</strong> moves the caret (<code>^</code>) under one of the four hex digits; <strong>Fire</strong> increments that digit. Every non-zero 16-bit seed (<code>$0001</code>–<code>$FFFF</code>) generates a different sea of procedural stars, worlds, and markets while keeping the 24 written worlds, 6 relay beacons, and the Blind Spot in their fixed places.</td>
+</tr>
+<tr>
+<td><strong><code>ROLL RANDOM SEED</code></strong></td>
+<td><strong>Fire</strong> rolls a fresh non-zero galaxy seed.</td>
+</tr>
+<tr>
+<td><strong><code>ALMANAC SEED $ACE1</code></strong></td>
+<td><strong>Fire</strong> restores the canonical survey seed <strong><code>$ACE1</code></strong>, which matches <em>The Concord Shipping Almanac</em> (<code>COMPANION-BOOK.md</code>) and the worked voyages in <code>STRATEGY-GUIDE.md</code>.</td>
+</tr>
+<tr>
+<td><strong><code>DISPLAY   SCANLINES / FLICKER</code></strong></td>
+<td><strong>Left / Right</strong> or <strong>Fire</strong> toggles Scanlines and 30 Hz Flicker live (stays in sync with the Left Difficulty Switch).</td>
+</tr>
+<tr>
+<td><strong><code>SOUND     ON / OFF</code></strong></td>
+<td><strong>Left / Right</strong> or <strong>Fire</strong> mutes or unmutes all TIA sound effects, warp hum, and Title music. Your choice persists across new games.</td>
+</tr>
+<tr>
+<td><strong><code>BACK TO TITLE</code></strong></td>
+<td><strong>Fire</strong> or <strong>Left</strong> returns to the Title Screen.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-your-first-ten-days-out-of-tollgate">3. Your First Ten Days Out of Tollgate</h2>
+<ol type="1">
+<li>From the Title Screen, press <strong>Fire</strong> on <strong><code>&gt; SET OUT</code></strong>. The words <strong><code>CHARTING THE GALAXY</code></strong> stay for about three seconds while the cartridge works out all 256 quadrants, and then the chart comes up by itself. Your freighter starts at <strong>Tollgate (<code>H-9</code>)</strong> on Day 1 with <strong>400 CR</strong>, <strong>20/20 Fuel</strong>, <strong>20/20 Hull</strong>, an empty <strong>20-unit Hold</strong>, a <strong>Range-4 Drive</strong>, and your ship's robot <strong>ORRY</strong>.</li>
+<li>On the <strong>Galaxy Chart</strong>, your white marker sits on <code>H-9</code>. Press <strong>Fire</strong> while the gold cursor is on your own quadrant to look at <code>H-9</code>.</li>
+<li>On the <strong>Quadrant Screen</strong>, <code>&gt; TOLLGATE CAP 7 D0</code> is selected. Press <strong>Fire</strong> to drop into <strong>Orbit</strong>, then press <strong>Fire</strong> on <strong><code>&gt; DOCK</code></strong>. (You start docked at Tollgate, so your first dock costs 0 days.)</li>
+<li>You arrive on the <strong>Concourse</strong>. Press <strong>Fire</strong> on <strong><code>&gt; EXCHANGE</code></strong> to check local prices. Capitals like Tollgate sell <strong>Medicine</strong> and <strong>Luxuries</strong> cheaply; buy a few units of <strong>Medicine</strong> (press Fire, adjust count with Up/Down, press Fire to buy). With an empty hold the Exchange opens on something to buy; with goods aboard that sell here, it opens on those.</li>
+<li>Press <strong>Left</strong> to highlight <strong><code>&gt; BACK</code></strong>, return to the Concourse, and visit <strong><code>&gt; BAR</code></strong> to check the <strong>Jobs Board</strong> (<code>&gt; JOB TO ...</code>) — taking a passenger or parcel heading toward a nearby Concord world pays pure profit on delivery.</li>
+<li>Press <strong>Select</strong> to undock straight back to the <strong>Galaxy Chart</strong>. Press <strong>Select</strong> repeatedly to cycle the overlays:
+<ul>
+<li><strong><code>CHART</code></strong> (blue = charted, light blue = in jump range, white dots = ports, pulsing dots = jobs / discovered sites)</li>
+<li><strong><code>DANGER</code></strong> (green = calm, red = wild / raider risk)</li>
+<li><strong><code>NEWS</code></strong> (white = news &lt;= 2 days old, grey = stale news; beacons pulse here)</li>
+<li><strong><code>MARKET</code></strong> (yellow = a buyer pays well for cargo in your hold, as heard through the news)</li>
+</ul></li>
+<li>Move the cursor to a nearby yellow buyer within 4 quadrants (for example, <code>E-10 KESTREL STATION</code> is 3 quadrants west-southwest — where ORRY's first lead also waits in the Bar!) and press <strong>Fire</strong> to jump.</li>
+<li>Watch your star shrink behind you and the stars stream past (or press <strong>Fire</strong> to skip straight to arrival), drop into <strong>Orbit</strong>, <strong><code>DOCK</code></strong>, sell your cargo at the <strong>Exchange</strong>, refuel at <strong>Services</strong>, and visit the <strong>Bar</strong> (<code>TALK</code> and <code>RUMOUR</code>).</li>
+<li>Whenever you want to check your ship, upgrades, cargo, active jobs, or ORRY's current lead without docking, scroll right past <code>&gt; CHART</code> on any Quadrant screen to <strong><code>&gt; BRIDGE</code></strong>.</li>
+</ol>
+<hr />
+<h2 id="4-screens--controls">4. Screens &amp; Controls</h2>
+<h3 id="galaxy-chart-room_chart">Galaxy Chart (<code>ROOM_CHART</code>)</h3>
+<ul>
+<li><strong>Joystick:</strong> Move the gold cursor across the 16×16 grid (<code>A-1</code> to <code>P-16</code>).</li>
+<li><strong>Select:</strong> Cycle the four overlays (<code>CHART</code> → <code>DANGER</code> → <code>NEWS</code> → <code>MARKET</code>).</li>
+<li><strong>Fire on your own quadrant:</strong> Enter the <strong>Quadrant Screen</strong> (0 days, 0 fuel).</li>
+<li><strong>Fire on another quadrant:</strong> Jump there if within your drive's range (<code>4</code>, <code>6</code>, or <code>8</code> quadrants) and fuel (<code>1 fuel</code> and <code>1 day</code> per quadrant, Chebyshev diagonal distance). Charting a new quadrant awards <strong>+1 XP</strong>.</li>
+<li><strong>Pulsing Dots &amp; Cursor Tags:</strong>
+<ul>
+<li><code>JOB</code> — active delivery destination (pulses on all overlays).</li>
+<li><code>SITE</code> — wild/story site pinned by a Bar rumour or clue (pulses on <code>CHART</code>).</li>
+<li><code>BCN</code> — relay beacon (fast pulse when lit, slow pulse when dark &amp; charted on <code>NEWS</code>).</li>
+<li><code>M-4..N-5</code> shimmers with static and reads <strong><code>SEALED</code></strong> until you unlock the edge.</li>
+</ul></li>
+</ul>
+<h3 id="quadrant-screen-room_quad">Quadrant Screen (<code>ROOM_QUAD</code>)</h3>
+<ul>
+<li>On a jump the star you leave shrinks behind you, and the stars stream past to the hum of the warp engine; press <strong>Fire</strong> to skip straight to arrival. The jump into the Blind Spot is a tunnel of grey rings.</li>
+<li><strong>Left / Right:</strong> Step through the quadrant's worlds (up to 3), <strong><code>&gt; CHART</code></strong>, and <strong><code>&gt; BRIDGE</code></strong>.</li>
+<li><strong>Fire:</strong> Enter <strong>Orbit</strong> around the selected world, return to the <strong>Chart</strong>, or open the <strong>Bridge</strong>.</li>
+<li>Line 2 suffixes, after a world: <code>D0</code>–<code>D3</code> (danger level; beside <code>&gt; CHART</code> it is spelled out, as <code>DANGER 1</code>), <code>S</code> (station present), <code>N</code> (nebula present). Long lines page automatically every ~2 seconds like a roadside sign.</li>
+</ul>
+<h3 id="orbit-screen-room_orbit">Orbit Screen (<code>ROOM_ORBIT</code>)</h3>
+<ul>
+<li>Shows the world banded in its kind's colour, animated by type: drifting cloud bands (Farms), pulsing city or beacon light (Capitals, Yards, Lantern Reach), orbiting moon with behind-disc occlusion (Free Ports, Outposts), or still (Mines, barren rocks).</li>
+<li><strong>Left / Right:</strong> Step between <strong><code>DOCK</code></strong> (market worlds only), <strong><code>LEAVE</code></strong>, and <strong><code>SCAN</code></strong>.</li>
+<li><strong>Fire on <code>DOCK</code>:</strong> Land at the Port Hub. Costs <strong>1 day</strong> (0 days if already docked here) and automatically pays out any held jobs addressed to this world.</li>
+<li><strong>Fire on <code>SCAN</code>:</strong> Costs <strong>0 days and 0 fuel</strong>!
+<ul>
+<li>On a <strong>market world</strong>: if you own a <strong>Scanner</strong>, displays all live prices (<code>G O P M L</code>) from orbit before you spend a day docking.</li>
+<li>On a <strong>wild or edge world</strong>: triggers ORRY telemetry, collects one-time salvage/discovery rewards at the 11 wild sites, relights dark beacons (<code>CINDER A-11</code>, <code>LANTERN REACH L-6</code>) when carrying <strong>2 Parts</strong>, or advances story waypoints.</li>
+</ul></li>
+</ul>
+<h3 id="four-place-port-hub-room_port">Four-Place Port Hub (<code>ROOM_PORT</code>)</h3>
+<p>Every market port opens on its illustrated <strong>Concourse</strong> (<code>96×64</code> scene with a blinking relay beacon when the port sits inside a lit beacon's network):</p>
+<table>
+<thead>
+<tr>
+<th>Place</th>
+<th>What You Can Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>EXCHANGE</code></strong></td>
+<td>Buy and sell the five goods (<strong>Grain</strong>, <strong>Ore</strong>, <strong>Parts</strong>, <strong>Medicine</strong>, <strong>Luxuries</strong>). Press <strong>Fire</strong> to open an amount (starts at the maximum affordable/held), <strong>Up / Down</strong> to adjust, <strong>Fire</strong> to trade, <strong>Left</strong> to back out. Your own trades move local prices for 8 days.</td>
+</tr>
+<tr>
+<td><strong><code>SERVICES</code> / <code>YARD</code></strong></td>
+<td>Buy <strong>Fuel</strong> (cheaper at higher-tech worlds and Brightwater) and <strong>Hull Repairs</strong> (<code>8 CR</code> per point). Yards of tech 5+ sell <strong>Tank</strong> (<code>+10 fuel</code>, 300 CR), <strong>Hold</strong> (<code>+10 cargo</code>, 300 CR), <strong>Shields</strong> (250 / 500 / 750 CR), and <strong>Guns</strong> (200 / 400 / 600 CR). <strong>Halcyon Yard (<code>F-6</code>)</strong> and <strong>Low Harbour (<code>B-3</code>)</strong> also sell <strong>Drive</strong> upgrades (900 / 1,800 CR) and the <strong>Scanner</strong> (400 CR).</td>
+</tr>
+<tr>
+<td><strong><code>BAR</code></strong></td>
+<td>Check the <strong>Jobs Board</strong> (<code>JOB</code> — up to 3 active jobs held), buy a <strong>Rumour</strong> (<code>30 CR</code> — pins an undiscovered wild site onto your Chart), or <strong><code>TALK</code></strong> to meet story contacts and dynamic port patrons (1 dynamic encounter per port per day: Drift standoffs, Concord marshal checks, spacer's dice wagers, salvage pilots).</td>
+</tr>
+<tr>
+<td><strong><code>LAUNCH</code></strong></td>
+<td>Undock back to the Quadrant Screen. Or press <strong>Select</strong> anywhere in Port to undock straight to the Galaxy Chart.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-bridge--saving-room_bridge">The Bridge &amp; Saving (<code>ROOM_BRIDGE</code>)</h3>
+<p>Reachable from any Quadrant screen (<code>&gt; BRIDGE</code>) at zero cost. Displays Day, Seed, Credits, Concord Rank, Fuel, Hull, Hold, Jump Range, all 6 Upgrade tiers (<code>T H S G D C</code>), Concord &amp; Drift Reputation, Cargo, Active Jobs, and <strong>ORRY's current 1-line lead</strong>.</p>
+<p>Row 9 controls:</p>
+<ul>
+<li><strong>Left / Right:</strong> Step between <strong><code>BACK</code></strong>, <strong><code>SAVE</code></strong> and <strong><code>REPORT</code></strong>.</li>
+<li><strong>Fire on <code>BACK</code>:</strong> Return to the Quadrant Screen.</li>
+<li><strong>Select:</strong> Jump straight to the Galaxy Chart.</li>
+<li><strong>Fire on <code>SAVE</code>:</strong> Writes your complete voyage (seed, ship, credits, cargo, upgrades, XP, reputation, flags, active jobs, charted map, lit beacons, discovered &amp; visited sites) to a Port 2 <strong>SaveKey / AtariVox</strong> at EEPROM <code>$3100..$317F</code> (separate from <em>Last Spur</em>'s <code>$3000..$309F</code> slot so both games share one SaveKey safely). Load it anytime from <strong><code>LOAD GAME</code></strong> on the Title Screen.</li>
+<li><strong>Fire on <code>REPORT</code>:</strong> Draws the voyage so far as a square code (see the next section). <strong>Fire</strong> goes back to the Bridge, and the voyage goes on.</li>
+</ul>
+<hr />
+<h2 id="5-the-voyage-report">5. The Voyage Report</h2>
+<p>The ship keeps a ledger: every quadrant you stop at, what you made there, and what went on fuel, repairs, upgrades and everything else. The report shows it on a phone, a tablet or a computer.</p>
+<ol type="1">
+<li>Choose <strong><code>REPORT</code></strong> on the Bridge. When a voyage ends, whichever way it ends, the code comes up by itself.</li>
+<li>Give the cartridge three or four seconds to draw it, and point your phone's camera at the screen. The page that opens is at <code>reports.retroverse.studio</code>.</li>
+<li><strong>Fire</strong> goes back. After an ending you are on the Title Screen, where <strong><code>VOYAGE REPORT</code></strong> draws the code again until you set out, load a game or switch off.</li>
+</ol>
+<p>On the page you can fly the route again stop by stop, see where the profit came from, give the voyage a name, print it, and keep it in your own browser with your other voyages. Nothing is sent to a server: the whole report is in the code. Scan the same voyage again later and it takes the place of the earlier one.</p>
+<ul>
+<li><strong>Long voyages:</strong> a code holds about forty stops. If you made more, the quadrants you only passed through are left out first, and then the stops where you made least. The books are always of the whole voyage.</li>
+<li><strong>Loaded voyages:</strong> a SaveKey holds the ship and not its ledger, so the report of a loaded voyage starts from the day you saved.</li>
+</ul>
+<hr />
+<h2 id="6-hazards-beacons-and-survival">6. Hazards, Beacons, and Survival</h2>
+<ul>
+<li><strong>News at Ship Speed:</strong> News from a quadrant is as old as its distance from you — or shorter if routed through <strong>lit relay beacons</strong> (4 Concord beacons are lit at start; <code>L-6 LANTERN REACH</code> and <code>A-11 CINDER</code> start dark and can be relit with <strong>2 Parts</strong> via Orbit <code>SCAN</code>, charting everything within radius 2).</li>
+<li><strong>Raiders:</strong> Jumping into quadrants with Danger 1–3 risks a Raider ambush card (<code>PAY</code> 40 × strength CR, or <code>FIGHT</code> using Guns, Shields, and Rank). Earning <strong>Drift Reputation 3</strong> grants safe passage from raiders!</li>
+<li><strong>Hull 0 (<code>SHIP DESTROYED</code>):</strong> Losing your last hull point in a firefight ends the voyage: its report comes up, and then the Title Screen.</li>
+<li><strong>Emergency Tow &amp; Stranded:</strong> If you hit <strong>0 Fuel</strong> in a quadrant with a port, dock locally to refuel. If you hit <strong>0 Fuel</strong> in a portless quadrant with <strong>50+ CR</strong>, a <strong>Concord Emergency Tow</strong> hauls you back to Tollgate (<code>-50 CR</code>, <code>+5 days</code>, <code>6 Fuel</code>). With under 50 CR, your ship drifts dark (<code>STRANDED</code>), and the voyage ends.</li>
+</ul>
+<hr />
+<h2 id="7-about-this-cartridge">7. About This Cartridge</h2>
+<p><em>Long Haul</em> was created by <strong>Michael Borck</strong> (RetroVerse Studios) with the help of generative AI models, working under his direction. Every build is verified frame by frame against the Python reference model in a cycle-exact 6507 emulator (all frames locked to 262 NTSC scanlines, zero out-of-bounds reads or writes). For the full breakdown of who did what and how it is checked, see <a href="ai-use.html"><code>AI-USE.md</code></a>. For the story behind the build, see <a href="making-of.html"><code>MAKING-OF.md</code></a>.</p>
+<hr />
+<p><em>Licensed under CC BY-NC-SA 4.0.</em></p>
+
+  </article>
+</main>
+<footer><div class="wrap">
+  <p class="small">Long Haul is made by <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> with the help of generative AI models: <a href="ai-use.html">how</a>. This page is made from <code>MANUAL.md</code> in the <a href="https://github.com/retroverse-studios/long-haul">repository</a>. Not made or endorsed by Atari.</p>
+</div></footer>
+</body>
+</html>

@@ -12,20 +12,17 @@
 ;   FarCall      a routine in another slice
 
 ; The chart's kernel. Entered early in the blank line before the picture.
-; Until the RAM holds the kernel, 127 black lines, then the kit's text.
+; Until the RAM holds the kernel and the galaxy, ChBusy's black lines (chart.inc).
         SUBROUTINE
 CkKern   lda ckstep
         cmp #CK_READY
-        bcc .blank
+        bcc .busy
+        bit newgame
+        bmi .busy
         lda #BANK_A
         sta $3E
         jmp (ckvec)             ; CkStart, in the RAM
-.blank   sta WSYNC
-        ldx #127
-.l      sta WSYNC
-        dex
-        bne .l
-        jmp HiTail
+.busy   jmp ChBusy              ; the chart's slice is in the window
 
 ; CkCopy: ckcn bytes (1-255) from slice ckcs at ckcsrc to RAM bank ckcb at
 ; ckcdst (the write half). The source may be zero page (ckcsrc+1 = 0), which
@@ -160,23 +157,6 @@ MkMatch lda #STATE
         sta $3F
         rts
 
-; PicCol: 64 bytes from slice X at (tptr) to the picture's RAM at (wp): a
-; column of the picture's rows 0-63 (port.inc, PortPic). Uses t0.
-        SUBROUTINE
-PicCol  ldy #63
-.l      stx $3F
-        lda (tptr),y
-        sta t0
-        lda #RAM_PIC
-        sta $3E
-        lda t0
-        sta (wp),y
-        dey
-        bpl .l
-        lda curslice
-        sta $3F
-        rts
-
 ; PicPut: A into the picture's RAM at (wp),Y.
         SUBROUTINE
 PicPut  ldx #RAM_PIC
@@ -185,6 +165,43 @@ PicPut  ldx #RAM_PIC
         ldx curslice
         stx $3F
         rts
+
+; ZoneOf: 80 bytes mapping kernel row index y (79 - picture row) -> colour zone 0..13
+; in RAM_PIC ROWCOL ($F0F2..$F0FF). Placed so it never crosses a page boundary.
+;   y= 0.. 7 (rows 72..79): zone 0  (Line 2 action / Yellow)
+;   y= 8..15 (rows 64..71): zone 1  (Line 1 info / White)
+;   y=16..23 (rows 56..63): zone 3
+;   y=24..31 (rows 48..55): zone 4
+;   y=32..39 (rows 40..47): zone 5
+;   y=40..47 (rows 32..39): zone 6
+;   y=48..55 (rows 24..31): zone 7
+;   y=56..63 (rows 16..23): zone 8
+;   y=64..69 (rows 10..15): zone 9
+;   y=70..71 (rows  8.. 9): zone 10 (Title logo band 4)
+;   y=72     (row   7):     zone 11 (Title logo band 3)
+;   y=73..74 (rows  5.. 6): zone 12 (Title logo band 2)
+;   y=75..79 (rows  0.. 4): zone 13 (Title logo band 1 / Sky top)
+        IF (<*) > 256 - 80      ; on to the next page, if it would not fit on this one
+            ALIGN 256
+        ENDIF
+ZoneOf
+        ds 8, 0
+        ds 8, 1
+        ds 8, 3
+        ds 8, 4
+        ds 8, 5
+        ds 8, 6
+        ds 8, 7
+        ds 8, 8
+        ds 6, 9
+        ds 2, 10
+        .byte 11
+        ds 2, 12
+        ds 5, 13
+        IF >ZoneOf != >(ZoneOf + 79)
+            ECHO "ZoneOf crosses a page"
+            ERR
+        ENDIF
 
 ; StRead: A = RAM bank 3's byte at (mw),y. BankRd: same for RAM bank A. Keeps X and Y.
         SUBROUTINE
@@ -352,29 +369,6 @@ ChQuad  lda cury
         asl
         ora curx
         tax
-        rts
-
-; ChDist: A = quadrants from the ship to the cursor. Uses t0; keeps Y.
-        SUBROUTINE
-ChDist  lda curx
-        sec
-        sbc shipx
-        bpl .x
-        eor #$FF
-        clc
-        adc #1
-.x      sta t0
-        lda cury
-        sec
-        sbc shipy
-        bpl .y
-        eor #$FF
-        clc
-        adc #1
-.y      cmp t0
-        bcs .d
-        lda t0
-.d      cmp #0                  ; the flags say whether it is nought
         rts
 
 ; FarCall: Y = a slice, fvec = a routine in it. Runs the routine with that

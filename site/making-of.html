@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Long Haul was made · Long Haul for the Atari 2600</title>
+<meta name="description" content="Long Haul is finished through M7 on a 64K 3E Atari 2600 cartridge. It plays from start to finish on a real 6507 at 262 scanlines a frame, with pure TIA sound and Port 2 SaveKey saving.">
+<meta name="theme-color" content="#060910">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060910'/%3E%3Ccircle cx='17' cy='16' r='9' fill='%2348a856'/%3E%3Crect x='8' y='13' width='18' height='6' fill='%2364b8f0'/%3E%3Ccircle cx='17' cy='16' r='9' fill='none' stroke='%23060910' stroke-width='2'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23f0b840'/%3E%3Crect x='25' y='24' width='2' height='2' fill='%23eef0e8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-making-of">
+<div class="bands thin"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./">Long Haul</a>
+  <nav aria-label="Main">
+    <a href="./#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="almanac.html">Almanac</a>
+    <a href="strategy-guide.html">Strategy</a>
+    <a href="hint-book.html">Hints</a>
+  </nav>
+</div></header>
+<div class="doc-head">
+  <h1>How Long Haul was made</h1>
+  
+</div>
+<main class="doc-wrap">
+  
+  <article class="doc">
+<p><em>Long Haul</em> is finished through M7 on a 64K 3E Atari 2600 cartridge. It plays from start to finish on a real 6507 at 262 scanlines a frame, with pure TIA sound and Port 2 SaveKey saving.</p>
+<p>Generative AI models wrote the spec, the Python model, the 6507 assembly, the test suite, the picture tools, and the companion books under my direction. <a href="ai-use.html"><code>AI-USE.md</code></a> lists who did what. This page tells the order things happened in, what was turned down, and what changed after playing.</p>
+<p>The game grew out of an earlier project, <em>Collateral</em>. <em>Collateral</em> proved an Atari 2600 cartridge could hold a chart, cards, and a long game, but stepping square by square felt like a board game. The question that started <em>Long Haul</em> on 2 December 2026 was simpler: can a 2600 cartridge give the feeling of crossing a large galaxy and trading in it — plot a course, watch the stars stream past, see a world grow in front of you, and drop into orbit?</p>
+<h2 id="the-central-rule">The central rule</h2>
+<p>A space trader on a small machine needs one rule the player learns by living in the world, and a mystery that turns that rule inside out.</p>
+<p>Here the rule is <strong>news at the speed of ships</strong>. Outside the Concord's lit relay beacons, a price you hear from ten quadrants away is ten days old. A long trade run is a bet that the shortage will still hold when you drop out of warp. The mystery sits on every chart from minute one: four squares of static (<code>M-4..N-5</code>) that Concord locks seal off — and a dark beacon (<code>L-6</code>) that, once relit, sends prices <strong>one day ahead</strong> of tomorrow.</p>
+<p>Every part of the design hangs off that one rule. You can ignore the story and trade across 256 quadrants for as long as you like, or follow ORRY's leads from Kestrel Station all the way to the sealed sector.</p>
+<h2 id="decisions-and-what-was-turned-down">Decisions, and what was turned down</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Turned down</th>
+<th>Chosen</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Galaxy generator</td>
+<td>8-bit <em>Pitfall!</em>-style shift register</td>
+<td>16-bit Galois shift register (65,535 states)</td>
+<td>An 8-bit register repeats at 255 steps and made <code>A-1</code> and <code>P-16</code> identical</td>
+</tr>
+<tr>
+<td>Jump animation</td>
+<td>Rainbow, grid, and ray tunnels</td>
+<td>Parting stars, deep space, flash, growing star (with Fire to skip)</td>
+<td>Keeps the darkness of space; unskippable jumps got tiresome in play</td>
+</tr>
+<tr>
+<td>Travel screen</td>
+<td>A <em>Last Spur</em>-style 3D horizon ride</td>
+<td>16×16 Galaxy Chart with four overlays + animated jump</td>
+<td><em>Long Haul</em>'s game is strategic navigation on old news, not steering across prairie</td>
+</tr>
+<tr>
+<td>Port UX</td>
+<td>One flat 16-item list over a single dock picture</td>
+<td>4-place Port Hub (<code>CONCOURSE</code>, <code>EXCHANGE</code>, <code>SERVICES</code>, <code>BAR</code>) with four animated 96×64 scenes</td>
+<td>Docking felt thin until a port felt like places you walk between</td>
+</tr>
+<tr>
+<td>Space combat &amp; town fights</td>
+<td>Arcade cockpit dogfight / button-mashing bar minigames</td>
+<td>Tactical illustrated 96×48 cards (raiders, Drift standoffs, marshal checks, dice wagers)</td>
+<td>Keeps the game turn-based and bit-exact against the Python reference model</td>
+</tr>
+<tr>
+<td>Saving</td>
+<td>52-digit, then 28-character joystick password</td>
+<td>Port 2 SaveKey / AtariVox (<code>$3100..$317F</code>, 128 bytes)</td>
+<td>Saves the whole voyage cleanly — seed, map, jobs, beacons, sites, and story — with zero typing</td>
+</tr>
+<tr>
+<td>Cartridge size</td>
+<td>Staying inside 32K 3E</td>
+<td>64K 3E (32 slices of 2K, pure 6507, 7 RAM banks)</td>
+<td>Left room for multi-seed galaxy tables, 4-scene ports, illustrated cards, cut scenes, TIA audio, and SaveKey without cramping the fixed slice</td>
+</tr>
+<tr>
+<td>Trade margins</td>
+<td>Guaranteed profit on every heard buyer</td>
+<td>Bad bets on stale news can lose money</td>
+<td>Without risk, old news had no teeth</td>
+</tr>
+</tbody>
+</table>
+<h2 id="three-test-roms-before-the-game-m0">Three test ROMs before the game (M0)</h2>
+<p>Before writing a single rule of the game, three tiny test cartridges answered the hardest hardware questions on the 2600:</p>
+<ol type="1">
+<li><strong>The jump (<code>m0/jump</code>):</strong> tested warp tunnels and streaming stars at 60 fps. Rainbow and grid tunnels were dropped; parting stars and a flash won.</li>
+<li><strong>Walking a galaxy (<code>m0/galaxy</code>):</strong> proved a 16-bit shift register could walk all 256 quadrants and draw a growing star, worlds, stations, and nebulae.</li>
+<li><strong>Orbit (<code>m0/orbit</code>):</strong> proved a banded playfield planet could share a 262-line screen with 24-column text — later expanded with drifting cloud bands, pulsing city lights, and an orbiting moon that hides behind the disc.</li>
+</ol>
+<h2 id="the-whole-game-in-python-first-m1">The whole game in Python first (M1)</h2>
+<p>Next, the entire rule set was written in whole-number Python (<code>model/</code>) before touching cartridge code. Two automated captains play it: a story captain (finishing 492 of 500 seeds, median 152 days) and a free trader that ignores the story to measure what trading alone can earn.</p>
+<p>The Python model is not a prototype thrown away afterward. It is the law. Every ROM build is tested in lockstep against <code>model/</code> inside a cycle-exact 6507 emulator (<code>rom/tests/</code>). When the cartridge and the model disagree, the cartridge is fixed.</p>
+<h2 id="audits-pitfalls-and-what-playing-changed">Audits, pitfalls, and what playing changed</h2>
+<p>Building a 64K bankswitched cartridge on a 1.19 MHz 6507 with 128 bytes of RAM taught the same lessons over and over:</p>
+<ul>
+<li><strong>Two early audits found 22 bugs.</strong> Audit 1 (6 December) caught 16 bugs in the M2 ROM and 4 plot holes in the story (settled with four explicit story joints: drowned inbound signals, the Cartographer's vigil, why the Concord darkened Lantern Reach, and drive drag at Threshold). Audit 2 (8 December) caught 6 picture bugs that record/text tests could not see, leading to <code>test_picture.py</code>.</li>
+<li><strong>Every cycle counts at 262 scanlines.</strong> Across M3–M7, every frame overrun came from doing too much in one VBLANK or Overscan spell: decoding 3 worlds per unit in multi-seed <code>GalBuild1</code>, counting charted bits in <code>ScInput</code>, charting a 5×5 beacon radius inside <code>OrbInput</code>, running <code>StClear</code> and unpacking 16 SaveKey bytes in the same frame, or pulsing all 6 beacons in <code>CkMarkers</code> alongside 3 jobs on a <code>SELECT</code> press. Each was solved the same way: split the work into smaller timed units (<code>TIME_LEFT</code>) and never nest <code>FAR</code> calls from tight zero-page rooms.</li>
+<li><strong>Playing caught what tests never could.</strong> Automated tests proved the maths was right, but playing showed what felt flat or confusing:
+<ul>
+<li>Chart dots changed from "charted" (which colour already showed) to "charted quadrant with a port", then gained pulsing markers for active jobs, relay beacons, and rumoured sites.</li>
+<li>The single flat port list became a 4-place station hub with four distinct illustrated scenes and <code>SELECT</code> to undock straight back to the Chart.</li>
+<li>Orbit gained free <code>SCAN</code> (live prices with a Scanner, ORRY clues and one-time salvage at wild sites).</li>
+<li>The Title screen moved from plain text to an illustrated 96×40 banner with an in-game Options screen for seed selection, live Scanlines/Flicker toggling, and Sound ON/OFF — so modern players do not have to reach for console switches unless they want to.</li>
+<li>Running out of fuel in empty space stopped being a silent soft-lock and became a Concord Emergency Tow (<code>-50 CR</code>, <code>+5 days</code> back to Tollgate) or a clean <code>STRANDED</code> ending.</li>
+</ul></li>
+</ul>
+<h2 id="what-the-last-audit-found">What the last audit found</h2>
+<p>On 30 December Michael wrote that after the title you had to push the stick to see the map, that the game needed a page of instructions with a code to the manual, and that he thought the warp had been lost. Each led somewhere.</p>
+<ul>
+<li><strong>The stick had nothing to do with it.</strong> The galaxy took six or seven seconds to deal, with an almost empty screen and not a word, so of course one pushes the stick, and then the map appears. No test had counted that wait as a fault. It is under three seconds now, and the screen says what is going on.</li>
+<li><strong>One frame was the wrong length</strong> at the same moment, but only when memory was not clear at power on. Every test had started with it full of zeros, which a console does not. There is a test now that starts with rubbish in it.</li>
+<li><strong>The warp was half there.</strong> The star you leave was meant to shrink behind you and did not. The grey rings from the first test ROM had been kept "for jumps that are not ordinary". There is one such jump in the game, and it has them now.</li>
+<li><strong>The report</strong> was the last of the suggestions. The cartridge had never kept where you had been or what you had made there, so it needed a ledger first. The ledger is told very little: it looks at the credits, sees that they changed, and is told only what for.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Every build is checked by 16 automated test suites (<code>make -C rom test</code>) running thousands of frames in the cycle-exact emulator: every frame locked to 262 NTSC scanlines, zero out-of-bounds memory reads or writes, stack depth verified clear of every room's zero-page variables, and full SaveKey 24LC256 I2C bit-banged save/load verified bit-for-bit across seeds.</p>
+<p><em>Long Haul</em> is part of RetroVerse Studios' Atari 2600 work at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>. Mistakes may still hide in the dark sectors — if you spot one, please <a href="https://github.com/retroverse-studios/long-haul/issues">open an issue</a>.</p>
+
+  </article>
+</main>
+<footer><div class="wrap">
+  <p class="small">Long Haul is made by <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> with the help of generative AI models: <a href="ai-use.html">how</a>. This page is made from <code>MAKING-OF.md</code> in the <a href="https://github.com/retroverse-studios/long-haul">repository</a>. Not made or endorsed by Atari.</p>
+</div></footer>
+</body>
+</html>

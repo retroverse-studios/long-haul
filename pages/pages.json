@@ -1,0 +1,16 @@
+{
+  "repo": "https://github.com/retroverse-studios/long-haul",
+  "pages": [
+    { "from": "MANUAL.md", "to": "manual.html", "toc": 2, "pdf": true,
+      "description": "The manual for Long Haul, a space trader for the Atari 2600: how to start, the chart, trading, the bridge, saving, raiders, and the voyage report." },
+    { "from": "COMPANION-BOOK.md", "to": "almanac.html", "toc": 2, "pdf": true },
+    { "from": "STRATEGY-GUIDE.md", "to": "strategy-guide.html", "toc": 2, "pdf": true },
+    { "from": "HINT-BOOK.md", "to": "hint-book.html", "toc": 2, "pdf": true },
+    { "from": "MAKING-OF.md", "to": "making-of.html" },
+    { "from": "AI-USE.md", "to": "ai-use.html" },
+    { "from": "JOURNAL.md", "to": "journal.html" },
+    { "from": "SPEC.md", "to": "spec.html", "toc": 2 },
+    { "from": "docs/handover.md", "to": "handover.html" },
+    { "from": "PRIOR-ART.md", "to": "prior-art.html" }
+  ]
+}

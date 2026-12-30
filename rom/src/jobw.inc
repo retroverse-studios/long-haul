@@ -190,7 +190,9 @@ JwName  asl mw                  ; mw = GAL_SYL + $F000 + 2 * place
 ;   3. Discovered rumour/story sites on Chart overlay (3 sites/frame, 16f pulse).
         SUBROUTINE
 CkMarkers
-        lda scan
+        lda newgame             ; bit 7: a game is being dealt, and the jobs are not yet cleared
+        and #$80
+        ora scan
         beq .go
         rts
 .go     lda #JOBS-SHIP          ; 1. Active held jobs
