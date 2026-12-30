@@ -96,6 +96,7 @@ test: $(ROM)
 	$(PY) tests/test_how.py
 	$(PY) tools/report.py check
 	$(PY) tests/test_report.py
+	$(PY) tests/test_diplomat.py
 	$(PY) tests/test_m5.py
 	$(PY) tests/test_m6.py
 	$(PY) tests/test_m7.py

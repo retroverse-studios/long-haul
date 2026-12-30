@@ -703,4 +703,5 @@ footer p { max-width: 54rem; }
   body { font-size: 10.5pt; line-height: 1.4; }
   .doc-head { padding: 0 0 8pt; } .doc-wrap, .doc-wrap.has-toc { display: block; padding: 10pt 0 0; } .doc { max-width: none; }
   .doc table { display: table; width: 100%; font-size: 9.5pt; } .doc h2, .doc h3 { break-after: avoid; } .doc tr, .doc pre, .doc blockquote { break-inside: avoid; }
+  .doc h2[id*="spoilers"] { break-before: page; }
 }

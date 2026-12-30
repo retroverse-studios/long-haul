@@ -19,6 +19,7 @@ python3 -m pytest model                 # the tests
 | `market.py` | Prices, shortages, raiders and job boards, all worked out from the seed, the place and the day |
 | `game.py` | The ship, the actions and the turn: jumps, docking, trade, fuel, repairs, upgrades, raider cards, rank, reputation and the spine. Every number to tune is at the top |
 | `players.py` | Two test captains. The trader works the markets and the boards; the story captain follows the spine, earning and upgrading until each waypoint is open |
+| `diplomat.py` | The bars' rules, as the cartridge has them, and a captain who makes friends there and fits no guns: the strategy guide's third voyage |
 | `log.py` | The ship's log: seven groups of four characters, 140 bits, and the game it puts back |
 | `sim.py` | Plays many games and reports how they end |
 | `test_model.py` | The tests |

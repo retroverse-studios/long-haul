@@ -1,6 +1,6 @@
 # Long Haul
 
-A space trader for the Atari 2600: M0 through M7 are built and verified on a 64K 3E cartridge (`SPEC.md`, "Milestones"), with 16 automated ROM test suites locked to 262 scanlines. The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
+A space trader for the Atari 2600: M0 through M7 are built and verified on a 64K 3E cartridge (`SPEC.md`, "Milestones"), with 17 automated ROM test suites locked to 262 scanlines. The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
 
 **Play it, and the documents as pages:** https://long-haul.retroverse.studio/
 
@@ -101,7 +101,7 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
   - **Pure 60 Hz TIA Audio (`SL_AUDIO`):** 2-channel sound engine with warp hum (deep-space drone, flash burst, decelerating arrival wind-down), quiet Title cosmic ostinato, docking chime, trade/upgrade/job blips, menu ticks, raider klaxon, beacon ignition chord, ORRY telemetry chirps, ending fanfare, and SaveKey data chime — all silenced cleanly by `SOUND OFF`;
   - **Port 2 SaveKey / AtariVox (`SL_SAVE`):** full 128-byte voyage save/load over open-drain 24LC256 I2C at EEPROM `$3100..$317F` (`SAVE` on Bridge, `LOAD GAME` on Title, rebuilding multi-seed `BANK_GAL`/`BANK_NAMES` on load);
   - **Wild Site Discovery Rewards & Emergency Tow:** all 11 non-spine written wild/edge worlds grant one-time illustrated Orbit `SCAN` rewards (`EXT_VISITED`), and hitting 0 fuel in a portless quadrant triggers Concord Emergency Tow (`-50 CR`, `+5 days`, back to Tollgate with 6 fuel) or a clean `STRANDED` ending;
-  - **Companion Pack & Trailer:** `MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, `STRATEGY-GUIDE.md` (with two real simulated voyages from `model/sim.py`), `MAKING-OF.md`, and refreshed `site/trailer/long-haul.mp4`.
+  - **Companion Pack & Trailer:** `MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, `STRATEGY-GUIDE.md` (with voyages flown by `model/sim.py` and `model/diplomat.py`), `MAKING-OF.md`, and refreshed `site/trailer/long-haul.mp4`.
 
 - **After M7** (`rom/`, 2026-12-30): colour a row at a time on every screen; `CHARTING THE GALAXY` and a quicker start; `HOW TO PLAY` with a code for the manual (`SL_HOW`); the star that shrinks on leaving, and rings into the Blind Spot (`SL_JUMP`); the ledger and the voyage report (`SL_LOG`, `SL_CODE`, `SL_MESS`), whose page is in the `reports` repo.
 
@@ -115,7 +115,7 @@ Three audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the sec
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
-| ROM against the model (sixteen files) | `make test` | `rom/` |
+| ROM against the model (seventeen files) | `make test` | `rom/` |
 | Frame timing and screenshots | `make check` | `rom/` |
 | The report's edition | `python3 tools/report.py check` | `rom/` |
 | The site's documents, from the markdown | `node ../landing-kit/pages.mjs`, then `... check` | the root |

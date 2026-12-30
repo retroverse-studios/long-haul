@@ -236,6 +236,15 @@
 <p><strong>Mistakes on the way.</strong> The first version of the ledger did too much in one frame; it was split in three. Moving the ledger's call into the port's code changed the processor's carry flag before a subtraction that had relied on it, and the list of jobs held was one out. The jobs test caught it.</p>
 <p><strong>Found on the way.</strong> The manual, the almanac and the strategy guide said a bigger hold costs 400 CR. The cartridge and the model have always charged 300. The books are put right.</p>
 <p><strong>Published</strong> the same day, when Michael said to commit and push: this repo, its page in <code>reports</code>, and its card on the studio's 2600 site, which moved out of "On the way".</p>
+<h3 id="16-the-strategy-guide-in-two-parts-and-the-drift-diplomat-2026-12-31">16. The strategy guide in two parts, and the Drift Diplomat (2026-12-31)</h3>
+<p><strong>Asked.</strong> Whether a book of eight voyages would spoil the story, and whether a walkthrough for each style of play was worth making or the strategy guide was enough. The answer was that the hint book is already the walkthrough, and that the guide had two gaps. Michael said yes to filling them.</p>
+<p><strong>Came back.</strong></p>
+<ul>
+<li><strong>The guide is in two parts.</strong> Trade, ships and raiders come first, with nothing of the story. The trail, the wild sites and the story voyage are behind a warning, on a page of their own in the PDF.</li>
+<li><strong>A third voyage, the Drift Diplomat,</strong> with no gun and no shield. The bars are only in the cartridge, so <code>model/diplomat.py</code> has their rules, and <code>rom/tests/test_diplomat.py</code> flies the voyage by the stick. All 200 days, 263 steps, came out the same on the cartridge. <code>make test</code> flies the first 40.</li>
+<li><strong>Guns against friends, measured</strong> over 200 galaxies: they earn the same, and the Diplomat has more of it in cash.</li>
+</ul>
+<p><strong>Found on the way.</strong> The guide said that full guns turn every raider into a free payday. Against strength 3 a captain wins 61 times in 100. It has a table of the odds now.</p>
 
   </article>
 </main>

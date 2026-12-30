@@ -65,6 +65,6 @@ On 30 December Michael wrote that after the title you had to push the stick to s
 
 ## Verification
 
-Every build is checked by 16 automated test suites (`make -C rom test`) running thousands of frames in the cycle-exact emulator: every frame locked to 262 NTSC scanlines, zero out-of-bounds memory reads or writes, stack depth verified clear of every room's zero-page variables, and full SaveKey 24LC256 I2C bit-banged save/load verified bit-for-bit across seeds.
+Every build is checked by 17 automated test suites (`make -C rom test`) running thousands of frames in the cycle-exact emulator: every frame locked to 262 NTSC scanlines, zero out-of-bounds memory reads or writes, stack depth verified clear of every room's zero-page variables, and full SaveKey 24LC256 I2C bit-banged save/load verified bit-for-bit across seeds.
 
 *Long Haul* is part of RetroVerse Studios' Atari 2600 work at [2600.retroverse.studio](https://2600.retroverse.studio/). Mistakes may still hide in the dark sectors — if you spot one, please [open an issue](https://github.com/retroverse-studios/long-haul/issues).

@@ -265,3 +265,15 @@ Each entry has: **asked**, **came back**, **turned down or changed**, **decided*
 **Found on the way.** The manual, the almanac and the strategy guide said a bigger hold costs 400 CR. The cartridge and the model have always charged 300. The books are put right.
 
 **Published** the same day, when Michael said to commit and push: this repo, its page in `reports`, and its card on the studio's 2600 site, which moved out of "On the way".
+
+### 16. The strategy guide in two parts, and the Drift Diplomat (2026-12-31)
+
+**Asked.** Whether a book of eight voyages would spoil the story, and whether a walkthrough for each style of play was worth making or the strategy guide was enough. The answer was that the hint book is already the walkthrough, and that the guide had two gaps. Michael said yes to filling them.
+
+**Came back.**
+
+- **The guide is in two parts.** Trade, ships and raiders come first, with nothing of the story. The trail, the wild sites and the story voyage are behind a warning, on a page of their own in the PDF.
+- **A third voyage, the Drift Diplomat,** with no gun and no shield. The bars are only in the cartridge, so `model/diplomat.py` has their rules, and `rom/tests/test_diplomat.py` flies the voyage by the stick. All 200 days, 263 steps, came out the same on the cartridge. `make test` flies the first 40.
+- **Guns against friends, measured** over 200 galaxies: they earn the same, and the Diplomat has more of it in cash.
+
+**Found on the way.** The guide said that full guns turn every raider into a free payday. Against strength 3 a captain wins 61 times in 100. It has a table of the odds now.
