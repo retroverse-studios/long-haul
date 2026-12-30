@@ -232,14 +232,25 @@ CkMarkers
         cmp #[JOBS-SHIP]+30
         bne .jl
 
-        lda ovl                 ; 2. Relay beacons on News overlay (ovl == 2)
+        lda ovl                 ; 2. Relay beacons on News overlay (ovl == 2): 3 beacons/frame
         cmp #2
         bne .sites
         ldy #LIT-SHIP
         jsr StGet
         sta r1                  ; lit bitmask
-        lda #0
-        sta r0                  ; beacon index 0..5
+        ldx #3
+        lda frame
+        lsr
+        bcc .b0
+        lsr r1
+        lsr r1
+        lsr r1
+        lda #3
+        ldx #N_BEACONS
+        bne .bgo
+.b0     lda #0
+.bgo    sta r0                  ; beacon index (0..2 or 3..5)
+        stx gx                  ; end index (3 or 6)
 .bl     ldx r0
         lda CkBcn+N_BEACONS,x
         asl
@@ -264,7 +275,7 @@ CkMarkers
         jsr CkDotPulse
 .bn     inc r0
         lda r0
-        cmp #N_BEACONS
+        cmp gx
         bcc .bl
         rts
 

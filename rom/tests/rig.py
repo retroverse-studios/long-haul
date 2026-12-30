@@ -80,9 +80,11 @@ class Rom(Lab):
                 and self.z("qstep") == 0 and self.z("qldirty") == 0)
 
     def title_ready(self):
-        """On the title/options screen, all 8 rows drawn."""
+        """On the illustrated title or options screen, banner/clear and all rows drawn."""
+        want = self.sym["TITLE_STEPS_O"] if self.z("tmode") else self.sym["TITLE_STEPS_T"]
         return (self.z("room") == ROOM_TITLE and self.z("clearing") == 0
-                and self.z("tstep") == self.sym["TITLE_STEPS"])
+                and self.z("tpic") == 24 and self.z("tsk") == 0
+                and self.z("tstep") == want)
 
     def bridge_ready(self):
         """On the bridge screen, all 10 rows drawn."""

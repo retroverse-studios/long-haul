@@ -19,6 +19,9 @@ SC_THRESHOLD    = 4
 SC_BLIND        = 5
 SC_END_SEAL     = 6
 SC_END_OPEN     = 7
+SC_WILD_SITE    = 8
+SC_TOW          = 9
+SC_STRANDED     = 10
 
         SUBROUTINE
 SceneInit
@@ -34,9 +37,18 @@ SceneInit
         lda #BANK_EXT
         jsr BankRd
         sta scret
+        ldy #EXT_SCENE_ARG-EXT_SCENE_ID
+        lda #BANK_EXT
+        jsr BankRd
+        sta scarg
         ldx scid
-        lda ScPicMap,x
-        sta spicid
+        cpx #SC_WILD_SITE
+        bne .spn
+        ldx scarg
+        lda WildPicTab,x
+        jmp .spst
+.spn    lda ScPicMap,x
+.spst   sta spicid
         lda #0
         sta spic
         sta sstep
@@ -52,7 +64,24 @@ SceneInit
         bne .nis
         lda #1                  ; pending 5-row chart for Cinder (0, 10): schart 1..5
 .nis    sta schart
-        rts
+        ldx scid                ; play scene's arrival SFX cleanly at top-level stack
+        lda ScSfxMap,x
+        beq .nix
+        jmp ScSfx
+.nix    rts
+
+ScSfxMap
+        .byte SFX_ORRY          ; 0 MARROW
+        .byte SFX_BEACON        ; 1 LANTERN REACH
+        .byte SFX_BEACON        ; 2 CINDER
+        .byte SFX_ORRY          ; 3 LAST LIGHT
+        .byte SFX_ORRY          ; 4 THRESHOLD
+        .byte SFX_ORRY          ; 5 BLIND SPOT
+        .byte SFX_FANFARE       ; 6 SEAL ENDING
+        .byte SFX_FANFARE       ; 7 OPEN ENDING
+        .byte SFX_ORRY          ; 8 WILD SITE
+        .byte SFX_ALARM         ; 9 EMERGENCY TOW
+        .byte SFX_ERR           ; 10 STRANDED
 
 ScPicMap
         .byte SPIC_WRECK        ; 0 MARROW
@@ -63,6 +92,9 @@ ScPicMap
         .byte SPIC_EDGE         ; 5 BLIND SPOT (final choice)
         .byte SPIC_SEAL         ; 6 SEAL ENDING
         .byte SPIC_OPEN         ; 7 OPEN ENDING
+        .byte SPIC_WRECK        ; 8 WILD SITE (overridden by WildPicTab)
+        .byte SPIC_BEACON       ; 9 EMERGENCY TOW
+        .byte SPIC_WRECK        ; 10 STRANDED
 
 ; A = 0 in spell 1 (fresh input), 1 in spell 2.
         SUBROUTINE
@@ -174,7 +206,14 @@ ScDrawHalf
         lda sstep
         lsr
         lsr                     ; row 0..3
-        FAR ScBuildRow, SL_STEXT
+        ldx scid
+        cpx #SC_WILD_SITE
+        bne .regb
+        cmp #2
+        bcs .regb
+        FAR ScWildRow, SL_SPICS2
+        rts
+.regb   FAR ScBuildRow, SL_STEXT
         rts
 .draw   lda lfrom
         sta tcol
@@ -205,15 +244,28 @@ ScInput lda btnNew
         cmp #SC_BLIND
         beq .blind
         cmp #SC_END_SEAL
-        bcs .ending
-        ; Waypoint cut scenes 0..4: Fire continues back to Quadrant
+        beq .ending
+        cmp #SC_END_OPEN
+        beq .ending
+        cmp #SC_STRANDED
+        beq .strnd
+        ; Waypoint, wild site, or tow cut scenes: Fire continues back to scret
         lda btnNew
         bpl .x
+        lda #SFX_TICK
+        jsr ScSfx
         lda #0                  ; reset qsel=0 (sbuf overwrote qrec_zp)
         sta arrive
         lda scret
         sta nextroom
 .x      rts
+.strnd  lda btnNew
+        bpl .x
+        lda #0                  ; stranded game over: back to fresh Title
+        sta hasgame
+        lda #ROOM_TITLE
+        sta nextroom
+        rts
 .blind  ; Final choice inside the Blind Spot: 0 = SEAL, 1 = OPEN
         lda btnNew
         bmi .bpick
@@ -223,10 +275,14 @@ ScInput lda btnNew
         lda ssel
         eor #1
         sta ssel
+        lda #SFX_TICK
+        jsr ScSfx
         lda #8                  ; redraw rows 2 & 3
         sta sstep
         rts
 .bpick  ; Switch to SEAL or OPEN ending scene (charted count runs in timed unit on summary)
+        lda #SFX_FANFARE
+        jsr ScSfx
         lda #SC_END_SEAL
         clc
         adc ssel
@@ -318,8 +374,9 @@ ScCheckWild
         bne .w2
         jmp .lastl
 .w2     cmp #20                 ; THRESHOLD L-3 (WP 7: edge)
-        bne .no0
+        bne .wild
         jmp .thresh
+.wild   jmp ScWildSite          ; check 11 non-spine written wild/edge sites
 .no0    clc
         rts
 
@@ -465,23 +522,265 @@ ScCheckWild
         lda #SC_THRESHOLD
 
 .launch ; A = SC_* id -> write EXT_SCENE_ID, EXT_SCENE_RET=ROOM_QUAD, set nextroom=ROOM_SCENE
+        ldx #ROOM_QUAD
+ScLaunch2 ; A = SC_* id, X = return room
+        pha
+        txa
         pha
         lda #<(EXT_SCENE_ID+$F400)
         sta tptr
         lda #>(EXT_SCENE_ID+$F400)
         sta tptr+1
-        ldy #0
+        ldy #1
         pla
         tax
         lda #BANK_EXT
-        jsr BankWr
-        iny
-        ldx #ROOM_QUAD
+        jsr BankWr              ; EXT_SCENE_RET
+        dey
+        pla
+        tax
         lda #BANK_EXT
-        jsr BankWr
+        jsr BankWr              ; EXT_SCENE_ID
         lda #ROOM_SCENE
         sta nextroom
         sec
+        rts
+
+; ScWildSite: one-time discovery reward for the 11 non-spine written wild/edge worlds.
+; qr_wi = written world index (8..23). Sets bit in EXT_VISITED + DISCOVERED, grants
+; reward, stores wild index (0..10) in EXT_SCENE_ARG, launches SC_WILD_SITE.
+        SUBROUTINE
+ScWildSite
+        lda qr_wi
+        ldx #10
+.find   cmp WildWiTab,x
+        beq .hit
+        dex
+        bpl .find
+        clc
+        rts
+.hit    stx r2                  ; wild index 0..10
+        ; Check EXT_VISITED bit qr_wi
+        lsr
+        lsr
+        lsr
+        tay
+        lda #<(EXT_VISITED+$F000)
+        sta mw
+        lda #>(EXT_VISITED+$F000)
+        sta mw+1
+        lda #BANK_EXT
+        jsr BankRd
+        sta t0
+        lda qr_wi
+        and #7
+        tax
+        lda StBit,x
+        and t0
+        beq .fresh
+        clc                     ; already claimed once
+        rts
+.fresh  ; Mark bit qr_wi in EXT_VISITED and DISCOVERED
+        lda StBit,x
+        ora t0
+        tax
+        lda #<(EXT_VISITED+$F400)
+        sta tptr
+        lda #>(EXT_VISITED+$F400)
+        sta tptr+1
+        lda #BANK_EXT
+        jsr BankWr
+        lda qr_wi
+        jsr ScPinSite
+        ; Store r2 (0..10) into EXT_SCENE_ARG
+        lda #<(EXT_SCENE_ARG+$F400)
+        sta tptr
+        lda #>(EXT_SCENE_ARG+$F400)
+        sta tptr+1
+        ldy #0
+        ldx r2
+        lda #BANK_EXT
+        jsr BankWr
+        ; Grant reward by WildType[r2] and WildAmt[r2]
+        ldx r2
+        lda WildAmt,x
+        sta r1                  ; amount
+        lda WildType,x
+        cmp #5
+        bcc .cargo
+        bne .n5
+        jmp .cred
+.n5     cmp #6
+        bne .n6
+        jmp .rfuel
+.n6     cmp #7
+        bne .n7
+        jmp .rhull
+.n7     cmp #8
+        bne .n8
+        jmp .rrep
+.n8     ; type 9: XP memory (+15 XP)
+        lda r1
+        jsr ScAddXp
+        jmp .wgo
+.cargo  pha                     ; good index 0..4
+        jsr ScFreeHold          ; A = free cargo units
+        cmp r1
+        bcs .cok
+        sta r1                  ; clamp to free hold
+.cok    pla
+        clc
+        adc #SH_GOODS
+        tay
+        jsr StGet
+        clc
+        adc r1
+        jsr StPut
+        jmp .wxp5
+.cred   ldy #SH_CREDIT
+        jsr StGet
+        clc
+        adc r1
+        sta t0
+        iny
+        jsr StGet
+        adc #0
+        sta mb
+        cmp #>CREDIT_MAX
+        bcc .crw
+        bne .crcap
+        lda t0
+        cmp #<CREDIT_MAX
+        bcc .crw
+.crcap  lda #<CREDIT_MAX
+        sta t0
+        lda #>CREDIT_MAX
+        sta mb
+.crw    ldy #SH_CREDIT
+        lda t0
+        jsr StPut
+        iny
+        lda mb
+        jsr StPut
+        jmp .wxp5
+.rfuel  ldy #SH_TANK
+        jsr StGet
+        beq .fm
+        lda #TANK_UP
+.fm     clc
+        adc #FUEL_MAX
+        sta t0                  ; fuel max
+        lda fuel
+        clc
+        adc r1
+        cmp t0
+        bcc .fok
+        lda t0
+.fok    sta fuel
+        jmp .wxp5
+.rhull  ldy #SH_HULL
+        jsr StGet
+        clc
+        adc r1
+        cmp #HULL_MAX
+        bcc .hok
+        lda #HULL_MAX
+.hok    jsr StPut
+        jmp .wxp5
+.rrep   ldy #SH_REPD
+        jsr StGet
+        cmp #3
+        bcs .wxp5
+        clc
+        adc #1
+        jsr StPut
+.wxp5   lda #5
+        jsr ScAddXp
+.wgo    lda #SC_WILD_SITE
+        ldx #ROOM_QUAD
+        jmp ScLaunch2
+
+; ScFreeHold: A = free cargo units in hold (hold_max - goods - JB_UNITS).
+        SUBROUTINE
+ScFreeHold
+        lda #0
+        sta t0
+        ldy #SH_GOODS
+.gl     jsr StGet
+        clc
+        adc t0
+        sta t0
+        iny
+        cpy #SH_GOODS+5
+        bne .gl
+        ldy #JB_UNITS-SHIP
+        jsr StGet
+        clc
+        adc t0
+        sta t0
+        ldy #SH_HOLD
+        jsr StGet
+        beq .hm
+        lda #HOLD_UP
+.hm     clc
+        adc #HOLD_MAX
+        sec
+        sbc t0
+        bcs .ok
+        lda #0
+.ok     rts
+
+WildWiTab  .byte 8, 10, 11, 12, 13, 15, 16, 17, 19, 22, 23
+WildType   .byte 2,  5,  1,  0,  9,  3,  6,  4,  8,  9,  7
+WildAmt    .byte 2, 60,  3,  3, 15,  2,  4,  1,  1, 15,  5
+WildPicTab .byte SPIC_WRECK, SPIC_WRECK, SPIC_WRECK, SPIC_WRECK, SPIC_EDGE
+           .byte SPIC_WRECK, SPIC_WRECK, SPIC_WRECK, SPIC_BEACON, SPIC_EDGE, SPIC_EDGE
+
+; ScStranded: called via FAR from chart.inc when fuel == 0 in a portless quadrant.
+; If credit >= 50: Concord Emergency Tow (-50 CR, +5 days, H-9, 6 fuel) -> SC_TOW.
+; Else: Stranded game over -> SC_STRANDED.
+        SUBROUTINE
+ScStranded
+        ldy #SH_CREDIT
+        jsr StGet
+        sec
+        sbc #50
+        sta r0
+        iny
+        jsr StGet
+        sbc #0
+        bcc .dead
+        jsr StPut               ; credit -= 50
+        dey
+        lda r0
+        jsr StPut
+        lda day                 ; day += 5
+        clc
+        adc #5
+        sta day
+        bcc .d0
+        inc day+1
+.d0     lda #START_X
+        sta shipx
+        sta curx
+        lda #START_Y
+        sta shipy
+        sta cury
+        lda #6
+        sta fuel
+        ldy #SH_DOCK
+        lda #$FF
+        jsr StPut
+        lda #SC_TOW
+        ldx #ROOM_CHART
+        jmp ScLaunch2
+.dead   lda #SC_STRANDED
+        ldx #ROOM_TITLE
+        jmp ScLaunch2
+
+; ScSfx: play SFX A via SL_AUDIO.
+        SUBROUTINE
+ScSfx   FAR AudioPlay, SL_AUDIO
         rts
 
 ; ScEnterBlind: called via FAR from chart.inc when jumping into Blind Spot M-4..N-5

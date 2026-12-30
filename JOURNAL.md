@@ -190,4 +190,34 @@ Each entry has: **asked**, **came back**, **turned down or changed**, **decided*
 - `ScCountCharted` inside `ScInput` (~3,680 cycles) overran VBLANK when picking `OPEN` ending; moved to its own `TIME_LEFT 36` unit with a 16-byte nibble popcount lookup (~1,500 cycles).
 - `ScChartRadius2` running all 256 quadrants inside `OrbInput` caused 294/314-line frames, and a first 5×5 rewrite checked `cmp #1` after `TIME_LEFT 36` (which clobbers `A` via `lda INTIM`); fixed by reloading `schart` after `TIME_LEFT 16` and charting 1 row of 5 quadrants per unit (~350 cycles).
 
-**Open.** M5 and M6 are built and verified (`test_m6.py` passes all 1,597 + 508 frames at 262 lines, 0 bad reads/writes, joining the 10 passing suites for 11 total). Awaiting Michael's review before committing M5 + M6 + `JOURNAL.md`. Next: **M7 (SaveKey / AtariVox, dedicated TIA audio slice, illustrated Title screen, manual, almanac, hint book, real 2600 testing)**.
+**Open.** M5, M6, and `JOURNAL.md` committed and pushed (`1f4af4d`).
+
+---
+
+## 2026-12-29 to 2026-12-30: M7 (audio, SaveKey, illustrated Title, Companion Pack, and trailer)
+
+### 13. M7: Finish, polish, Companion Pack, Strategy Guide, and trailerwright refresh (working tree)
+
+**Asked.** "Please commit and push. We need to add some sound (warp hum, arrival/docking chime etc.). We need to add SaveKey features. And definitely need an illustrated title screen with options — although you can use switches on the Atari, for a modern game I prefer to also allow in-game setting of these, and galaxy seed setup. Need the companion pack MANUAL, HINT-BOOK etc., would also like a strategy guide — perhaps simulate a couple of games and use them as examples. Look at `trailerwright`, and make a trailer in the same style as the other games."
+
+**Came back.**
+
+- Committed and pushed M5 + M6 + `JOURNAL.md` (`1f4af4d`).
+- **Wild Site Discovery Rewards & Emergency Tow:** wired one-time Orbit `SCAN` rewards (`EXT_VISITED`, `SC_WILD_SITE`) for all 11 non-spine written wild/edge worlds (`C-8` +2 Parts, `G-14` +60 CR, `N-12` +3 Ore, `B-15` +3 Grain, `O-8` +15 XP, `J-14` +2 Med, `P-15` +4 Fuel, `K-2` +1 Lux, `H-1` +1 Drift Rep, `O-3` +15 XP, `P-5` +5 Hull), plus Concord Emergency Tow (`-50 CR`, `+5 days`, back to Tollgate with 6 fuel) or `STRANDED` game over when hitting 0 fuel in a portless quadrant.
+- **Pure 60 Hz TIA Audio (`SL_AUDIO = 24`):** 2-channel engine hooked at the start of Overscan (`kit_fixed.inc`). Channel 0 plays 10 one-shot cues (UI tick, trade chime, docking arpeggio, warp ignition, raider/tow alarm, beacon chord, ORRY telemetry chirps, refusal buzz, ending fanfare, SaveKey chirp); Channel 1 plays the live warp hum across `P_DEEP` / `P_FLASH` / `P_ARRIVE` and a quiet cosmic ostinato on the main Title screen, all controlled by persistent `EXT_MUTE`.
+- **Port 2 SaveKey / AtariVox (`SL_SAVE = 25`):** open-drain 24LC256 I2C driver at EEPROM `$3100..$317F` (distinct from *Last Spur*'s `$3000..$309F`), packing 128 bytes (`"LH1!"`, ZP, `SHIP`, `CHARTED`, `JOBS`, `JB_UNITS`, `JB_AVAIL`, `LIT`, `DISCOVERED`, `EXT_VISITED`, rotl-xor checksum `$5A`). Added `SAVE` on Bridge and `LOAD GAME` on Title, with `newgame = $FE` rebuilding multi-seed `BANK_GAL`/`BANK_NAMES` on load.
+- **Illustrated Title Screen & In-Game Options (`SL_TPIC = 26`, upgraded `SL_TITLE`):** 96×40 pixel-art `LONG HAUL` freighter/horizon banner (`tools/title_pic.py`) with twinkling relay star above a 5-row menu (`$ACE1 SCAN SFX ON`, `SET OUT` / `RESUME` / `NEW GAME`, `LOAD GAME`, `OPTIONS`), plus full-screen Options with 4-digit hex seed editor, random roll, Almanac `$ACE1`, live `SCANLINES / FLICKER`, and live `SOUND ON / OFF`.
+- **Tests:** added `rom/tests/test_m7.py` (including a bit-exact Python 24LC256 I2C emulator on Port 2 pins) and verified all **12 ROM test suites** pass with every frame at 262 scanlines, 0 bad reads/writes, and stack safe. Updated `site/long-haul.bin`.
+- **Companion Pack & Strategy Guide:** wrote [`MANUAL.md`](MANUAL.md), [`COMPANION-BOOK.md`](COMPANION-BOOK.md) (*The Concord Shipping Almanac*), [`HINT-BOOK.md`](HINT-BOOK.md) (*ORRY's Sealed Hint Book*), [`STRATEGY-GUIDE.md`](STRATEGY-GUIDE.md) (featuring two traced simulated voyages from `model/sim.py` on seed `$ACE1`: a 132-day Story Captain run and a 200-day Free Trader snowball), and [`MAKING-OF.md`](MAKING-OF.md).
+- **Trailer (`../trailerwright`):** added explicit `"cart": "3E"` and a directed gameplay script to `../trailerwright/trailers/long-haul/game.json`, recorded fresh footage from the finished 64K ROM (Illustrated Title, Chart/Danger/News overlays, Orbit, all 4 Port Hub scenes, Bar Card, Hyperspace Jump, and a live Raider Ambush on the climax hit), and rebuilt both the 1080p MP4 and web copy in `site/trailer/`.
+
+**Mistakes / how the build went.**
+
+- Calling `AudioTick` *after* `Work` in Overscan pushed two Title frames to 263 lines; moving `AudioTick` *before* `Work` let every unit's `TIME_LEFT` account for audio automatically, and splitting Title's build/draw into 2-phase units cut Title's per-unit cost in half.
+- Adding `AudioTick` in Overscan trimmed ~3 ticks from `OS_TIM`, exposing `MKP_CLR_TICKS = 44` (empty hold clear on Market overlay) stalling by 1 tick (`StClearMkp` needs 40 ticks -> lowered to `41`, and `MKT_TICKS` to `37`).
+- Pulsing all 6 beacons every frame in `CkMarkers` alongside 3 jobs and `SFX_TICK` on a `SELECT` press pushed one worst-case stress frame in `test_pass3.py` to 275 lines; throttling News-overlay beacons to 3 per frame restored 14+ ticks of VBLANK margin.
+- Calling `CaSfx` inside `CardCheckRaid` nested a `FAR` call inside `ROOM_QUAD` (`QUADZP_END = $EF`) and dipped SP to `$EE`; moving arrival SFX to `CardInit` and `SceneInit` removed every nested `FAR` call.
+- Running `StClear` inside `SkUnpackChunk` chunk 0 took 56 ticks (266-line frame on SaveKey load); giving `StClear` its own frame (`A = 0`) before chunks `1..8` locked every load frame to 262 lines.
+- `6502.ts` in `trailerwright` mis-detected the new 64K ROM as `EFSC` instead of `3E` until `"cart": "3E"` was added explicitly (`site/player-src/player.js` already forced `bankswitch_3E`).
+
+**Open.** All M0–M7 cartridge features, 12/12 ROM test suites, Companion Pack, and refreshed trailer are complete in the working tree. Ready for Michael's playtest (browser, Stella `-type 3E -rc savekey`, and real Atari 2600 + Harmony/SaveKey) and approval before committing.

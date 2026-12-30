@@ -7,4 +7,5 @@ sstep   ds 1                    ; text draw step, 0..15 (4 rows * 2 halves * bui
 smode   ds 1                    ; 0 = narrative/choice, 1 = ending stats page
 ssel    ds 1                    ; choice on SC_BLIND (0 = SEAL, 1 = OPEN)
 schart  ds 1                    ; count of charted quadrants (computed for ending summary)
+scarg   ds 1                    ; wild site index (0..10) for SC_WILD_SITE
 sbuf    ds 12                   ; half-line text buffer

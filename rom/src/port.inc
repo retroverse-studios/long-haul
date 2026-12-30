@@ -296,10 +296,14 @@ PoInput lda btnNew
 .stick  lda joyNew
         asl                     ; right
         bcc .nr
+        lda #SFX_TICK
+        jsr PoSfx
         jsr PoRight
         jmp Line2Again
 .nr     asl                     ; left
         bcc .x
+        lda #SFX_TICK
+        jsr PoSfx
         jsr PoLeft
         jmp Line2Again
 .x      rts
@@ -474,6 +478,8 @@ PoUpCost
         SUBROUTINE
 PoGoPlace
         sta pplace
+        lda #SFX_TICK
+        jsr PoSfx
         lda #0
         sta ppic
         sta pmode
@@ -674,7 +680,9 @@ PoDo    lda #0
         lda pn
         bne .do
         jmp PoRedraw
-.do     lda pitem
+.do     lda #SFX_TRADE
+        jsr PoSfx
+        lda pitem
         cmp #PI_JOB
         bne .notjob
         lda #2                  ; taken next frame (PortWork)
@@ -771,6 +779,9 @@ PoPay   lda pt
         sbc pval+1
         sta pt+1
         jmp PoSetCredit
+
+PoSfx   FAR AudioPlay, SL_AUDIO
+        rts
 
 ; ------------------------------------------------------------------ the port's text
 ; PoText: prepare half-line window, run TxtPage (SL_TEXT), PoBuild (SL_PTEXT),

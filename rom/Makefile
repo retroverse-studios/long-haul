@@ -9,7 +9,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic1.inc $(GEN)/port_pic2.inc $(GEN)/card_pic.inc $(GEN)/scene_pic1.inc $(GEN)/scene_pic2.inc $(GEN)/jobs_tables.inc $(GEN)/news_tables.inc
+TABLES   := $(GEN)/font.inc $(GEN)/galaxy_const.inc $(GEN)/galaxy_text.inc $(GEN)/q_tables.inc $(GEN)/market_tables.inc $(GEN)/orbit_tables.inc $(GEN)/port_pic1.inc $(GEN)/port_pic2.inc $(GEN)/card_pic.inc $(GEN)/scene_pic1.inc $(GEN)/scene_pic2.inc $(GEN)/title_pic.inc $(GEN)/jobs_tables.inc $(GEN)/news_tables.inc
 SLICES   := 32
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -57,6 +57,10 @@ $(GEN)/scene_pic1.inc: tools/scene_pic.py
 
 $(GEN)/scene_pic2.inc: $(GEN)/scene_pic1.inc
 
+$(GEN)/title_pic.inc: tools/title_pic.py
+	@mkdir -p $(GEN)
+	$(PY) tools/title_pic.py $@
+
 $(GEN)/orbit_tables.inc: tools/orbit.py
 	@mkdir -p $(GEN)
 	$(PY) tools/orbit.py $@
@@ -77,6 +81,7 @@ test: $(ROM)
 	$(PY) tests/test_pass3.py
 	$(PY) tests/test_m5.py
 	$(PY) tests/test_m6.py
+	$(PY) tests/test_m7.py
 
 check: $(ROM)
 	$(CHECK) $(ROM) --cart 3E --frames 900 --shots 120,400,800

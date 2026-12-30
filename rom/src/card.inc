@@ -78,7 +78,12 @@ CardInit
         sta cout
         sta coutv
         sta cdest
-        ; Quiet bar card starts directly in outcome mode
+        lda cid
+        cmp #CARD_RAID
+        bne .noal
+        lda #SFX_ALARM
+        jsr CaSfx
+.noal   ; Quiet bar card starts directly in outcome mode
         lda cid
         cmp #CARD_QUIET
         bne .chk_rum
@@ -211,6 +216,21 @@ CardInput
         sta cstep
 .x      rts
 .pick   jsr CardResolve
+        lda cout
+        cmp #COUT_SHORT
+        beq .perr
+        cmp #COUT_HIT_HULL
+        beq .perr
+        cmp #COUT_DESTROYED
+        beq .perr
+        cmp #COUT_NO_CR
+        beq .perr
+        cmp #COUT_WAGER_LOS
+        beq .perr
+        lda #SFX_TRADE
+        bne .psfx
+.perr   lda #SFX_ERR
+.psfx   jsr CaSfx
         lda #1
         sta cmode
         lda #0
@@ -920,6 +940,9 @@ CardCheckRaid
         lda #ROOM_CARD
         sta nextroom
         sec
+        rts
+
+CaSfx   FAR AudioPlay, SL_AUDIO
         rts
 
 ; CaMixB: stir byte A into 16-bit (mw, mw+1) via 8 Galois LFSR steps ($B400),

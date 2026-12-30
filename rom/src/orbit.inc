@@ -420,7 +420,9 @@ OrbInput
         inc day+1
 .deliver
         FAR JbDeliver, SL_JOBS  ; the jobs for this world, paid
-.port   lda #ORB_HIDE           ; hide P0 while docking runs
+.port   lda #SFX_DOCK
+        jsr OrSfx
+        lda #ORB_HIDE           ; hide P0 while docking runs
         sta oobjy
         lda #1                  ; then the board and the job lines, before the port
         sta odock
@@ -438,10 +440,14 @@ OrbInput
         ldy #SH_SCANNER
         jsr StGet
         bne .shassc
+        lda #SFX_ERR
+        jsr OrSfx
         ldx #$81                ; no scanner: prompt player to buy one
         jsr OrbScanWr
         jmp .sred
-.shassc ldx #1                  ; start 5-step orbital price scan
+.shassc lda #SFX_ORRY
+        jsr OrSfx
+        ldx #1                  ; start 5-step orbital price scan
         jsr OrbScanWr
         rts
 .swild  FAR ScCheckWild, SL_SCENE ; M6: trigger ready wild/edge waypoint or dark beacon relight!
@@ -476,7 +482,9 @@ OrbInput
         sta tptr+1
         lda #BANK_EXT
         jsr BankWr
-.sw2    ldx #$83
+.sw2    lda #SFX_ORRY
+        jsr OrSfx
+        ldx #$83
         jsr OrbScanWr
 .sred   lda qldirty
         ora #1
@@ -506,8 +514,13 @@ OrbInput
         bcc .sgo
         lda #0
         sta ochoice
-.sgo    jmp Line2Again
+.sgo    lda #SFX_TICK
+        jsr OrSfx
+        jmp Line2Again
 .x      rts
+
+OrSfx   FAR AudioPlay, SL_AUDIO
+        rts
 
 ; The kernel: the disc, a line at a time, its band's colour, and P0 (moon or
 ; pulsing light) with all TIA writes in HBLANK; then the kit's registers back.

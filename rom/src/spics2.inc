@@ -85,3 +85,52 @@ S2LtMask  .byte $20, $08
 S2LtBits  .byte SL3_BITS, SL4_BITS
 S2LtStart .byte 79-SL3_TOP, 79-SL4_TOP
 S2LtEnd   .byte 79-SL3_TOP-SL3_ROWS, 79-SL4_TOP-SL4_ROWS
+
+; ScWildRow: build row A (0=title, 1=reward) of SC_WILD_SITE (scarg 0..10) into sbuf.
+        SUBROUTINE
+ScWildRow
+        sta ga
+        ldy #0
+        ldx scarg
+        lda WildLo,x
+        sta mw
+        lda WildHi,x
+        sta mw+1
+        sty r0
+        lda (mw),y
+        sta t0
+        lda ga
+        beq .s0
+        ldy t0
+        iny
+        lda (mw),y
+        sta t0
+        sty r1
+        jmp .l
+.s0     sty r1
+.l      inc r1
+        ldy r1
+        lda (mw),y
+        ldy r0
+        jsr TxtPut
+        sty r0
+        dec t0
+        bne .l
+        ldy r0
+        lda #24
+        jmp TxtPad
+
+WP0  .byte 21,"CHANDLERY C-8 SALVAGE", 23,"SCAVENGED +2 PARTS +5XP"
+WP1  .byte 19,"COLDWELL G-14 VAULT",   23,"CRACKED SAFE +60CR +5XP"
+WP2  .byte 18,"SHALE N-12 BELT",       21,"SCOOPED +3 ORE  +5 XP"
+WP3  .byte 21,"ORCHARD B-15 WILD FRM", 23,"HARVESTED +3 GRAIN +5XP"
+WP4  .byte 18,"PILGRIM'S REST O-8",    23,"ORRY REMEMBERS!  +15 XP"
+WP5  .byte 20,"GLASSHOUSE J-14 SHIP",  23,"DERELICT +2 MED   +5 XP"
+WP6  .byte 17,"TINDER P-15 STASH",     23,"RAIDER CACHE +4FUEL+5XP"
+WP7  .byte 20,"HOLLOW K-2 EMPTY STN",  23,"ANSWERED HAIL +1LUX+5XP"
+WP8  .byte 18,"DROVER'S CROSS H-1",    23,"CONVOY NOD DRT+1  +5 XP"
+WP9  .byte 22,"QUIET O-3 TOMORROW BUOY",23,"DATED TOMORROW!  +15 XP"
+WP10 .byte 19,"THE LEE P-5 SHELTER",   23,"PATCHED +5 HULL   +5 XP"
+
+WildLo  .byte <WP0,<WP1,<WP2,<WP3,<WP4,<WP5,<WP6,<WP7,<WP8,<WP9,<WP10
+WildHi  .byte >WP0,>WP1,>WP2,>WP3,>WP4,>WP5,>WP6,>WP7,>WP8,>WP9,>WP10

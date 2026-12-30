@@ -36,6 +36,9 @@ SL_SCENE        = 20            ; cut scene theater & M6 search (ROOM_SCENE)
 SL_SPICS1       = 21            ; cut scene pictures 1 (96x48: Wreck, Beacon, Edge)
 SL_SPICS2       = 22            ; cut scene pictures 2 (96x48: Seal, Open endings)
 SL_STEXT        = 23            ; cut scene narrative & ending stats text
+SL_AUDIO        = 24            ; pure TIA 2-channel sound engine (audio.inc)
+SL_SAVE         = 25            ; Port 2 SaveKey / AtariVox 24LC256 I2C driver (savekey.inc)
+SL_TPIC         = 26            ; illustrated 96x40 Title Screen banner (tpic.inc)
 SL_MENU         = SL_TITLE      ; power-on boots into the title room
 SL_SQUARES      = SL_RULES      ; unused: the kit's multiply is left out
 SL_DATA         = SL_RULES      ; unused: no help pages
@@ -85,8 +88,15 @@ EXT_SCAN_SELLS  = $010          ; 1: Orbit SCAN cached sells bitmask
 EXT_SCAN_STEP   = $011          ; 1: Orbit SCAN state (0 idle, 1-5 scanning, $81-$83 result)
 EXT_SCENE_ID    = $012          ; 1: active cut scene ID for ROOM_SCENE (SC_*)
 EXT_SCENE_RET   = $013          ; 1: room to return to after ROOM_SCENE
-EXT_END         = $014          ; StClear clears $000..EXT_END-1 on new game
+EXT_VISITED     = $014          ; 3: 24 bits, one-time wild site rewards claimed
+EXT_SCENE_ARG   = $017          ; 1: wild site index (0..10) for SC_WILD_SITE
+EXT_END         = $018          ; StClear clears $000..EXT_END-1 on new game
+EXT_SFX_ID      = $018          ; 1: active one-shot SFX ID (0 = none)
+EXT_SFX_TMR     = $019          ; 1: active SFX frame timer
+EXT_MUTE        = $01A          ; 1: 0 = sound ON, 1 = sound OFF (persists across new game)
+EXT_SK_STATUS   = $01B          ; 1: SaveKey UI status message
 EXT_ORB_SAVE    = $020          ; 32: temp save of orbit_zp across MkPrice during Orbit SCAN
+EXT_SK_BUF      = $100          ; 128: SaveKey staging buffer (32 blocks x 4 bytes)
 
 ; RAM bank 4 (BANK_GAL) and bank 5 (BANK_NAMES), offsets from $F000 (read) / $F400 (write).
 GAL_PORTMAP     = $000          ; 32: a bit per quadrant (1 = has a world with a market)
@@ -356,9 +366,24 @@ GalWell GOOD_WELL                       ; the market overlay: a margin that pays
         include "stext.inc"
         ECHO "slice 23, scene text:", [$F800 - *]d, "bytes free"
 
-        org (SL_STEXT + 1) * $800
+        org SL_AUDIO * $800
         rorg $F000
-        ds (SLICES - 2 - SL_STEXT) * $800, $FF
+        include "audio.inc"
+        ECHO "slice 24, audio:", [$F800 - *]d, "bytes free"
+
+        org SL_SAVE * $800
+        rorg $F000
+        include "savekey.inc"
+        ECHO "slice 25, savekey:", [$F800 - *]d, "bytes free"
+
+        org SL_TPIC * $800
+        rorg $F000
+        include "tpic.inc"
+        ECHO "slice 26, title pic:", [$F800 - *]d, "bytes free"
+
+        org (SL_TPIC + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_TPIC) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

@@ -30,9 +30,9 @@ BUILD_TICKS     = 46            ; half a line of text, built or drawn
 N_OVL           = 4             ; the overlays: chart, danger, news, market
 NW_TICKS        = 18            ; the market overlay's next step (NwUnit): a world's goods looked
                                 ; at, a quadrant's news, or one done (NwFlush)
-MKT_TICKS       = 39            ; and a price heard: MkPrice (2,300 cycles at most, test_market),
+MKT_TICKS       = 37            ; and a price heard: MkPrice (2,300 cycles at most, test_market),
                                 ; its FarCall and NwTake
-MKP_CLR_TICKS   = 44            ; StClearMkp: 256 bytes (~2,560 cycles) when hold is empty
+MKP_CLR_TICKS   = 41            ; StClearMkp: 256 bytes (~2,560 cycles) when hold is empty
 CK_X0           = 16            ; the chart's left edge, in colour clocks
 
         SUBROUTINE
@@ -64,7 +64,21 @@ ChartInit
         sta ckstep
         jsr CkFrame             ; the kit draws this frame's picture straight after
         jmp .back               ; a room's start, before its work: the kernel's pointers now
-.deal   lda #0
+.deal   lda newgame
+        cmp #$FE
+        bne .dealn
+        lda #18                 ; SaveKey load: rebuild BANK_GAL/NAMES only!
+        sta nstage
+        FAR GalSeed, SL_RULES
+        lda #0
+        sta scol
+        sta nwq
+        sta nwi
+        sta nwi+1
+        jsr ChColours
+        jsr ChRange
+        jmp .copy
+.dealn  lda #0
         sta nstage
 .copy   lda #0
         sta ckstep
@@ -502,6 +516,8 @@ ChInput lda btnNew
         bcc .o
         ldx #0
 .o      stx ovl
+        lda #SFX_TICK
+        jsr ChSfx
         jsr ChColours
         jsr MkStart
         lda #0
@@ -554,7 +570,9 @@ ChMove  lda joyNew
         beq .x
         dex
         stx cury
-.go     lda #0
+.go     lda #SFX_TICK
+        jsr ChSfx
+        lda #0
         sta msg
         sta lstate
         sta lhalf               ; both lines from their left half: the second
@@ -660,19 +678,55 @@ ChFire  lda #1
         jsr StPut
         lda #$FF
         sta arrive
+        lda #SFX_WARP
+        jsr ChSfx
         lda #ROOM_QUAD
         sta nextroom
         rts
 .far   lda #MSG_RANGE
         jmp .msg
-.fuel  lda #MSG_FUEL
+.fuel  lda fuel
+        bne .fmsg
+        ; fuel == 0: if current quadrant has no port, trigger Emergency Tow / Stranded!
+        lda shipy
+        asl
+        asl
+        asl
+        asl
+        ora shipx
+        pha
+        lsr
+        lsr
+        lsr
+        tay
+        lda #<(GAL_PORTMAP+$F000)
+        sta mw
+        lda #>(GAL_PORTMAP+$F000)
+        sta mw+1
+        lda #BANK_GAL
+        jsr BankRd
+        sta t0
+        pla
+        and #7
+        tax
+        lda StBit,x
+        and t0
+        bne .fmsg
+        FAR ScStranded, SL_SCENE
+        rts
+.fmsg   lda #MSG_FUEL
 .msg    sta msg
+        lda #SFX_ERR
+        jsr ChSfx
         lda #0
         sta lstate
         sta lhalf
         lda ldirty
         ora #1
         sta ldirty
+        rts
+
+ChSfx   FAR AudioPlay, SL_AUDIO
         rts
 
 ; ------------------------------------------------------------------ the frame

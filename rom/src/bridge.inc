@@ -24,6 +24,9 @@ BRIDGE_STEPS = 40               ; 10 rows * 2 halves * (build + draw)
 BridgeInit
         lda #0
         sta bstep
+        sta bsel
+        sta bsk
+        sta bmsg
         rts
 
 ; A = 0 in spell 1 (fresh input), 1 in spell 2.
@@ -31,7 +34,11 @@ BridgeInit
 BridgeWork
         tax
         bne .draw
-        jsr BrInput
+        lda bsk
+        beq .in
+        jsr BrSaveStep          ; 1 SaveKey step per frame in VBLANK (16.6ms EEPROM settle!)
+        jmp .draw
+.in     jsr BrInput
 .draw   lda bstep
         cmp #BRIDGE_STEPS
         bcs .x
@@ -40,6 +47,51 @@ BridgeWork
         jsr BrDrawHalf
         inc bstep
 .x      rts
+
+; BrSaveStep: bsk 1..8 packs chunks 0..7; bsk 9..40 writes 4-byte blocks 0..31.
+        SUBROUTINE
+BrSaveStep
+        TIME_LEFT 34
+        bcc .x
+        lda bsk
+        cmp #9
+        bcs .wr
+        sec
+        sbc #1
+        ldx bsum
+        FAR SkPackChunk, SL_SAVE
+        stx bsum
+        inc bsk
+        rts
+.wr     sec
+        sbc #9                  ; block 0..31
+        FAR SkWriteBlock, SL_SAVE
+        bne .err
+        inc bsk
+        lda bsk
+        cmp #41
+        bcc .x
+        lda #0
+        sta bsk
+        lda #2                  ; SAVED TO SAVEKEY!
+        sta bmsg
+        lda #SFX_SAVE
+        jsr BrSfx
+        lda #36                 ; redraw row 9
+        sta bstep
+        rts
+.err    lda #0
+        sta bsk
+        lda #3                  ; NO SAVEKEY IN PORT 2
+        sta bmsg
+        lda #SFX_ERR
+        jsr BrSfx
+        lda #36
+        sta bstep
+.x      rts
+
+BrSfx   FAR AudioPlay, SL_AUDIO
+        rts
 
 ; ------------------------------------------------------------------ input
         SUBROUTINE
@@ -56,18 +108,45 @@ BrInput lda btnNew
         sta nextroom
         rts
 .nsel   lda btnNew
-        bmi .back               ; Fire: return to caller room
+        bmi .fire               ; Fire: BACK or SAVE
         lda joyNew
-        and #$40                ; Left: return to caller room
+        and #$C0                ; Left/Right: toggle BACK <-> SAVE
         beq .x
-.back   lda bret
+        lda bsel
+        eor #1
+        sta bsel
+        lda #0
+        sta bmsg
+        lda #SFX_TICK
+        jsr BrSfx
+        lda #36                 ; redraw row 9
+        sta bstep
+.x      rts
+.fire   lda bsel
+        bne .save
+        lda bret
         cmp #ROOM_QUAD
         bne .ret
         lda #0                  ; returning to Quadrant: skip jump, reset qsel=0 (bbuf overwrote qrec_zp)
         sta arrive
         lda bret
 .ret    sta nextroom
-.x      rts
+        rts
+.save   FAR SkProbe, SL_SAVE
+        bcs .nosk
+        lda #1                  ; start pack + 32-block write
+        sta bsk
+        sta bmsg
+        lda #36
+        sta bstep
+        rts
+.nosk   lda #3
+        sta bmsg
+        lda #SFX_ERR
+        jsr BrSfx
+        lda #36
+        sta bstep
+        rts
 
 ; ------------------------------------------------------------------ drawing
 ; BrDrawHalf: even bstep builds 12-char half into bbuf; odd bstep draws bbuf.
@@ -346,7 +425,16 @@ BrRowHi .byte >[.r0-1],>[.r1-1],>[.r2-1],>[.r3-1],>[.r4-1]
         ldy bcur
         rts
 
-.r9     lda #BS_BACK
+.r9     lda bmsg
+        beq .r9m
+        clc
+        adc #BS_SAVING-1
+        jmp BrStr
+.r9m    lda bsel
+        bne .r9s
+        lda #BS_BACK
+        jmp BrStr
+.r9s    lda #BS_SAVE
         jmp BrStr
 
 ; ------------------------------------------------------------------ helpers
@@ -519,6 +607,10 @@ BS_REPD    = 8
 BS_CARGO   = 9
 BS_JOBNONE = 10
 BS_BACK    = 11
+BS_SAVE    = 12
+BS_SAVING  = 13
+BS_SAVED   = 14
+BS_NOSK    = 15
 
 BrStrTab
 BS0     .byte 8,"BRIDGE D"
@@ -532,7 +624,11 @@ BS7     .byte 12,"REP CONCORD "
 BS8     .byte 7," DRIFT "
 BS9     .byte 6,"CARGO "
 BS10    .byte 9,"JOBS NONE"
-BS11    .byte 24,"> BACK   FIRE RET SEL CH"
+BS11    .byte 24,"> BACK    SAVE   SEL:CH "
+BS12    .byte 24,"  BACK  > SAVE   SEL:CH "
+BS13    .byte 20,"SAVING TO SAVEKEY..."
+BS14    .byte 17,"SAVED TO SAVEKEY!"
+BS15    .byte 20,"NO SAVEKEY IN PORT 2"
         IF (* - BrStrTab) > 255
             ECHO "BrStrTab exceeds 255 bytes"
             ERR
@@ -541,6 +637,7 @@ BrStrOff
         .byte BS0-BrStrTab, BS1-BrStrTab, BS2-BrStrTab, BS3-BrStrTab
         .byte BS4-BrStrTab, BS5-BrStrTab, BS6-BrStrTab, BS7-BrStrTab
         .byte BS8-BrStrTab, BS9-BrStrTab, BS10-BrStrTab, BS11-BrStrTab
+        .byte BS12-BrStrTab, BS13-BrStrTab, BS14-BrStrTab, BS15-BrStrTab
 
 ; ORRY's 1-line leads (24 bytes each, indexed by first unset spine flag 0..7)
 Orry0   .byte "ORRY: KESTREL E-10 LOG  "

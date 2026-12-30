@@ -56,22 +56,22 @@ def test_title_and_options(r):
     r.append((lab.z("room") == ROOM_TITLE and seed_of(lab) == SEED and lab.z("flicker") == 0,
               f"power-on opens Title: room {lab.z('room')}, seed ${seed_of(lab):04X}, flicker {lab.z('flicker')}"))
 
-    # Check initial Title rows (TiRowY = 4, 14, 24, 34, 44, 54, 64, 72)
-    rows = [lab.text(y) for y in (4, 14, 24, 34, 44, 54)]
+    # Check initial Illustrated Title rows (TiRowYT = 42, 50, 58, 66, 74)
+    rows = [lab.text(y) for y in (42, 50, 58, 66, 74)]
     want = [
-        as_seen("       LONG HAUL".ljust(24)),
-        as_seen("   NEWS AT SHIP SPEED".ljust(24)),
-        as_seen("      SEED  $ACE1".ljust(24)),
-        as_seen("   DISPLAY  SCANLINES".ljust(24)),
+        as_seen("$ACE1  SCAN  SFX ON".ljust(24)),
         as_seen("> SET OUT".ljust(24)),
+        as_seen("  LOAD GAME".ljust(24)),
         as_seen("  OPTIONS".ljust(24)),
+        as_seen("UP/DN MOVE       FIRE OK".ljust(24)),
     ]
-    r.append((rows == want, "Title rows match initial state" + ("" if rows == want else f": got {rows!r}")))
+    r.append((rows == want, "Illustrated Title rows match initial state" + ("" if rows == want else f": got {rows!r}")))
 
-    # Enter OPTIONS (Down + Fire)
+    # Enter OPTIONS (Down x2 + Fire)
+    lab.press("D")
     lab.press("D")
     lab.press(fire=True)
-    lab.until(lab.title_ready, 120, "options screen")
+    lab.until(lab.title_ready, 160, "options screen")
     r.append((lab.z("tmode") == 1 and lab.text(4) == as_seen("    OPTIONS AND SEED".ljust(24)),
               f"OPTIONS opens cleanly: \"{lab.text(4).strip()}\""))
 
@@ -108,13 +108,13 @@ def test_title_and_options(r):
               f"menu toggles FLICKER: \"{lab.text(54).strip()}\""))
 
     # Live left difficulty switch toggle (SWCHB bit 6: false -> true flips flicker back to 0)
-    for _ in range(40):
+    for _ in range(50):
         frame_sw(lab, left_a=True)
         if lab.title_ready() and lab.z("flicker") == 0:
             break
     f_after_a = lab.z("flicker")
     txt_a = lab.text(54)
-    for _ in range(40):
+    for _ in range(50):
         frame_sw(lab, left_a=False)
         if lab.title_ready() and lab.z("flicker") == 1:
             break
@@ -126,10 +126,22 @@ def test_title_and_options(r):
               and txt_a == as_seen("> DISPLAY   SCANLINES".ljust(24)),
               f"left difficulty switch toggles SCANLINES/FLICKER live ({f_after_a}->{f_after_b}->{lab.z('flicker')})"))
 
+    # Sound ON/OFF toggle (Down -> SOUND, Fire -> OFF, Fire -> ON)
+    lab.press("D")
+    lab.press(fire=True)
+    lab.until(lab.title_ready, 120, "sound off")
+    snd_off = lab.text(64)
+    lab.press(fire=True)
+    lab.until(lab.title_ready, 120, "sound on")
+    snd_on = lab.text(64)
+    r.append((snd_off == as_seen("> SOUND     OFF".ljust(24))
+              and snd_on == as_seen("> SOUND     ON".ljust(24)),
+              f"OPTIONS toggles SOUND live: \"{snd_off.strip()}\" -> \"{snd_on.strip()}\""))
+
     # Back to Title (Down + Fire) -> SET OUT (Fire)
     lab.press("D")
     lab.press(fire=True)
-    lab.until(lab.title_ready, 120, "back to title")
+    lab.until(lab.title_ready, 160, "back to title")
     lab.press(fire=True)
     lab.until(lab.chart_ready, 900, "chart after SET OUT")
     r.append((lab.z("room") == ROOM_CHART and lab.z("hasgame") == 1, "SET OUT deals game and sets hasgame=1"))
@@ -142,12 +154,13 @@ def test_title_and_options(r):
     r.append((lab.z("shipx") == 8 and lab.z("day") == 2 and lab.z("fuel") == 19,
               f"jumped to I-9: day {lab.z('day')}, fuel {lab.z('fuel')}"))
 
-    # RESET from Chart -> Title shows RESUME / NEW GAME / OPTIONS
+    # RESET from Chart -> Title shows RESUME / NEW GAME / LOAD GAME / OPTIONS
     lab.press(reset=True)
     lab.until(lab.title_ready, 200, "title after RESET")
-    t_res = [lab.text(44), lab.text(54), lab.text(64)]
-    w_res = [as_seen("> RESUME".ljust(24)), as_seen("  NEW GAME".ljust(24)), as_seen("  OPTIONS".ljust(24))]
-    r.append((t_res == w_res, "RESET in play opens Title with RESUME / NEW GAME / OPTIONS"))
+    t_res = [lab.text(50), lab.text(58), lab.text(66), lab.text(74)]
+    w_res = [as_seen("> RESUME".ljust(24)), as_seen("  NEW GAME".ljust(24)),
+             as_seen("  LOAD GAME".ljust(24)), as_seen("  OPTIONS".ljust(24))]
+    r.append((t_res == w_res, "RESET in play opens Title with RESUME / NEW GAME / LOAD GAME / OPTIONS"))
 
     # RESUME preserves ship position, day, fuel
     lab.press(fire=True)
@@ -211,7 +224,7 @@ def test_bridge(r):
         as_seen("CARGO G0 O0 P0 M0 L0".ljust(24)),
         as_seen("JOBS NONE".ljust(24)),
         as_seen("ORRY: KESTREL E-10 LOG".ljust(24)),
-        as_seen("> BACK   FIRE RET SEL CH".ljust(24)),
+        as_seen("> BACK    SAVE   SEL:CH".ljust(24)),
     ]
     r.append((got0 == want0, "Bridge initial 10 rows match ship state"
               + ("" if got0 == want0 else f": diff {[(i, g.strip(), w.strip()) for i, (g, w) in enumerate(zip(got0, want0)) if g != w]}")))
@@ -263,7 +276,7 @@ def test_bridge(r):
         as_seen("CARGO G3 O1 P2 M0 L4".ljust(24)),
         as_seen("J D-13/150 F-6/160 I-4/1".ljust(24)),  # clips cleanly at 24 cols
         as_seen("ORRY: LANTERN L-6 2PARTS".ljust(24)),
-        as_seen("> BACK   FIRE RET SEL CH".ljust(24)),
+        as_seen("> BACK    SAVE   SEL:CH".ljust(24)),
     ]
     r.append((got1 == want1, "Bridge upgraded state + 3 jobs + ORRY lead match"
               + ("" if got1 == want1 else f": diff {[(i, g.strip(), w.strip()) for i, (g, w) in enumerate(zip(got1, want1)) if g != w]}")))

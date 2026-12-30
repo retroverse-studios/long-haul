@@ -721,19 +721,19 @@ footer p { max-width: 54rem; }
 <div class="wrap">
   <div class="hero">
     <div>
-      <div class="pill"><span class="dot"></span> In progress &middot; M4, news and market overlays</div>
+      <div class="pill"><span class="dot"></span> Feature complete &middot; 64K 3E cartridge (M0&ndash;M7)</div>
       <p class="over">Retroverse Studios &middot; Atari 2600</p>
       <h1>Long <span>Haul</span></h1>
       <p class="shout">News travels at the speed of ships.</p>
       <p class="lede">An open-world space trader and search for the Atari 2600. Fly a small freighter across 256 quadrants made from a single 16-bit seed: plot a course, watch the stars stream past, drop into orbit, trade on old rumours, and follow a cartographer's ghost toward the one sector on every chart that cannot be filled.</p>
       <div class="buttons">
-        <a class="btn go" href="#play">Play the work in progress</a>
+        <a class="btn go" href="#play">Play in your browser</a>
         <a class="btn" href="atlas.html">Explore the Galaxy Atlas</a>
-        <a class="btn" href="https://github.com/retroverse-studios/long-haul">Follow on GitHub</a>
-        <a class="btn" href="https://github.com/retroverse-studios/long-haul/blob/main/SPEC.md">Read the Spec</a>
+        <a class="btn" href="https://github.com/retroverse-studios/long-haul/blob/main/MANUAL.md">Instruction Manual</a>
+        <a class="btn" href="https://github.com/retroverse-studios/long-haul/blob/main/STRATEGY-GUIDE.md">Strategy Guide</a>
         <!-- third-voice:cta --><a class="btn" href="#song">Listen to the song</a><!-- /third-voice:cta -->
       </div>
-      <p class="small">3E cartridge (32K through M4, expanding to 64K for M5&ndash;M7), pure 1.19&nbsp;MHz 6507 (no ARM coprocessor). Built on the Atari lab kit for browser play, Stella, Harmony, UnoCart and PlusCart.</p>
+      <p class="small">64K 3E cartridge, pure 1.19&nbsp;MHz 6507 (no ARM coprocessor), 60&nbsp;Hz TIA sound, Port 2 SaveKey / AtariVox saving. Built on the Atari lab kit for browser play, Stella, Harmony, UnoCart and PlusCart.</p>
     </div>
 
     <!-- trailer --><div class="rv-side"><a class="rv-card" data-trailer data-captions="trailer/long-haul.vtt" href="trailer/long-haul.mp4" aria-label="Watch the Long Haul trailer, 52 seconds"><img src="trailer/long-haul.jpg" width="1280" height="720" alt=""><span class="rv-play" aria-hidden="true"></span><span class="rv-label"><span>Watch the trailer</span><span>0:52</span></span></a><!-- /trailer --><div style="zoom:0.7"><div class="crt-col">
@@ -755,9 +755,9 @@ footer p { max-width: 54rem; }
 
 <div class="wrap">
 <section id="play">
-  <p class="over">Work in progress &middot; the cartridge as it stands</p>
+  <p class="over">Playable now &middot; 64K 3E cartridge</p>
   <h2>Play it in your browser</h2>
-  <p class="lede">This is the real cartridge, built from the repository, running in a 2600 emulator. It is unfinished. You can chart the galaxy, step through the news and market overlays, jump, look at a quadrant, go into orbit, dock, trade and take jobs at a port. There are no people or story cards yet.</p>
+  <p class="lede">This is the real 64K 3E cartridge, built from the repository, running in a 2600 emulator. Choose any galaxy seed on the illustrated Title screen, chart the galaxy across four overlays, jump through hyperspace, scan and dock at four-scene ports, face raiders and bar encounters, relight dark beacons, and unseal the Blind Spot.</p>
   <div class="player">
     <div class="screen" id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space.">
       <canvas id="tv"></canvas>
@@ -975,9 +975,9 @@ footer p { max-width: 54rem; }
 
 <div class="truth"><div class="wrap">
 <section id="status">
-  <p class="over">Updated 13 December 2026</p>
+  <p class="over">Updated 30 December 2026</p>
   <h2>Where it stands</h2>
-  <p class="lede">The screens came first, then the entire game in Python as a whole-number reference model. Now the rules are going into the 6507 cartridge one milestone at a time, each verified against the Python model.</p>
+  <p class="lede">All milestones M0 through M7 are built and verified in lockstep against the Python reference model across 12 automated ROM test suites (every frame locked to 262 NTSC scanlines, zero out-of-bounds memory accesses).</p>
 
   <ul class="facts">
     <li><span class="state done">Done</span><b>M0: Three test ROMs</b>The jump, walking the 16 by 16 generated galaxy, and a banded world beside 12 columns of text. All 262 lines every frame, judged by eye in Stella.</li>
@@ -987,7 +987,7 @@ footer p { max-width: 54rem; }
     <li><span class="state done">Built</span><b>M4: News</b>News worked out from the day, up to 30 days old, through the lit relay beacons (including Lantern Reach's 1-day-ahead early news). Two chart overlays: how old each quadrant's news is (with pulsing beacon markers), and where a world pays well, as heard, for what is in the hold. Repairing dark beacons moves to M6.</li>
     <li><span class="state done">Built</span><b>M5: People &amp; cards</b>Four-scene Port Hub (Concourse, Exchange, Services/Yard, Bar), Orbit Scan, illustrated 96 by 48 card encounters: raiders matching the model, port bar rumours that pin wild sites onto the chart, story contacts (Dealer, Ninefold, Concord Scholar, Saltmarch Drift Reader), and dynamic bar confrontations moving Concord and Drift reputation.</li>
     <li><span class="state done">Built</span><b>M6: The search</b>Illustrated 96 by 48 cut scenes for wild/edge waypoints and both endings (Seal and Open, with final voyage summary), relighting the dark relay beacons (Cinder and Lantern Reach with radius-2 charting), and unsealing and entering the Blind Spot.</li>
-    <li><span class="state later">Planned</span><b>M7: Finish</b>Port 2 SaveKey / AtariVox full-state save, dedicated TIA audio, manual, companion almanac (for survey seed $ACE1), hint book, and real Atari 2600 + CRT verification.</li>
+    <li><span class="state done">Built</span><b>M7: Finish</b>Illustrated 96 by 40 Title screen and in-game Options (4-digit hex seed editor, random roll, Almanac $ACE1, live Scanlines/Flicker, Sound ON/OFF), pure 60&nbsp;Hz 2-channel TIA sound, Port 2 SaveKey / AtariVox full-state saving ($3100..$317F), 11 one-time wild-site rewards, Emergency Tow / Stranded handling, full Companion Pack (<a href="https://github.com/retroverse-studios/long-haul/blob/main/MANUAL.md">Manual</a>, <a href="https://github.com/retroverse-studios/long-haul/blob/main/COMPANION-BOOK.md">Almanac</a>, <a href="https://github.com/retroverse-studios/long-haul/blob/main/HINT-BOOK.md">Hint Book</a>, <a href="https://github.com/retroverse-studios/long-haul/blob/main/STRATEGY-GUIDE.md">Strategy Guide</a>, <a href="https://github.com/retroverse-studios/long-haul/blob/main/MAKING-OF.md">Making Of</a>), and refreshed trailer.</li>
   </ul>
 </section>
 </div></div>

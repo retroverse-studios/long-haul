@@ -1,6 +1,8 @@
 # Long Haul
 
-A space trader for the Atari 2600, in progress: M0 through M6 are built and tested (on a 64K 3E cartridge), and M7 is next (`SPEC.md`, "Milestones"). The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
+A space trader for the Atari 2600: M0 through M7 are built and verified on a 64K 3E cartridge (`SPEC.md`, "Milestones"), with 12 automated ROM test suites locked to 262 scanlines. The question it started from: can an Atari 2600 cartridge give the feeling of travelling through a large universe and trading in it? Plot a course, watch space go by, see a world come up, then dock. Collateral is on hold. It plays well, but its square-by-square chart feels like a board game.
+
+**Companion Pack:** [`MANUAL.md`](MANUAL.md) · [`COMPANION-BOOK.md`](COMPANION-BOOK.md) (*The Concord Shipping Almanac*) · [`HINT-BOOK.md`](HINT-BOOK.md) (*ORRY's Sealed Hint Book*) · [`STRATEGY-GUIDE.md`](STRATEGY-GUIDE.md) (*Captain's Strategy Guide & Worked Voyages*) · [`MAKING-OF.md`](MAKING-OF.md) · [`JOURNAL.md`](JOURNAL.md) · [`AI-USE.md`](AI-USE.md)
 
 `SPEC.md` is the first draft of the game. `m0/jump/` is the first test ROM: the jump, running on the 2600 (see its README). `rom/` is the cartridge itself (M2). `model/` is M1, the whole game in Python and the reference the cartridge is checked against: `python3 -m model.sim` plays and measures five hundred games, and `python3 -m pytest model` runs the tests. `python3 tools/mock.py mocks/` and `tools/mock2.py` draw the mock-ups (`mocks/sheet.png`, `mocks/sheet2.png`), and `tools/jump_gif.py` the jump (`mocks/jump.gif`). They are drawn at 2600 geometry in the lab kit's font. They are not kernel output.
 
@@ -92,7 +94,12 @@ Notes for whoever picks Long Haul up next, person or agent. Brought up to date o
   - **Dark beacon relighting:** `CINDER` (`A-11`) and `LANTERN REACH` (`L-6`, early or on the spine) relight for 2 parts, charting every non-blind quadrant within radius 2 and activating Lantern Reach's `1 DAY AHEAD` early news;
   - **All 8 waypoints & Cut Scene Theater:** five animated 96×48 cut scenes (`Wreck`, `Beacon`, `Edge`, `Seal`, `Open`) for `MARROW`, `LANTERN REACH`, `CINDER`, `LAST LIGHT`, `THRESHOLD`, and both Blind Spot endings (`SEAL` or `OPEN`) with final voyage stats;
   - **Blind Spot unsealing:** completing `THRESHOLD` (`L-3`) unseals `M-4..N-5` on the Chart (`CHART M-4 OPEN`) so the ship can enter the finale.
-- **M7:** not started (`SPEC.md`, "Milestones").
+- **M7, finish** (`rom/`): built and tested (`test_m7.py`; all 12 ROM test suites pass at 262 scanlines):
+  - **Illustrated Title Screen & In-Game Options (`SL_TPIC`, `SL_TITLE`):** 96×40 pixel-art `LONG HAUL` freighter/horizon banner with twinkling relay beacon, live status strip (`$ACE1 SCAN SFX ON`), `SET OUT` / `RESUME` / `NEW GAME` / `LOAD GAME` / `OPTIONS`, 4-digit hex seed editor, random seed roll, Almanac `$ACE1` restore, live `SCANLINES / FLICKER` toggle, and live `SOUND ON / OFF` toggle;
+  - **Pure 60 Hz TIA Audio (`SL_AUDIO`):** 2-channel sound engine with warp hum (deep-space drone, flash burst, decelerating arrival wind-down), quiet Title cosmic ostinato, docking chime, trade/upgrade/job blips, menu ticks, raider klaxon, beacon ignition chord, ORRY telemetry chirps, ending fanfare, and SaveKey data chime — all silenced cleanly by `SOUND OFF`;
+  - **Port 2 SaveKey / AtariVox (`SL_SAVE`):** full 128-byte voyage save/load over open-drain 24LC256 I2C at EEPROM `$3100..$317F` (`SAVE` on Bridge, `LOAD GAME` on Title, rebuilding multi-seed `BANK_GAL`/`BANK_NAMES` on load);
+  - **Wild Site Discovery Rewards & Emergency Tow:** all 11 non-spine written wild/edge worlds grant one-time illustrated Orbit `SCAN` rewards (`EXT_VISITED`), and hitting 0 fuel in a portless quadrant triggers Concord Emergency Tow (`-50 CR`, `+5 days`, back to Tollgate with 6 fuel) or a clean `STRANDED` ending;
+  - **Companion Pack & Trailer:** `MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, `STRATEGY-GUIDE.md` (with two real simulated voyages from `model/sim.py`), `MAKING-OF.md`, and refreshed `site/trailer/long-haul.mp4`.
 
 Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the second (2026-12-08) found six in its picture, which the tests of the record and the text could not see. All are fixed, and `rom/tests/test_picture.py` now checks the picture's variables and the chart's dots. The ship's log became 28 characters on 2026-12-08 (`SPEC.md`, "The ship's log").
 
@@ -104,9 +111,9 @@ Two audits so far. The first (2026-12-06) found 13 bugs in the M2 ROM; the secon
 | 500 story games, 100 trader games | `python3 -m model.sim` | the root |
 | One game, step by step | `python3 -m model.sim --trace 42` | the root |
 | Build the cartridge | `make` (or `make -B`) | `rom/` |
-| ROM against the model (eleven files) | `make test` | `rom/` |
+| ROM against the model (twelve files) | `make test` | `rom/` |
 | Frame timing and screenshots | `make check` | `rom/` |
-| Play it | `stella build/longhaul.bin` | `rom/` |
+| Play it | `stella -type 3E -rc savekey build/longhaul.bin` | `rom/` |
 | The atlas of a seed (`docs/atlas.html`) | `python3 tools/atlas.py --seed N --out FILE` | the root |
 
 In Stella the arrows move, space is fire, F1 is SELECT and F2 is RESET.

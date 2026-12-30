@@ -239,6 +239,14 @@ Overscan
         sta VBLANK
         lda #OS_TIM
         sta TIM64T
+    IFCONST SL_AUDIO
+        lda #<AudioTick
+        sta fvec
+        lda #>AudioTick
+        sta fvec+1
+        ldy #SL_AUDIO
+        jsr FarCall
+    ENDIF
         lda #1                  ; the room's work, part 2
         jsr Work
         WAIT_TIMER

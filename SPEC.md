@@ -236,7 +236,7 @@ All three, and still, one to a world by its kind (settled 2026-12-06).
 | M4 | News | The delay and the beacons in the ROM. **Built 2026-12-12**: the news and market overlays; lighting the dark beacons and Lantern Reach's early news moved to M6, raiders as heard to M5 |
 | M5 | People | Port Hub (Concourse, Exchange, Services/Yard, Bar with four scenes), Orbit SCAN, bars & rumours, story contacts, dynamic bar confrontations, raiders as cards, rank and reputation. **Built 2026-12-22** |
 | M6 | The search | Illustrated 96×48 cut scenes for wild/edge waypoints, dark beacon relighting (`CINDER`, early & story `LANTERN REACH`), unsealing & entering the Blind Spot (`M-4..N-5`), and both endings (`SEAL` and `OPEN`) with voyage summary. **Built 2026-12-29** |
-| M7 | Finish | The log, the sound, the manual, a real console |
+| M7 | Finish | Illustrated 96×40 Title banner & in-game Options (seed, display, sound), pure TIA 2-channel audio (`SL_AUDIO`), Port 2 SaveKey / AtariVox full-state save/load (`SL_SAVE`, `$3100..$317F`), 11 one-time wild-site rewards, Emergency Tow / Stranded handling, Companion Pack (`MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, `STRATEGY-GUIDE.md`, `MAKING-OF.md`), and refreshed `trailerwright` trailer. **Built 2026-12-30** (`test_m7.py`; 12/12 ROM suites pass at 262 lines) |
 
 ## How it is tested
 

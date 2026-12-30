@@ -4,11 +4,12 @@ Where Long Haul stands, and what to do next. Written for a fresh session.
 
 ## Where it stands
 
-All work up through Pass 3 is committed and pushed to `main`; M5, M6, and `JOURNAL.md` are built and tested in the working tree. Recent commits:
+All work through M6 (`1f4af4d`) is committed and pushed to `main`; M7 (TIA audio, Port 2 SaveKey, illustrated Title screen, 11 wild-site rewards, Emergency Tow, `test_m7.py`, Companion Pack, Strategy Guide, `MAKING-OF.md`, and refreshed `trailerwright` trailer) is built and tested in the working tree. Recent commits:
 
 - `be3acb3`: Pass 1 — 64K 3E upgrade, fixed-slice trimming, `SL_PTEXT` split, M3/M4 fixes, orbit moon and pulsing beacon.
 - `d66a2d2`, `b17e681`: Pass 2 — Drift routes, scanner, Cinder & Lantern Reach `-1 day` news, multi-seed RAM banks 4–5.
 - `37bd6b4`: Pass 3 — Title/Options/Seed, live Scanlines/Flicker switch, Bridge, and chart signposting.
+- `1f4af4d`: M5 & M6 — 4-scene Port Hub, Orbit `SCAN`, illustrated `ROOM_CARD` encounters, 5 animated Cut Scenes, dark beacons, both endings, and `JOURNAL.md`.
 
 | Milestone | State |
 | --- | --- |
@@ -19,7 +20,7 @@ All work up through Pass 3 is committed and pushed to `main`; M5, M6, and `JOURN
 | M4, news | Built and tested (including Lantern Reach `1 DAY AHEAD` and pulsing beacon markers) |
 | M5, people & cards | Built and tested (4-scene Port Hub, Orbit `SCAN`, illustrated `ROOM_CARD` raiders, rumours, story contacts & bar confrontations) |
 | M6, the search | Built and tested (5 animated 96×48 cut scenes, dark beacon relighting with radius-2 charting, all 8 waypoints, Blind Spot unsealing, SEAL & OPEN endings + summary) |
-| M7, finish | Next (`SaveKey / AtariVox`, dedicated `SL_AUDIO` TIA sound, illustrated Title screen, manual, almanac, hint book, real console) |
+| M7, finish | Built and tested (60 Hz TIA audio `SL_AUDIO`, Port 2 SaveKey `$3100..$317F` `SL_SAVE`, 96×40 illustrated Title `SL_TPIC`, 11 wild-site rewards, Emergency Tow, 12/12 ROM tests pass at 262 lines, Companion Pack + Strategy Guide + refreshed trailer; real hardware playtest next) |
 
 The ROM is at `rom/build/longhaul.bin` (64K, 3E). It is not in git. To rebuild it, run `make` in `rom/`.
 
@@ -61,23 +62,24 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
 
 ## Constraints to know before changing anything
 
-- **The stack & headroom (after M6):** Cartridge is **64K 3E** (`SLICES = 32`), 8 rooms (`ROOM_CHART = 0`, `ROOM_QUAD = 1`, `ROOM_ORBIT = 2`, `ROOM_PORT = 3`, `ROOM_TITLE = 4`, `ROOM_BRIDGE = 5`, `ROOM_CARD = 6`, `ROOM_SCENE = 7`), multi-seed galaxy tables in RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`), and M5/M6 extended state in RAM bank 6 (`BANK_EXT`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
+- **The stack & headroom (after M7):** Cartridge is **64K 3E** (`SLICES = 32`), 8 rooms (`ROOM_CHART = 0`, `ROOM_QUAD = 1`, `ROOM_ORBIT = 2`, `ROOM_PORT = 3`, `ROOM_TITLE = 4`, `ROOM_BRIDGE = 5`, `ROOM_CARD = 6`, `ROOM_SCENE = 7`), multi-seed galaxy tables in RAM banks 4–5 (`BANK_GAL`, `BANK_NAMES`), and M5–M7 extended state + SaveKey staging buffer in RAM bank 6 (`BANK_EXT`). Never make a FAR call from inside another FAR call in Chart/Port/Quad.
 
   | Place | Free |
   | --- | --- |
-  | Fixed slice | 30 bytes |
-  | Slice 8 (Port) / Slice 12 (`SL_PTEXT`) | 403 / 1029 bytes |
-  | Slice 10 (`SL_JOBW` + `CkMarkers`) / Slice 11 (`SL_CHTEXT`) | 1151 / 93 bytes |
-  | Slice 13 (`SL_TITLE`) / Slice 14 (`SL_BRIDGE`) | 911 / 751 bytes |
+  | Fixed slice | 17 bytes |
+  | Slice 8 (Port) / Slice 12 (`SL_PTEXT`) | 367 / 1029 bytes |
+  | Slice 10 (`SL_JOBW` + `CkMarkers`) / Slice 11 (`SL_CHTEXT`) | 1130 / 93 bytes |
+  | Slice 13 (`SL_TITLE`) / Slice 14 (`SL_BRIDGE`) | 337 / 439 bytes |
   | Slice 15 (`SL_PICS1`) / Slice 16 (`SL_PICS2`) | 284 / 331 bytes |
-  | Slice 17 (`SL_CARD`) / Slice 18 (`SL_CPICS`) / Slice 19 (`SL_CTEXT`) | 73 / 94 / 94 bytes |
-  | Slice 20 (`SL_SCENE`) / Slice 21 (`SL_SPICS1`) / Slice 22 (`SL_SPICS2`) / Slice 23 (`SL_STEXT`) | 870 / 94 / 711 / 729 bytes |
-  | Slice 3 (Quad) / Slice 7 (Orbit) | 6 / 134 bytes |
+  | Slice 17 (`SL_CARD`) / Slice 18 (`SL_CPICS`) / Slice 19 (`SL_CTEXT`) | 15 / 94 / 94 bytes |
+  | Slice 20 (`SL_SCENE`) / Slice 21 (`SL_SPICS1`) / Slice 22 (`SL_SPICS2`) / Slice 23 (`SL_STEXT`) | 276 / 94 / 141 / 444 bytes |
+  | Slice 24 (`SL_AUDIO`) / Slice 25 (`SL_SAVE`) / Slice 26 (`SL_TPIC`) | 1451 / 1093 / 1425 bytes |
+  | Slice 3 (Quad) / Slice 7 (Orbit) | 6 / 93 bytes |
   | Slice 9 (Jobs) / Slice 4 (Galaxy) | 128 / 0 bytes |
-  | Slice 0 (Chart) / Slice 5 (Words) / Slice 6 (Market) | 180 / 334 / 204 bytes |
-  | Empty slices in 64K | Slice 2 (2K), Slices 24–30 (14K), upper 1K of Slice 1 (16K+ free for M7) |
+  | Slice 0 (Chart) / Slice 5 (Words) / Slice 6 (Market) | 41 / 334 / 204 bytes |
+  | Empty slices in 64K | Slice 2 (2K), Slices 27–30 (8K) = 10 KB free |
   | Zero page (Chart / Quad / Orbit / Port) | 8 / 5 / 12 / 4 bytes |
-  | RAM banks | Bank 3 (`STATE`): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (`BANK_EXT`): `$000..$03F` used; Banks 7–31: empty |
+  | RAM banks | Bank 3 (`STATE`): 1 byte free; Banks 4–5: multi-seed tables; Bank 6 (`BANK_EXT`): `$000..$03F` + `$100..$17F` used; Banks 7–31: empty |
 
 - **Shared zero page.** The market's variables (`mk_*`) share zero page with the chart's text buffer `buf`. The market work runs only while the scan and the text are idle.
 - **Time.** Every unit of work must fit inside its `TIME_LEFT` budget, or a frame runs long. Run `make test` after every change: it checks 262 lines a frame and the stack.
@@ -109,7 +111,14 @@ On the chart, SELECT steps through four overlays: chart, danger, news and market
    - Wired dark beacon relighting (`CINDER A-11`, early & story `LANTERN REACH L-6`, 1 row/unit radius-2 charting) and wild/edge story waypoints (`MARROW E-2`, `LAST LIGHT N-6`, `THRESHOLD L-3`) into Orbit `SCAN`.
    - Unsealed Blind Spot (`M-4..N-5` reads `OPEN` when `SH_FLAGS & $40` is set), leading into the Blind Spot choice (`SEAL` vs `OPEN`) and ending voyage summary (`DAYS`, `CR`, `RANK`, `$SEED`, `MAP`, `BCN`).
    - Added `test_m6.py` (all 11 ROM test files pass at 262 lines, 0 bad reads/writes) and created root `JOURNAL.md` matching the RetroVerse Studios convention.
-6. **M7, finish:** Port 2 SaveKey / AtariVox full-state save, dedicated TIA audio slice (`SL_AUDIO`), `MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, and real console verification.
+6. **M7, finish — Done (2026-12-30):**
+   - Added 11 one-time wild-site discovery rewards (`EXT_VISITED`, `SC_WILD_SITE`, `ScWildRow` in `SL_SPICS2`) and Concord Emergency Tow / Stranded handling (`SC_TOW`, `SC_STRANDED`) when hitting 0 fuel in a portless quadrant.
+   - Built pure 60 Hz 2-channel TIA sound slice (`SL_AUDIO = 24`): warp hum across jump phases, quiet Title cosmic ostinato, docking/trade/beacon/ORRY/raider/save/ending SFX, and global `EXT_MUTE` toggle.
+   - Built Port 2 SaveKey / AtariVox 24LC256 I2C driver (`SL_SAVE = 25`, EEPROM `$3100..$317F`, 128-byte `"LH1!"` + rotl-xor checksum), `SAVE` on Bridge, `LOAD GAME` on Title, and `newgame = $FE` multi-seed `BANK_GAL`/`BANK_NAMES` rebuild on load.
+   - Built illustrated 96×40 Title Screen banner (`tools/title_pic.py` -> `SL_TPIC = 26`) with twinkling relay star + full in-game Options menu (`SEED HEX`, `ROLL RANDOM`, `ALMANAC $ACE1`, `DISPLAY SCANLINES/FLICKER`, `SOUND ON/OFF`).
+   - Added `test_m7.py` (with bit-exact Python 24LC256 I2C emulator); all **12 ROM test suites** pass at 262 scanlines, 0 bad reads/writes, stack safe.
+   - Wrote full Companion Pack (`MANUAL.md`, `COMPANION-BOOK.md`, `HINT-BOOK.md`, `STRATEGY-GUIDE.md` with two traced `model/sim.py` voyages, `MAKING-OF.md`), refreshed `site/long-haul.bin`, and updated the studio `trailerwright` trailer.
+   - Next: real Atari 2600 / Harmony / SaveKey playtest!
 
 ## Working rules
 
